@@ -1,0 +1,9 @@
+node_modules/*
+.idea/*
+web/css/*
+web/js/*
+web/index.html
+bin/*
+stats/*
+config.json
+*.sublime-*
