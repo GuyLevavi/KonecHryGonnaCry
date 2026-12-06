@@ -24,6 +24,12 @@ Avatar.prototype.update = function(step)
 {
     if (this.alive) {
         this.updateAngle(step);
+
+        if (this.drunk > 0) {
+            this.drunkTime = (this.drunkTime || 0) + step;
+            this.setAngle(this.angle + Math.sin(this.drunkTime / 170) * this.drunkWobble * step);
+        }
+
         this.updatePosition(step);
 
         if (this.printing && this.isTimeToDraw()) {
@@ -31,6 +37,13 @@ Avatar.prototype.update = function(step)
         }
     }
 };
+
+/**
+ * Is time to draw?
+ *
+ * @return {Boolean}
+ */
+Avatar.prototype.drunkWobble = 0.0032;
 
 /**
  * Is time to draw?
@@ -131,6 +144,21 @@ Avatar.prototype.setInvincible = function(invincible)
  *
  * @param {Number} inverse
  */
+Avatar.prototype.setHidden = function(hidden)
+{
+    hidden = hidden ? true : false;
+
+    if (this.hidden !== hidden) {
+        BaseAvatar.prototype.setHidden.call(this, hidden);
+        this.emit('property', {avatar: this, property: 'hidden', value: this.hidden});
+    }
+};
+
+/**
+ * Set inverse
+ *
+ * @param {Number} inverse
+ */
 Avatar.prototype.setInverse = function(inverse)
 {
     BaseAvatar.prototype.setInverse.call(this, inverse);
@@ -177,14 +205,15 @@ Avatar.prototype.setPrinting = function(printing)
  *
  * @param {Bodynull} body
  */
-Avatar.prototype.die = function(body)
+Avatar.prototype.die = function(body, reason)
 {
     BaseAvatar.prototype.die.call(this);
     this.printManager.stop();
     this.emit('die', {
         avatar: this,
         killer: body ? body.data : null,
-        old: body ? body.isOld() : null
+        old: body ? body.isOld() : null,
+        reason: reason || null
     });
 };
 

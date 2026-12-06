@@ -413,6 +413,90 @@
             cursor: not-allowed;
         }
 
+        .game-mode {
+            margin-bottom: 10px;
+
+            .mode-selection {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            .mode {
+                cursor: pointer;
+                display: inline-block;
+                background: #f3f3f3;
+                text-transform: uppercase;
+                font-size: 14px;
+                font-weight: 700;
+                letter-spacing: 1px;
+                color: $text-color;
+                padding: 10px 16px;
+                border-bottom: 3px solid transparent;
+                @include transition(all 0.15s linear);
+
+                &:hover {
+                    background: #e6e6e6;
+                }
+
+                &.active {
+                    background: #222;
+                    color: #FFF;
+                    border-bottom-color: #ff2d6f;
+                }
+
+                &.disabled {
+                    cursor: not-allowed;
+                }
+            }
+
+            .mode-description {
+                margin: 12px 0 0;
+                font-size: 15px;
+                color: #666;
+            }
+        }
+
+        .royale-rules {
+            p {
+                font-size: 15px;
+                color: #666;
+                margin: 10px 20px 35px;
+            }
+        }
+
+        .map-size-label {
+            font-size: 16px;
+            margin-left: 6px;
+        }
+
+        .arcade-toggle {
+            margin: 0 0 18px;
+
+            .preset.arcade {
+                cursor: pointer;
+                display: inline-block;
+                background: #f3f3f3;
+                text-transform: uppercase;
+                font-size: 14px;
+                padding: 5px 12px;
+                margin-right: 10px;
+
+                &.active {
+                    background: #ff2d6f;
+                    color: #FFF;
+                }
+
+                &.disabled {
+                    cursor: not-allowed;
+                }
+            }
+
+            small {
+                color: #888;
+            }
+        }
+
         .max-score {
             text-align: center;
 
@@ -589,7 +673,7 @@
                 height: $bonus-size;
                 display: inline-block;
                 background: url(../images/bonus.png) no-repeat transparent;
-                background-size: $bonus-size*3 $bonus-size*4;
+                background-size: $bonus-size*3 $bonus-size*6;
                 position: relative;
                 text-align: center;
                 color: #FFF;
@@ -635,6 +719,24 @@
                 }
                 &.bonus-enemy-straight-angle {
                     @include bonus-sprite(2, 3);
+                }
+                &.bonus-self-bomb {
+                    @include bonus-sprite(0, 4);
+                }
+                &.bonus-enemy-hide {
+                    @include bonus-sprite(1, 4);
+                }
+                &.bonus-enemy-cheese {
+                    @include bonus-sprite(2, 4);
+                }
+                &.bonus-enemy-drunk {
+                    @include bonus-sprite(0, 5);
+                }
+                &.bonus-game-closing-walls {
+                    @include bonus-sprite(1, 5);
+                }
+                &.bonus-game-bubbles {
+                    @include bonus-sprite(2, 5);
                 }
 
                 i {

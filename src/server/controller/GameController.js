@@ -28,6 +28,9 @@ function GameController(game)
     this.onPlayerLeave = this.onPlayerLeave.bind(this);
     this.onClear       = this.onClear.bind(this);
     this.onBorderless  = this.onBorderless.bind(this);
+    this.onZone        = this.onZone.bind(this);
+    this.onMode        = this.onMode.bind(this);
+    this.onBlast       = this.onBlast.bind(this);
     this.onEnd         = this.onEnd.bind(this);
     this.stopWaiting   = this.stopWaiting.bind(this);
 
@@ -59,6 +62,9 @@ GameController.prototype.loadGame = function()
     this.game.on('round:new', this.onRoundNew);
     this.game.on('round:end', this.onRoundEnd);
     this.game.on('borderless', this.onBorderless);
+    this.game.on('zone', this.onZone);
+    this.game.on('mode', this.onMode);
+    this.game.on('blast', this.onBlast);
     this.game.bonusManager.on('bonus:pop', this.onBonusPop);
     this.game.bonusManager.on('bonus:clear', this.onBonusClear);
 
@@ -84,6 +90,9 @@ GameController.prototype.unloadGame = function()
     this.game.removeListener('round:new', this.onRoundNew);
     this.game.removeListener('round:end', this.onRoundEnd);
     this.game.removeListener('borderless', this.onBorderless);
+    this.game.removeListener('zone', this.onZone);
+    this.game.removeListener('mode', this.onMode);
+    this.game.removeListener('blast', this.onBlast);
     this.game.bonusManager.removeListener('bonus:pop', this.onBonusPop);
     this.game.bonusManager.removeListener('bonus:clear', this.onBonusClear);
 
@@ -203,6 +212,7 @@ GameController.prototype.attachSpectator = function(client)
             radius: 'radius',
             color: 'color',
             printing: 'printing',
+            hidden: 'hidden',
             score: 'score'
         },
         events = [['spectate', {
@@ -239,6 +249,14 @@ GameController.prototype.attachSpectator = function(client)
         }
     } else {
         this.socketGroup.addEvent('round:end', this.game.roundWinner ? this.game.roundWinner.id : null);
+    }
+
+    if (this.game.zone) {
+        events.push(['zone', this.game.zone.serialize()]);
+    }
+
+    if (this.game.mode.getState()) {
+        events.push(['mode', this.game.mode.getState()]);
     }
 
     events.push(['game:spectators', this.countSpectators()]);
@@ -369,7 +387,8 @@ GameController.prototype.onDie = function(data)
     this.socketGroup.addEvent('die', [
         data.avatar.id,
         data.killer ? data.killer.id : null,
-        data.old
+        data.old,
+        data.reason
     ]);
 };
 
@@ -508,6 +527,40 @@ GameController.prototype.onClear = function(data)
 GameController.prototype.onBorderless = function(data)
 {
     this.socketGroup.addEvent('borderless', data);
+};
+
+/**
+ * On end
+ *
+ * @param {Object} data
+ */
+GameController.prototype.onZone = function(data)
+{
+    this.socketGroup.addEvent('zone', data);
+};
+
+/**
+ * On game mode event
+ *
+ * @param {Object} data
+ */
+GameController.prototype.onMode = function(data)
+{
+    this.socketGroup.addEvent('mode', data);
+};
+
+/**
+ * On blast
+ *
+ * @param {Array} data
+ */
+GameController.prototype.onBlast = function(data)
+{
+    this.socketGroup.addEvent('blast', [
+        this.compressor.compress(data[0]),
+        this.compressor.compress(data[1]),
+        this.compressor.compress(data[2])
+    ]);
 };
 
 /**

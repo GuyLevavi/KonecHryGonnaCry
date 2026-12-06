@@ -8,6 +8,7 @@ function Game(room)
     BaseGame.call(this, room);
 
     this.animations = [];
+    this.overlay    = new GameOverlay(this);
 
     this.onResize = this.onResize.bind(this);
     this.onDie    = this.onDie.bind(this);
@@ -49,6 +50,7 @@ Game.prototype.loadDOM = function()
     this.effect     = new Canvas(0, 0, document.getElementById('effect'));
 
     this.bonusManager.loadDOM();
+    this.overlay.loadDOM();
     this.onResize();
 };
 
@@ -85,6 +87,7 @@ Game.prototype.onFrame = function(step)
 Game.prototype.onRoundNew = function()
 {
     BaseGame.prototype.onRoundNew.call(this);
+    this.overlay.clear();
     this.repaint();
 };
 
@@ -133,6 +136,9 @@ Game.prototype.clearTrails = function()
 Game.prototype.end = function()
 {
     if (BaseGame.prototype.end.call(this)) {
+        this.overlay.clear();
+        this.overlay.hole = null;
+        this.overlay.draw(0);
         window.removeEventListener('error', this.stop);
         window.removeEventListener('resize', this.onResize);
     }
@@ -201,6 +207,39 @@ Game.prototype.draw = function(step)
     }
 
     this.bonusManager.draw();
+
+    if (this.overlay.hole) {
+        this.eraseCircle(this.overlay.hole.x, this.overlay.hole.y, this.overlay.getHoleRadius());
+    }
+
+    this.overlay.draw(step);
+};
+
+/**
+ * Erase trails in a circle (blasts, black hole)
+ *
+ * @param {Number} x
+ * @param {Number} y
+ * @param {Number} radius
+ */
+Game.prototype.eraseCircle = function(x, y, radius)
+{
+    var scale = this.background.scale;
+
+    this.background.drawCircle(x * scale, y * scale, radius * scale, this.backgroundColor);
+};
+
+/**
+ * On blast
+ *
+ * @param {Number} x
+ * @param {Number} y
+ * @param {Number} radius
+ */
+Game.prototype.blast = function(x, y, radius)
+{
+    this.eraseCircle(x, y, radius);
+    this.overlay.addBlast(x, y, radius);
 };
 
 /**
@@ -212,7 +251,7 @@ Game.prototype.drawTail = function(avatar)
 {
     var points = avatar.trail.getLastSegment();
 
-    if (points) {
+    if (points && !avatar.hidden) {
         this.background.drawLineScaled(points, avatar.width, avatar.color, 'round');
     }
 };
@@ -322,6 +361,7 @@ Game.prototype.onResize = function()
     this.effect.setDimension(width, width, scale);
     this.background.setDimension(width, width, scale, true);
     this.bonusManager.setDimension(width, scale);
+    this.overlay.setDimension(width, scale);
 
     for (var i = this.avatars.items.length - 1; i >= 0; i--) {
         avatar = this.avatars.items[i];

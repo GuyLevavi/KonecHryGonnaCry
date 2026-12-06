@@ -1,0 +1,362 @@
+/**
+ * Game overlay: draws everything the game modes add on top of the map
+ * (safe zone, hot potato, black hole, swap warnings, blasts).
+ *
+ * It is cleared and redrawn every frame.
+ *
+ * @param {Game} game
+ */
+function GameOverlay(game)
+{
+    this.game    = game;
+    this.canvas  = null;
+    this.zone    = null;
+    this.potato  = null;
+    this.hole    = null;
+    this.swapAt  = null;
+    this.swapped = null;
+    this.blasts  = [];
+}
+
+/**
+ * Accent color
+ *
+ * @type {String}
+ */
+GameOverlay.prototype.accent = '#ff2d6f';
+
+/**
+ * Load DOM
+ */
+GameOverlay.prototype.loadDOM = function()
+{
+    this.canvas = new Canvas(0, 0, document.getElementById('overlay'));
+};
+
+/**
+ * Set dimension
+ *
+ * @param {Number} width
+ * @param {Number} scale
+ */
+GameOverlay.prototype.setDimension = function(width, scale)
+{
+    if (this.canvas) {
+        this.canvas.setDimension(width, width, scale);
+    }
+};
+
+/**
+ * Reset for a new round
+ */
+GameOverlay.prototype.clear = function()
+{
+    this.zone    = null;
+    this.potato  = null;
+    this.swapAt  = null;
+    this.swapped = null;
+    this.blasts.length = 0;
+};
+
+/**
+ * Set zone
+ *
+ * @param {Object|null} data
+ */
+GameOverlay.prototype.setZone = function(data)
+{
+    this.zone = data ? Zone.unserialize(data) : null;
+};
+
+/**
+ * On game mode event
+ *
+ * @param {Object} data
+ */
+GameOverlay.prototype.onMode = function(data)
+{
+    var now = Date.now();
+
+    switch (data.type) {
+        case 'potato':
+            this.potato = data.holder !== null ? {holder: data.holder, end: now + data.fuse} : null;
+            break;
+
+        case 'hole':
+            this.hole = {x: data.x, y: data.y, radius: data.radius, growth: data.growth, maxRadius: data.maxRadius, at: now};
+            break;
+
+        case 'swap':
+            if (data.delay > 0) {
+                this.swapAt = now + data.delay;
+            } else {
+                this.swapAt  = null;
+                this.swapped = now;
+            }
+            break;
+    }
+};
+
+/**
+ * On blast
+ *
+ * @param {Number} x
+ * @param {Number} y
+ * @param {Number} radius
+ */
+GameOverlay.prototype.addBlast = function(x, y, radius)
+{
+    this.blasts.push({x: x, y: y, radius: radius, at: Date.now()});
+};
+
+/**
+ * Current black hole radius
+ *
+ * @return {Number}
+ */
+GameOverlay.prototype.getHoleRadius = function()
+{
+    var hole = this.hole;
+
+    if (!hole) { return 0; }
+
+    return Math.min(hole.maxRadius, hole.radius + (this.game.frame ? hole.growth * (Date.now() - hole.at) : 0));
+};
+
+/**
+ * Draw everything
+ *
+ * @param {Number} step
+ */
+GameOverlay.prototype.draw = function(step)
+{
+    if (!this.canvas) { return; }
+
+    var ctx   = this.canvas.context,
+        scale = this.canvas.scale,
+        now   = Date.now();
+
+    this.canvas.clear();
+
+    if (this.zone) {
+        if (this.game.frame && step) {
+            this.zone.update(step);
+        }
+
+        if (this.zone.done) {
+            this.zone = null;
+        } else {
+            this.drawZone(ctx, scale);
+        }
+    }
+
+    if (this.hole) {
+        this.drawHole(ctx, scale);
+    }
+
+    if (this.potato) {
+        this.drawPotato(ctx, scale, now);
+    }
+
+    this.drawBlasts(ctx, scale, now);
+    this.drawSwap(ctx, now);
+};
+
+/**
+ * Draw the safe zone
+ */
+GameOverlay.prototype.drawZone = function(ctx, scale)
+{
+    var zone   = this.zone,
+        width  = this.canvas.element.width,
+        avatar, seconds, i;
+
+    ctx.save();
+
+    // Storm outside the zone
+    ctx.beginPath();
+    ctx.rect(0, 0, width, width);
+    ctx.arc(zone.x * scale, zone.y * scale, zone.radius * scale, 0, Math.PI * 2, true);
+    ctx.fillStyle = 'rgba(255, 45, 111, 0.18)';
+    ctx.fill();
+
+    // Zone edge
+    ctx.beginPath();
+    ctx.arc(zone.x * scale, zone.y * scale, zone.radius * scale, 0, Math.PI * 2, false);
+    ctx.lineWidth   = 3;
+    ctx.strokeStyle = this.accent;
+    ctx.stroke();
+
+    // Next zone
+    if (zone.nextRadius < zone.radius - 0.05) {
+        ctx.beginPath();
+        ctx.setLineDash([8, 8]);
+        ctx.arc(zone.nextX * scale, zone.nextY * scale, Math.max(zone.nextRadius, 0.5) * scale, 0, Math.PI * 2, false);
+        ctx.lineWidth   = 2;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+        ctx.stroke();
+        ctx.setLineDash([]);
+    }
+
+    // Timer
+    seconds = Math.ceil(zone.phaseLeft / 1000);
+    ctx.font         = 'bold 16px Lato, sans-serif';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle    = 'rgba(255, 255, 255, 0.85)';
+
+    if (zone.phaseLeft > 0) {
+        ctx.fillText((zone.shrinking ? 'Zone closing: ' : 'Zone closes in ') + seconds + 's', 12, 10);
+    } else {
+        ctx.fillText('Final zone', 12, 10);
+    }
+
+    // Warn local curves standing in the storm
+    for (i = this.game.avatars.items.length - 1; i >= 0; i--) {
+        avatar = this.game.avatars.items[i];
+
+        if (avatar.alive && avatar.local && !zone.contains(avatar.x, avatar.y)) {
+            ctx.beginPath();
+            ctx.arc(avatar.x * scale, avatar.y * scale, Math.max(10, (avatar.radius + 3) * scale), 0, Math.PI * 2, false);
+            ctx.lineWidth   = 3;
+            ctx.strokeStyle = (Math.floor(Date.now() / 150) % 2) ? this.accent : '#FFFFFF';
+            ctx.stroke();
+        }
+    }
+
+    ctx.restore();
+};
+
+/**
+ * Draw the black hole
+ */
+GameOverlay.prototype.drawHole = function(ctx, scale)
+{
+    var radius = this.getHoleRadius() * scale,
+        x      = this.hole.x * scale,
+        y      = this.hole.y * scale,
+        spin   = Date.now() / 700,
+        glow, i;
+
+    ctx.save();
+
+    glow = ctx.createRadialGradient(x, y, radius, x, y, radius * 3.2);
+    glow.addColorStop(0, 'rgba(160, 90, 255, 0.55)');
+    glow.addColorStop(1, 'rgba(160, 90, 255, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y, radius * 3.2, 0, Math.PI * 2, false);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(220, 190, 255, 0.6)';
+    ctx.lineWidth   = 2;
+
+    for (i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.arc(x, y, radius * (1.4 + i * 0.5), spin + i * 2, spin + i * 2 + 1.6, false);
+        ctx.stroke();
+    }
+
+    ctx.fillStyle = '#000000';
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2, false);
+    ctx.fill();
+
+    ctx.restore();
+};
+
+/**
+ * Draw the hot potato
+ */
+GameOverlay.prototype.drawPotato = function(ctx, scale, now)
+{
+    var avatar = this.game.avatars.getById(this.potato.holder),
+        left, pulse, x, y;
+
+    if (!avatar || !avatar.alive) { return; }
+
+    left  = Math.max(0, this.potato.end - now);
+    pulse = 1 + 0.25 * Math.sin(now / (left < 3000 ? 60 : 150));
+    x     = avatar.x * scale;
+    y     = avatar.y * scale;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, Math.max(9, (avatar.radius + 2.5) * scale) * pulse, 0, Math.PI * 2, false);
+    ctx.lineWidth   = 3;
+    ctx.strokeStyle = left < 3000 ? '#ff3b1f' : '#ffb020';
+    ctx.stroke();
+
+    ctx.font         = 'bold 14px Lato, sans-serif';
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillStyle    = '#FFFFFF';
+    ctx.fillText('BOMB ' + (left / 1000).toFixed(1), x, y - Math.max(12, (avatar.radius + 4) * scale));
+    ctx.restore();
+};
+
+/**
+ * Draw blast rings
+ */
+GameOverlay.prototype.drawBlasts = function(ctx, scale, now)
+{
+    var blast, progress, i;
+
+    for (i = this.blasts.length - 1; i >= 0; i--) {
+        blast    = this.blasts[i];
+        progress = (now - blast.at) / 500;
+
+        if (progress >= 1) {
+            this.blasts.splice(i, 1);
+            continue;
+        }
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(blast.x * scale, blast.y * scale, blast.radius * scale * (0.4 + progress * 0.8), 0, Math.PI * 2, false);
+        ctx.fillStyle = 'rgba(255, 200, 80, ' + (0.45 * (1 - progress)) + ')';
+        ctx.fill();
+        ctx.restore();
+    }
+};
+
+/**
+ * Draw swap warning and flash
+ */
+GameOverlay.prototype.drawSwap = function(ctx, now)
+{
+    var width = this.canvas.element.width,
+        flash;
+
+    if (this.swapAt && this.swapAt > now) {
+        ctx.save();
+        ctx.font         = 'bold ' + Math.round(width / 12) + 'px Lato, sans-serif';
+        ctx.textAlign    = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle    = 'rgba(255, 255, 255, ' + (0.5 + 0.4 * Math.sin(now / 80)) + ')';
+        ctx.fillText('SWAP in ' + ((this.swapAt - now) / 1000).toFixed(1), width / 2, width / 2);
+        ctx.restore();
+    }
+
+    if (this.swapped) {
+        flash = 1 - (now - this.swapped) / 400;
+
+        if (flash <= 0) {
+            this.swapped = null;
+        } else {
+            ctx.save();
+            ctx.fillStyle = 'rgba(255, 255, 255, ' + (0.35 * flash) + ')';
+            ctx.fillRect(0, 0, width, width);
+            ctx.restore();
+        }
+    }
+};
+
+/**
+ * Does the overlay need repainting every frame?
+ *
+ * @return {Boolean}
+ */
+GameOverlay.prototype.isAnimated = function()
+{
+    return this.zone || this.hole || this.potato || this.swapAt || this.swapped || this.blasts.length;
+};

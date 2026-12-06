@@ -1,9 +1,9 @@
 <section>
     <section id="game-wrapper">
         <aside id="game-infos">
-            <header><a href="/#/" class="logo"><img src="images/logo.svg" alt="Curvytron" id="logo" /> Curvytron</a></header>
-            <div class="maxScore"><i class="icon-trophy"></i><span>{{ game.maxScore }}</span></div>
-            <h3 title="{{ ::game.name }}">{{ ::game.name }}</h3>
+            <header><a href="/#/" class="logo"><img src="images/logo.svg" alt="Konec Hry" id="logo" /> Konec Hry</a></header>
+            <div class="maxScore"><i class="icon-trophy"></i><span ng-if="game.room.config.mode != 'royale'">{{ game.maxScore }}</span></div>
+            <h3 title="{{ ::game.name }}">{{ ::game.name }}<small class="game-mode-name" ng-if="game.room.config.mode != 'classic'"> {{ ::game.room.config.getModeInfo().name }}</small></h3>
 
             <span id="sound" class="btn-toggle sound pull-right" ng-class="{ active: sound.active }" ng-click="toggleSound()">
                 <i class="icon-volume"></i>
@@ -32,7 +32,7 @@
                 <span id="spectators" ng-if="spectators" class="pull-right">
                     {{ spectators }} <span class="icon-viewer"></span>
                 </span>
-                <a href="http://www.elao.com" class="game-copy pull-left" target="_blank">Handmade by Elao with <i class="icon-love"></i></a>
+                <span class="game-copy pull-left">Konec Hry. Gonna cry?</span>
             </footer>
 
             <div class="room-chat" ng-controller="ChatController">
@@ -68,6 +68,10 @@
                 </div>
                 <div id="end" style="display: none;">
                     <div id="game-view" class="recap-view {{ game.started ? 'round' : 'game' }}">
+                        <div class="konec-hry" ng-if="!game.started">
+                            <p class="konec-title">Konec Hry</p>
+                            <p class="konec-subtitle">Gonna Cry?</p>
+                        </div>
                         <p class="victory" ng-if="winner">
                             <i class="icon-trophy"></i>
                             <span class="strong" style="color: {{ winner.color }}">
@@ -104,6 +108,7 @@
                 <canvas id="bonus" class="game-bonus"></canvas>
                 <canvas id="game" class="game-front"></canvas>
                 <canvas id="effect" class="game-effect"></canvas>
+                <canvas id="overlay" class="game-overlay"></canvas>
             </div>
         </div>
     </section>

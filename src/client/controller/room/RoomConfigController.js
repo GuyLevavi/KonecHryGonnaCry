@@ -18,6 +18,8 @@ function RoomConfigController($scope, repository)
     this.setOpen      = this.setOpen.bind(this);
     this.setMaxScore  = this.setMaxScore.bind(this);
     this.setVariable  = this.setVariable.bind(this);
+    this.setMode      = this.setMode.bind(this);
+    this.toggleArcade = this.toggleArcade.bind(this);
 
     // Hydrating scope
     this.$scope.toggleBonus  = this.toggleBonus;
@@ -25,11 +27,15 @@ function RoomConfigController($scope, repository)
     this.$scope.setOpen      = this.setOpen;
     this.$scope.setMaxScore  = this.setMaxScore;
     this.$scope.setVariable  = this.setVariable;
+    this.$scope.setMode      = this.setMode;
+    this.$scope.toggleArcade = this.toggleArcade;
 
     this.repository.on('config:open', this.digestScope);
     this.repository.on('config:max-score', this.digestScope);
     this.repository.on('config:variable', this.digestScope);
     this.repository.on('config:bonus', this.digestScope);
+    this.repository.on('config:mode', this.digestScope);
+    this.repository.on('config:arcade', this.digestScope);
 
     this.$scope.$parent.$watch('room', this.onJoined);
 }
@@ -93,7 +99,7 @@ RoomConfigController.prototype.applyPreset = function(preset)
 {
     if (this.repository.amIMaster()) {
         for (var bonus in this.config.bonuses) {
-            if (this.config.bonuses[bonus] !== preset.hasBonus(bonus)) {
+            if (this.config.isBonusVisible(bonus) && this.config.bonuses[bonus] !== preset.hasBonus(bonus)) {
                 this.toggleBonus(bonus);
             }
         }
@@ -133,6 +139,37 @@ RoomConfigController.prototype.setMaxScore = function(maxScore)
 
 /**
  * Set variable
+ */
+RoomConfigController.prototype.setMode = function(mode)
+{
+    if (this.repository.amIMaster() && this.config.mode !== mode) {
+        var config = this.config;
+
+        this.repository.setConfigMode(mode, function (result) {
+            config.setMode(result.mode);
+        });
+    }
+};
+
+/**
+ * Toggle Extended Arcade
+ */
+RoomConfigController.prototype.toggleArcade = function()
+{
+    if (this.repository.amIMaster()) {
+        var config = this.config;
+
+        this.repository.setConfigArcade(!config.arcade, function (result) {
+            config.setArcade(result.arcade);
+            config.checkPresets();
+        });
+    }
+};
+
+/**
+ * Set variable
+ *
+ * @param {String} variable
  */
 RoomConfigController.prototype.setVariable = function(variable)
 {

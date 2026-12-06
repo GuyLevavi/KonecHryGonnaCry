@@ -78,6 +78,15 @@ header {
       z-index: 100;
     }
 
+    .tagline {
+      display: block;
+      font-size: 15px;
+      line-height: 18px;
+      letter-spacing: 3px;
+      text-transform: none;
+      color: rgba(255, 255, 255, 0.8);
+    }
+
     .brand {
       margin: 0;
       display: block;
