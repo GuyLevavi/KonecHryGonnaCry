@@ -1,0 +1,119 @@
+# Same objects as manifests/, as an OpenShift Template for the "oc ... -f" route:
+#   oc process -f template.yaml -p IMAGE=quay.example.internal/games/konec-hry:1.0 | oc apply -f -
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  name: konec-hry
+  annotations:
+    description: Konec Hry - Gonna cry? LAN multiplayer curve game (single replica, in-memory state).
+    tags: game,nodejs
+parameters:
+  - name: IMAGE
+    description: Full image reference of the Konec Hry image (e.g. in your internal Quay).
+    required: true
+  - name: ROUTE_HOST
+    description: Route hostname. Leave empty for the cluster default.
+    value: ""
+objects:
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: konec-hry
+      labels:
+        app.kubernetes.io/name: konec-hry
+        app.kubernetes.io/part-of: konec-hry
+    spec:
+      replicas: 1
+      strategy:
+        type: Recreate
+      selector:
+        matchLabels:
+          app.kubernetes.io/name: konec-hry
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: konec-hry
+            app.kubernetes.io/part-of: konec-hry
+        spec:
+          securityContext:
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: konec-hry
+              image: ${IMAGE}
+              imagePullPolicy: Always
+              ports:
+                - name: http
+                  containerPort: 8020
+                  protocol: TCP
+              env:
+                - name: PORT
+                  value: "8020"
+              readinessProbe:
+                httpGet:
+                  path: /
+                  port: http
+                initialDelaySeconds: 2
+                periodSeconds: 10
+              livenessProbe:
+                tcpSocket:
+                  port: http
+                initialDelaySeconds: 10
+                periodSeconds: 20
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  memory: 512Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir:
+                sizeLimit: 16Mi
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: konec-hry
+      labels:
+        app.kubernetes.io/name: konec-hry
+        app.kubernetes.io/part-of: konec-hry
+    spec:
+      type: ClusterIP
+      selector:
+        app.kubernetes.io/name: konec-hry
+      ports:
+        - name: http
+          port: 8020
+          targetPort: http
+          protocol: TCP
+  - apiVersion: route.openshift.io/v1
+    kind: Route
+    metadata:
+      name: konec-hry
+      labels:
+        app.kubernetes.io/name: konec-hry
+        app.kubernetes.io/part-of: konec-hry
+      annotations:
+        haproxy.router.openshift.io/timeout: 1h
+        haproxy.router.openshift.io/timeout-tunnel: 1h
+    spec:
+      host: ${ROUTE_HOST}
+      to:
+        kind: Service
+        name: konec-hry
+        weight: 100
+      port:
+        targetPort: http
+      tls:
+        termination: edge
+        insecureEdgeTerminationPolicy: Allow
+      wildcardPolicy: None

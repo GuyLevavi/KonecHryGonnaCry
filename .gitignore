@@ -7,3 +7,4 @@ bin/*
 stats/*
 config.json
 *.sublime-*
+dist/*

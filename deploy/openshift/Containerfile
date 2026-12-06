@@ -1,0 +1,27 @@
+# Konec Hry runtime image. Built from the prebuilt bundle (app/), so the build
+# needs no internet and no npm registry: only the Node.js base image.
+#
+# BASE_IMAGE must be a Node.js 20+ image with /bin/sh, chown and chmod, e.g. a
+# mirror of ubi9/nodejs-22-minimal in your internal Quay:
+#   podman build --build-arg BASE_IMAGE=quay.example.internal/ubi9/nodejs-22-minimal:latest -t konec-hry .
+# An OpenShift BuildConfig overrides the FROM line via dockerStrategy.from instead.
+ARG BASE_IMAGE=quay.example.internal/ubi9/nodejs-22-minimal:latest
+FROM ${BASE_IMAGE}
+
+LABEL name="konec-hry" \
+      summary="Konec Hry - Gonna cry? LAN multiplayer curve game (Curvytron fork)" \
+      io.k8s.display-name="Konec Hry" \
+      io.openshift.expose-services="8020:http"
+
+USER 0
+COPY app /app
+# OpenShift runs with a random UID in group 0: make everything group-0 readable,
+# nothing writable (the server never writes to disk).
+RUN chown -R 0:0 /app && chmod -R a+rX,go-w /app
+
+USER 1001
+WORKDIR /app
+ENV NODE_ENV=production PORT=8020
+EXPOSE 8020
+# express.static('web') is relative to the working directory: keep WORKDIR /app.
+CMD ["node", "bin/curvytron.cjs"]
