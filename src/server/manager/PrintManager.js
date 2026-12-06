@@ -53,6 +53,10 @@ PrintManager.prototype.setPrinting = function(printing)
 PrintManager.prototype.getRandomDistance = function()
 {
     if (this.avatar.printing) {
+        if (this.avatar.cheese > 0) {
+            return this.printDistance * (0.08 + Math.random() * 0.07);
+        }
+
         return this.printDistance * (0.3 + Math.random() * 0.7);
     } else {
         return this.holeDistance * (0.8 + Math.random() * 0.5);

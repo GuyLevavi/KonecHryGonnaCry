@@ -232,7 +232,7 @@ BaseGame.prototype.getSize = function(players)
     var square = this.perPlayerSize * this.perPlayerSize,
         size   = Math.sqrt(square + ((players - 1) * square / 5));
 
-    return Math.round(size);
+    return Math.round(size * this.room.config.getMapSizeFactor());
 };
 
 /**
@@ -310,6 +310,7 @@ BaseGame.prototype.serialize = function()
 {
     return {
         name: this.name,
+        mode: this.room.config.getMode(),
         players: this.avatars.map(function () { return this.serialize(); }).items,
         maxScore: this.maxScore
     };

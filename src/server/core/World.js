@@ -352,6 +352,49 @@ World.prototype.getDistanceToBorder = function(border, x, y)
 };
 
 /**
+ * Remove every body that touches a circle
+ *
+ * @param {Number} x
+ * @param {Number} y
+ * @param {Number} radius
+ *
+ * @return {Number} Number of bodies removed
+ */
+World.prototype.removeBodiesInCircle = function(x, y, radius)
+{
+    if (!this.active) { return 0; }
+
+    var fromX   = Math.max(0, Math.floor((x - radius) / this.islandSize)),
+        fromY   = Math.max(0, Math.floor((y - radius) / this.islandSize)),
+        toX     = Math.floor((x + radius) / this.islandSize),
+        toY     = Math.floor((y + radius) / this.islandSize),
+        doomed  = [],
+        island, body, i, j, k;
+
+    for (i = fromX; i <= toX; i++) {
+        for (j = fromY; j <= toY; j++) {
+            island = this.islands.getById(i.toString() + ':' + j.toString());
+
+            if (island) {
+                for (k = island.bodies.items.length - 1; k >= 0; k--) {
+                    body = island.bodies.items[k];
+
+                    if (Math.sqrt(Math.pow(body.x - x, 2) + Math.pow(body.y - y, 2)) < radius + body.radius) {
+                        doomed.push(body);
+                    }
+                }
+            }
+        }
+    }
+
+    for (i = doomed.length - 1; i >= 0; i--) {
+        this.removeBody(doomed[i]);
+    }
+
+    return doomed.length;
+};
+
+/**
  * Clear the world
  */
 World.prototype.clear = function()

@@ -69,6 +69,8 @@
     "watch:css": "sass --watch src/sass/style.scss:web/css/style.css --silence-deprecation=import,color-functions,global-builtin,slash-div",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "start": "node bin/curvytron.cjs"
+    "start": "node bin/curvytron.cjs",
+    "test": "node scripts/test-modes.js",
+    "simulate": "node scripts/simulate.js"
   }
 }

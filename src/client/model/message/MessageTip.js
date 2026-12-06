@@ -32,8 +32,12 @@ MessageTip.prototype.icon = 'icon-megaphone';
  */
 MessageTip.prototype.tips = [
     'To customize your left/right controls, click the [←]/[→] buttons and press any key.',
-    'Curvytron supports gamepads! Connect it, press A, then setup your controls.',
-    'Yes, you can play Curvytron on your smartphone ;)',
+    'Konec Hry supports gamepads! Connect it, press A, then setup your controls.',
+    'Yes, you can play Konec Hry on your smartphone ;)',
+    'Click the gear next to the room name to pick a game mode: Battle Royale, Hot Potato, Black Hole or Body Swap.',
+    'Turn on Extended Arcade in the room settings for Bomb, Hide, Cheese, Drunk, Closing Walls and Bubbles.',
+    'Battle Royale: stay inside the circle. You survive 2 seconds in the storm, not more.',
+    'Hot Potato: the bomb carrier is faster. Chase someone and touch heads to pass it on.',
     'You can add multiple players on the same computer.',
     'Green bonuses apply only to you.',
     'Red bonuses target your enemies.',

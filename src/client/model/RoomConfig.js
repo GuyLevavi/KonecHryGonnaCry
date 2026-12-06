@@ -31,7 +31,39 @@ RoomConfig.prototype.bonusClasses = {
     BonusEnemyStraightAngle: 'bonus-enemy-straight-angle',
     BonusGameBorderless: 'bonus-game-borderless',
     BonusAllColor:'bonus-all-color',
-    BonusGameClear: 'bonus-all-clear'
+    BonusGameClear: 'bonus-all-clear',
+    BonusSelfBomb: 'bonus-self-bomb',
+    BonusEnemyHide: 'bonus-enemy-hide',
+    BonusEnemyCheese: 'bonus-enemy-cheese',
+    BonusEnemyDrunk: 'bonus-enemy-drunk',
+    BonusGameClosingWalls: 'bonus-game-closing-walls',
+    BonusGameBubbles: 'bonus-game-bubbles'
+};
+
+/**
+ * Bonus names, shown as tooltips
+ *
+ * @type {Object}
+ */
+RoomConfig.prototype.bonusNames = {
+    BonusSelfSmall: 'Small: you get thinner',
+    BonusSelfSlow: 'Slow: you slow down',
+    BonusSelfFast: 'Fast: you speed up',
+    BonusSelfMaster: 'Master: you fly over trails without leaving one',
+    BonusEnemySlow: 'Slow: opponents slow down',
+    BonusEnemyFast: 'Fast: opponents speed up',
+    BonusEnemyBig: 'Big: opponents get fatter',
+    BonusEnemyInverse: 'Inverse: opponents\' controls are swapped',
+    BonusEnemyStraightAngle: 'Square: opponents turn at right angles',
+    BonusGameBorderless: 'Borderless: walls wrap around',
+    BonusAllColor: 'Color: everyone swaps colors',
+    BonusGameClear: 'Clear: wipes every trail',
+    BonusSelfBomb: 'Bomb: blows up every trail around you',
+    BonusEnemyHide: 'Hide: opponents\' new trails are invisible (but still deadly)',
+    BonusEnemyCheese: 'Cheese: opponents\' trails get full of holes',
+    BonusEnemyDrunk: 'Drunk: opponents wobble all over the place',
+    BonusGameClosingWalls: 'Closing walls: the arena closes in for a while',
+    BonusGameBubbles: 'Bubbles: five more bonuses pop at once'
 };
 
 /**
@@ -40,7 +72,62 @@ RoomConfig.prototype.bonusClasses = {
  * @type {Object}
  */
 RoomConfig.prototype.variablesNames = {
-    bonusRate: 'Bonus quantity'
+    bonusRate: 'Bonus quantity',
+    mapSize: 'Map size'
+};
+
+/**
+ * Mode list for the room screen
+ *
+ * @return {Array}
+ */
+RoomConfig.prototype.getModeList = function()
+{
+    if (RoomConfig.modeList) {
+        return RoomConfig.modeList;
+    }
+
+    var list = RoomConfig.modeList = [];
+
+    for (var mode in this.modes) {
+        if (this.modes.hasOwnProperty(mode)) {
+            list.push({id: mode, name: this.modes[mode].name, description: this.modes[mode].description});
+        }
+    }
+
+    return list;
+};
+
+/**
+ * Current mode details
+ *
+ * @return {Object}
+ */
+RoomConfig.prototype.getModeInfo = function()
+{
+    return this.modes[this.getMode()];
+};
+
+/**
+ * Map size label, as a multiplier of the classic size
+ *
+ * @return {String}
+ */
+RoomConfig.prototype.getMapSizeLabel = function()
+{
+    return '\u00d7' + (Math.round(this.getMapSizeFactor() * 10) / 10).toString();
+};
+
+/**
+ * Should this bonus show in the room screen?
+ *
+ * @param {String} bonus
+ *
+ * @return {Boolean}
+ */
+RoomConfig.prototype.isBonusVisible = function(bonus)
+{
+    return this.arcade || !this.isArcadeBonus(bonus);
 };
 
 /**
@@ -86,7 +173,7 @@ RoomConfig.prototype.getBonuses = function()
     var bonuses = [];
 
     for (var bonus in this.bonuses) {
-        if (this.bonuses[bonus]) {
+        if (this.bonuses[bonus] && this.isBonusVisible(bonus)) {
             bonuses.push(bonus);
         }
     }
@@ -118,7 +205,7 @@ RoomConfig.prototype.checkPresets = function()
 
     for (var i = this.presets.length - 1; i >= 0; i--) {
         preset = this.presets[i];
-        if (this.bonusesMatch(preset.bonuses, bonuses)) {
+        if (this.bonusesMatch(preset.bonuses ? preset.bonuses.filter(this.isBonusVisible, this) : undefined, bonuses)) {
             this.preset = preset;
 
             return;

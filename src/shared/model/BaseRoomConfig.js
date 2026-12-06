@@ -9,9 +9,12 @@ function BaseRoomConfig(room)
     this.maxScore = null;
     this.open     = true;
     this.password = null;
+    this.mode     = 'classic';
+    this.arcade   = false;
 
     this.variables = {
-        bonusRate: 0
+        bonusRate: 0,
+        mapSize: 0
     };
 
     this.bonuses  = {
@@ -26,7 +29,13 @@ function BaseRoomConfig(room)
         BonusEnemyStraightAngle: true,
         BonusGameBorderless: true,
         BonusAllColor: true,
-        BonusGameClear: true
+        BonusGameClear: true,
+        BonusSelfBomb: true,
+        BonusEnemyHide: true,
+        BonusEnemyCheese: true,
+        BonusEnemyDrunk: true,
+        BonusGameClosingWalls: true,
+        BonusGameBubbles: true
     };
 }
 
@@ -39,6 +48,151 @@ BaseRoomConfig.prototype.constructor = BaseRoomConfig;
  * @type {Number}
  */
 BaseRoomConfig.prototype.passwordLength = 4;
+
+/**
+ * Game modes
+ *
+ * sizeFactor scales the map on top of the "Map size" setting.
+ * excludedBonuses never spawn in that mode.
+ *
+ * @type {Object}
+ */
+BaseRoomConfig.prototype.modes = {
+    classic: {
+        name: 'Classic',
+        description: 'The original: last curve standing scores, first to the victory score wins.',
+        sizeFactor: 1,
+        excludedBonuses: []
+    },
+    royale: {
+        name: 'Battle Royale',
+        description: 'One life, a big map and a shrinking safe zone. Stay inside or the storm gets you.',
+        sizeFactor: 1.6,
+        excludedBonuses: ['BonusGameBorderless', 'BonusGameClosingWalls']
+    },
+    potato: {
+        name: 'Hot Potato',
+        description: 'One curve carries a ticking bomb and moves faster. Touch heads to pass it on before it blows.',
+        sizeFactor: 0.85,
+        excludedBonuses: []
+    },
+    blackhole: {
+        name: 'Black Hole',
+        description: 'A growing black hole in the middle bends every curve towards it and eats everything it touches.',
+        sizeFactor: 1.1,
+        excludedBonuses: []
+    },
+    swap: {
+        name: 'Body Swap',
+        description: 'Every few seconds all living curves swap places. Watch the warning and get ready to steer.',
+        sizeFactor: 1,
+        excludedBonuses: []
+    }
+};
+
+/**
+ * Default mode
+ *
+ * @type {String}
+ */
+BaseRoomConfig.prototype.defaultMode = 'classic';
+
+/**
+ * Bonuses only available with the Extended Arcade option
+ *
+ * @type {Array}
+ */
+BaseRoomConfig.prototype.arcadeBonuses = [
+    'BonusSelfBomb',
+    'BonusEnemyHide',
+    'BonusEnemyCheese',
+    'BonusEnemyDrunk',
+    'BonusGameClosingWalls',
+    'BonusGameBubbles'
+];
+
+/**
+ * Set game mode
+ *
+ * @param {String} mode
+ *
+ * @return {Boolean}
+ */
+BaseRoomConfig.prototype.setMode = function(mode)
+{
+    if (!this.modes.hasOwnProperty(mode)) { return false; }
+
+    this.mode = mode;
+
+    return true;
+};
+
+/**
+ * Get game mode
+ *
+ * @return {String}
+ */
+BaseRoomConfig.prototype.getMode = function()
+{
+    return this.modes.hasOwnProperty(this.mode) ? this.mode : this.defaultMode;
+};
+
+/**
+ * Set Extended Arcade
+ *
+ * @param {Boolean} arcade
+ *
+ * @return {Boolean}
+ */
+BaseRoomConfig.prototype.setArcade = function(arcade)
+{
+    this.arcade = arcade ? true : false;
+
+    return true;
+};
+
+/**
+ * Is this bonus an Extended Arcade bonus?
+ *
+ * @param {String} bonus
+ *
+ * @return {Boolean}
+ */
+BaseRoomConfig.prototype.isArcadeBonus = function(bonus)
+{
+    return this.arcadeBonuses.indexOf(bonus) >= 0;
+};
+
+/**
+ * Can this bonus spawn with the current mode and options?
+ *
+ * @param {String} bonus
+ *
+ * @return {Boolean}
+ */
+BaseRoomConfig.prototype.isBonusAvailable = function(bonus)
+{
+    if (!this.arcade && this.isArcadeBonus(bonus)) {
+        return false;
+    }
+
+    return this.modes[this.getMode()].excludedBonuses.indexOf(bonus) < 0;
+};
+
+/**
+ * Map size multiplier from the "Map size" setting and the game mode
+ *
+ * The setting goes from -1 (half size) through 0 (classic size) to 1 (three times).
+ *
+ * @return {Number}
+ */
+BaseRoomConfig.prototype.getMapSizeFactor = function()
+{
+    var value  = this.variables.mapSize || 0,
+        factor = value >= 0 ? 1 + 2 * value : 1 + 0.5 * value;
+
+    return factor * this.modes[this.getMode()].sizeFactor;
+};
 
 /**
  * Set max score
@@ -217,6 +371,8 @@ BaseRoomConfig.prototype.serialize = function()
         maxScore: this.maxScore,
         variables: this.variables,
         bonuses: this.bonuses,
+        mode: this.mode,
+        arcade: this.arcade,
         open: this.open,
         password: this.password
     };

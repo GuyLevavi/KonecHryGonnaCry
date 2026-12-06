@@ -36,6 +36,9 @@ function GameRepository(client, parent, sound, notifier)
     this.onEnd        = this.onEnd.bind(this);
     this.onLeave      = this.onLeave.bind(this);
     this.onSpectate   = this.onSpectate.bind(this);
+    this.onZone       = this.onZone.bind(this);
+    this.onMode       = this.onMode.bind(this);
+    this.onBlast      = this.onBlast.bind(this);
 }
 
 GameRepository.prototype = Object.create(EventEmitter.prototype);
@@ -85,6 +88,9 @@ GameRepository.prototype.attachEvents = function()
     this.client.on('end', this.onEnd);
     this.client.on('game:leave', this.onLeave);
     this.client.on('spectate', this.onSpectate);
+    this.client.on('zone', this.onZone);
+    this.client.on('mode', this.onMode);
+    this.client.on('blast', this.onBlast);
 };
 
 /**
@@ -109,6 +115,9 @@ GameRepository.prototype.detachEvents = function()
     this.client.off('end', this.onEnd);
     this.client.off('game:leave', this.onLeave);
     this.client.off('spectate', this.onSpectate);
+    this.client.off('zone', this.onZone);
+    this.client.off('mode', this.onMode);
+    this.client.off('blast', this.onBlast);
 };
 
 /**
@@ -360,6 +369,45 @@ GameRepository.prototype.onLeave = function(e)
 
 /**
  * On spectate
+ */
+GameRepository.prototype.onZone = function(e)
+{
+    this.game.overlay.setZone(e.detail);
+};
+
+/**
+ * On game mode event
+ *
+ * @param {Event} e
+ */
+GameRepository.prototype.onMode = function(e)
+{
+    this.game.overlay.onMode(e.detail);
+
+    if (e.detail.type === 'swap' && e.detail.delay === 0) {
+        this.sound.play('bonus-pop');
+    }
+};
+
+/**
+ * On blast
+ *
+ * @param {Event} e
+ */
+GameRepository.prototype.onBlast = function(e)
+{
+    this.game.blast(
+        this.compressor.decompress(e.detail[0]),
+        this.compressor.decompress(e.detail[1]),
+        this.compressor.decompress(e.detail[2])
+    );
+    this.sound.play('death');
+};
+
+/**
+ * On spectate
+ *
+ * @param {Event} e
  */
 GameRepository.prototype.onSpectate = function(e)
 {

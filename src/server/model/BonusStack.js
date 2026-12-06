@@ -60,6 +60,9 @@ BonusStack.prototype.apply = function(property, value)
         case 'color':
             this.target.setColor(value);
             break;
+        case 'hidden':
+            this.target.setHidden(value > 0);
+            break;
         default:
             BaseBonusStack.prototype.apply.call(this, property, value);
             break;
@@ -79,7 +82,12 @@ BonusStack.prototype.getDefaultProperty = function(property)
         case 'printing':
             return 1;
         case 'radius':
+        case 'hidden':
+        case 'cheese':
+        case 'drunk':
             return 0;
+        case 'velocity':
+            return Avatar.prototype.velocity + (this.target.potatoBoost || 0);
         case 'color':
             return this.target.player.color;
         default:

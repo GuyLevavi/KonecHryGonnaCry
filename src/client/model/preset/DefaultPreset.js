@@ -33,5 +33,11 @@ DefaultPreset.prototype.bonuses = [
     'BonusEnemyStraightAngle',
     'BonusGameBorderless',
     'BonusAllColor',
-    'BonusGameClear'
+    'BonusGameClear',
+    'BonusSelfBomb',
+    'BonusEnemyHide',
+    'BonusEnemyCheese',
+    'BonusEnemyDrunk',
+    'BonusGameClosingWalls',
+    'BonusGameBubbles'
 ];

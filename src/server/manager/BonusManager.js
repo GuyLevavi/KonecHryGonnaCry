@@ -61,16 +61,28 @@ BonusManager.prototype.popBonus = function ()
     if (this.bonusTypes.length) {
         this.popingTimeout = setTimeout(this.popBonus, this.getRandomPopingTime());
 
-        if (this.bonuses.count() < this.bonusCap) {
-            var bonusType = this.getRandomBonusType();
-
-            if (bonusType) {
-                var position = this.getRandomPosition(BaseBonus.prototype.radius, this.bonusPopingMargin),
-                    bonus    = new (bonusType)(position[0], position[1]);
-                this.add(bonus);
-            }
-        }
+        this.spawnRandom();
     }
+};
+
+/**
+ * Pop one random bonus now, if there is room for it
+ *
+ * @return {Boolean}
+ */
+BonusManager.prototype.spawnRandom = function()
+{
+    if (this.bonuses.count() >= this.bonusCap) { return false; }
+
+    var bonusType = this.getRandomBonusType();
+
+    if (!bonusType) { return false; }
+
+    var position = this.getRandomPosition(BaseBonus.prototype.radius, this.bonusPopingMargin);
+
+    if (!position) { return false; }
+
+    return this.add(new (bonusType)(position[0], position[1]));
 };
 
 /**
@@ -90,7 +102,11 @@ BonusManager.prototype.getRandomPosition = function(radius, border)
             margin
         );
 
-    while (!this.game.world.testBody(body) || !this.world.testBody(body)) {
+    for (var tries = 0; !this.game.world.testBody(body) || !this.world.testBody(body) || !this.game.isPositionAllowed(body.x, body.y, margin); tries++) {
+        if (tries > 300) {
+            return null;
+        }
+
         body.x = this.game.world.getRandomPoint(margin);
         body.y = this.game.world.getRandomPoint(margin);
     }

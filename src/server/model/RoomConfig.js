@@ -28,7 +28,13 @@ RoomConfig.prototype.bonusTypes = {
     BonusGameBorderless: BonusGameBorderless,
     BonusAllColor: BonusAllColor,
     BonusGameClear: BonusGameClear,
-    BonusEnemyStraightAngle: BonusEnemyStraightAngle
+    BonusEnemyStraightAngle: BonusEnemyStraightAngle,
+    BonusSelfBomb: BonusSelfBomb,
+    BonusEnemyHide: BonusEnemyHide,
+    BonusEnemyCheese: BonusEnemyCheese,
+    BonusEnemyDrunk: BonusEnemyDrunk,
+    BonusGameClosingWalls: BonusGameClosingWalls,
+    BonusGameBubbles: BonusGameBubbles
 };
 
 /**
@@ -60,7 +66,7 @@ RoomConfig.prototype.getBonuses = function()
     var bonuses = [];
 
     for (var bonus in this.bonuses) {
-        if (this.bonuses[bonus]) {
+        if (this.bonuses[bonus] && this.isBonusAvailable(bonus)) {
             bonuses.push(this.bonusTypes[bonus]);
         }
     }

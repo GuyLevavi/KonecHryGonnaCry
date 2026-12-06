@@ -130,6 +130,14 @@
             overflow: hidden;
             -o-text-overflow: ellipsis; /* pour Opera 9 */
             text-overflow: ellipsis;
+
+            .game-mode-name {
+                font-size: 14px;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                color: #ff2d6f;
+                margin-left: 6px;
+            }
         }
 
         .game-players {
@@ -459,6 +467,13 @@
                 position: absolute;
                 display: block;
             }
+
+            .game-overlay {
+                z-index: 70;
+                position: absolute;
+                display: block;
+                pointer-events: none;
+            }
         }
 
         #end {
@@ -500,6 +515,30 @@
             .recap-view {
                 position: relative;
                 color: #FFF;
+
+                .konec-hry {
+                    text-align: center;
+                    padding: 10px 0 0;
+
+                    .konec-title {
+                        margin: 0;
+                        font-size: 72px;
+                        font-weight: 700;
+                        letter-spacing: 6px;
+                        text-transform: uppercase;
+                        line-height: 80px;
+                        color: #ff2d6f;
+                        text-shadow: 0 0 24px rgba(255, 45, 111, 0.6);
+                    }
+
+                    .konec-subtitle {
+                        margin: 0 0 10px;
+                        font-size: 30px;
+                        font-weight: 300;
+                        letter-spacing: 2px;
+                        color: #FFF;
+                    }
+                }
 
                 &.round {
                     top: 50%;

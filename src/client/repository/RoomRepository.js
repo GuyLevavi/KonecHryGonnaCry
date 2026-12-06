@@ -27,6 +27,8 @@ function RoomRepository(client)
     this.onConfigMaxScore = this.onConfigMaxScore.bind(this);
     this.onConfigVariable = this.onConfigVariable.bind(this);
     this.onConfigBonus    = this.onConfigBonus.bind(this);
+    this.onConfigMode     = this.onConfigMode.bind(this);
+    this.onConfigArcade   = this.onConfigArcade.bind(this);
     this.onKick           = this.onKick.bind(this);
     this.onVote           = this.onVote.bind(this);
     this.onClientActivity = this.onClientActivity.bind(this);
@@ -54,6 +56,8 @@ RoomRepository.prototype.attachEvents = function()
     this.client.on('room:config:max-score', this.onConfigMaxScore);
     this.client.on('room:config:variable', this.onConfigVariable);
     this.client.on('room:config:bonus', this.onConfigBonus);
+    this.client.on('room:config:mode', this.onConfigMode);
+    this.client.on('room:config:arcade', this.onConfigArcade);
     this.client.on('room:launch:start', this.forwardEvent);
     this.client.on('room:launch:cancel', this.forwardEvent);
     this.client.on('room:kick', this.onKick);
@@ -80,6 +84,8 @@ RoomRepository.prototype.detachEvents = function()
     this.client.off('room:config:max-score', this.onConfigMaxScore);
     this.client.off('room:config:variable', this.onConfigVariable);
     this.client.off('room:config:bonus', this.onConfigBonus);
+    this.client.off('room:config:mode', this.onConfigMode);
+    this.client.off('room:config:arcade', this.onConfigArcade);
     this.client.off('room:launch:start', this.forwardEvent);
     this.client.off('room:launch:cancel', this.forwardEvent);
     this.client.off('room:kick', this.onKick);
@@ -180,6 +186,8 @@ RoomRepository.prototype.createRoom = function(data, clients)
     room.config.setOpen(data.config.open);
     room.config.setPassword(data.config.password);
     room.config.setMaxScore(data.config.maxScore);
+    room.config.setMode(data.config.mode);
+    room.config.setArcade(data.config.arcade);
 
     for (var variable in data.config.variables) {
         if (data.config.variables.hasOwnProperty(variable)) {
@@ -388,6 +396,28 @@ RoomRepository.prototype.setConfigVariable = function(variable, value, callback)
  * @param {String} bonus
  * @param {Function} callback
  */
+RoomRepository.prototype.setConfigMode = function(mode, callback)
+{
+    this.client.addEvent('room:config:mode', {mode: mode}, callback);
+};
+
+/**
+ * Set config Extended Arcade
+ *
+ * @param {Boolean} arcade
+ * @param {Function} callback
+ */
+RoomRepository.prototype.setConfigArcade = function(arcade, callback)
+{
+    this.client.addEvent('room:config:arcade', {arcade: arcade ? true : false}, callback);
+};
+
+/**
+ * Set config bonus
+ *
+ * @param {String} bonus
+ * @param {Function} callback
+ */
 RoomRepository.prototype.setConfigBonus = function(bonus, callback)
 {
     this.client.addEvent('room:config:bonus', {bonus: bonus}, callback);
@@ -581,6 +611,29 @@ RoomRepository.prototype.onConfigVariable = function(e)
 
     this.room.config.setVariable(data.variable, data.value);
     this.emit('config:variable', {variable: data.variable, value: data.value});
+};
+
+/**
+ * On config bonus
+ *
+ * @param {Event} e
+ */
+RoomRepository.prototype.onConfigMode = function(e)
+{
+    this.room.config.setMode(e.detail.mode);
+    this.emit('config:mode', {mode: e.detail.mode});
+};
+
+/**
+ * On config Extended Arcade
+ *
+ * @param {Event} e
+ */
+RoomRepository.prototype.onConfigArcade = function(e)
+{
+    this.room.config.setArcade(e.detail.arcade);
+    this.room.config.checkPresets();
+    this.emit('config:arcade', {arcade: e.detail.arcade});
 };
 
 /**

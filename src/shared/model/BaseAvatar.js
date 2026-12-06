@@ -75,6 +75,48 @@ BaseAvatar.prototype.inverse = false;
 BaseAvatar.prototype.invincible = false;
 
 /**
+ * Trail hidden (Extended Arcade)
+ *
+ * @type {Boolean}
+ */
+BaseAvatar.prototype.hidden = false;
+
+/**
+ * Cheese effects stacked: trail full of holes (Extended Arcade)
+ *
+ * @type {Number}
+ */
+BaseAvatar.prototype.cheese = 0;
+
+/**
+ * Drunk effects stacked: wobbly steering (Extended Arcade)
+ *
+ * @type {Number}
+ */
+BaseAvatar.prototype.drunk = 0;
+
+/**
+ * Extra speed from game modes (Hot Potato)
+ *
+ * @type {Number}
+ */
+BaseAvatar.prototype.potatoBoost = 0;
+
+/**
+ * Time spent outside the safe zone (ms)
+ *
+ * @type {Number}
+ */
+BaseAvatar.prototype.stormTime = 0;
+
+/**
+ * Time left without collisions (ms)
+ *
+ * @type {Number}
+ */
+BaseAvatar.prototype.graceTime = 0;
+
+/**
  * Type of tunrn: round or straight
  *
  * @type {Boolean}
@@ -259,6 +301,16 @@ BaseAvatar.prototype.setInverse = function(inverse)
  *
  * @param {Number} invincible
  */
+BaseAvatar.prototype.setHidden = function(hidden)
+{
+    this.hidden = hidden ? true : false;
+};
+
+/**
+ * Set invincible
+ *
+ * @param {Number} invincible
+ */
 BaseAvatar.prototype.setInvincible = function(invincible)
 {
     this.invincible = invincible ? true : false;
@@ -381,6 +433,12 @@ BaseAvatar.prototype.clear = function()
     this.radius              = BaseAvatar.prototype.radius;
     this.inverse             = BaseAvatar.prototype.inverse;
     this.invincible          = BaseAvatar.prototype.invincible;
+    this.hidden              = BaseAvatar.prototype.hidden;
+    this.cheese              = BaseAvatar.prototype.cheese;
+    this.drunk               = BaseAvatar.prototype.drunk;
+    this.potatoBoost         = BaseAvatar.prototype.potatoBoost;
+    this.stormTime           = BaseAvatar.prototype.stormTime;
+    this.graceTime           = BaseAvatar.prototype.graceTime;
     this.directionInLoop     = BaseAvatar.prototype.directionInLoop;
     this.angularVelocityBase = BaseAvatar.prototype.angularVelocityBase;
 

@@ -45,6 +45,8 @@ function RoomController(room)
         onConfigMaxScore: function (data) { controller.onConfigMaxScore(this, data[0], data[1]); },
         onConfigVariable: function (data) { controller.onConfigVariable(this, data[0], data[1]); },
         onConfigBonus: function (data) { controller.onConfigBonus(this, data[0], data[1]); },
+        onConfigMode: function (data) { controller.onConfigMode(this, data[0], data[1]); },
+        onConfigArcade: function (data) { controller.onConfigArcade(this, data[0], data[1]); },
         onLaunch: function (data) { controller.onLaunch(this); }
     };
 
@@ -228,6 +230,8 @@ RoomController.prototype.setRoomMaster = function(client)
         this.roomMaster.on('room:config:max-score', this.callbacks.onConfigMaxScore);
         this.roomMaster.on('room:config:variable', this.callbacks.onConfigVariable);
         this.roomMaster.on('room:config:bonus', this.callbacks.onConfigBonus);
+        this.roomMaster.on('room:config:mode', this.callbacks.onConfigMode);
+        this.roomMaster.on('room:config:arcade', this.callbacks.onConfigArcade);
         this.roomMaster.on('room:launch', this.callbacks.onLaunch);
         this.socketGroup.addEvent('room:master', {client: client.id});
     }
@@ -245,6 +249,8 @@ RoomController.prototype.removeRoomMaster = function()
         this.roomMaster.removeListener('room:config:max-score', this.callbacks.onConfigMaxScore);
         this.roomMaster.removeListener('room:config:variable', this.callbacks.onConfigVariable);
         this.roomMaster.removeListener('room:config:bonus', this.callbacks.onConfigBonus);
+        this.roomMaster.removeListener('room:config:mode', this.callbacks.onConfigMode);
+        this.roomMaster.removeListener('room:config:arcade', this.callbacks.onConfigArcade);
         this.roomMaster.removeListener('room:launch', this.callbacks.onLaunch);
         this.roomMaster = null;
         this.nominateRoomMaster();
@@ -652,6 +658,42 @@ RoomController.prototype.onConfigBonus = function(client, data, callback)
             bonus: data.bonus,
             enabled: this.room.config.getBonus(data.bonus)
         });
+    }
+};
+
+/**
+ * On config mode
+ *
+ * @param {SocketClient} client
+ * @param {Object} data
+ * @param {Function} callback
+ */
+RoomController.prototype.onConfigMode = function(client, data, callback)
+{
+    var success = this.isRoomMaster(client) && !this.room.game && this.room.config.setMode(data.mode);
+
+    callback({success: success, mode: this.room.config.getMode()});
+
+    if (success) {
+        this.socketGroup.addEvent('room:config:mode', {mode: this.room.config.getMode()});
+    }
+};
+
+/**
+ * On config Extended Arcade
+ *
+ * @param {SocketClient} client
+ * @param {Object} data
+ * @param {Function} callback
+ */
+RoomController.prototype.onConfigArcade = function(client, data, callback)
+{
+    var success = this.isRoomMaster(client) && this.room.config.setArcade(data.arcade);
+
+    callback({success: success, arcade: this.room.config.arcade});
+
+    if (success) {
+        this.socketGroup.addEvent('room:config:arcade', {arcade: this.room.config.arcade});
     }
 };
 
