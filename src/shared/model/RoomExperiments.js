@@ -26,6 +26,10 @@ BaseRoomConfig.prototype.experimentInfo = {
     jump: {
         name: 'Jump',
         description: 'Press left and right at the same moment to jump over trails. 3 jumps per round.'
+    },
+    quantum: {
+        name: 'Superposition',
+        description: 'Grab the quantum pickup and you split in two. Your branch steers mirrored (left turns it right). If one branch crashes you live on as the other. After 7 seconds the wave function collapses onto one of them at random.'
     }
 };
 

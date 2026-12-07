@@ -184,6 +184,10 @@ Game.prototype.isPositionAllowed = function(x, y, margin)
  * @param {Number} score
  */
 Game.prototype.kill = function(avatar, killer, score, reason) {
+    if (this.experiments && this.experiments.preventDeath(avatar, killer, reason)) {
+        return;
+    }
+
     avatar.die(killer, reason);
     avatar.addScore(score);
     this.deaths.add(avatar);

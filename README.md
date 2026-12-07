@@ -32,6 +32,7 @@ Pick a mode in the room settings (gear icon). Every mode works with the map size
 * AK-47: grab the gun pickup and fire straight ahead for 4 seconds. Bullets punch holes in trails and kill any head they hit.
 * Time Echoes: every 11 seconds (with a warning) each curve's timeline splits. An echo branches off and replays your last 5 seconds of steering. Its trail kills everyone, you included.
 * Jump: press left and right at the same moment (within 80 ms) to hop over trails; rolling from one key to the other does not jump. You get 3 jumps per round, shown as dots under your curve.
+* Superposition: grab the violet double-ring pickup and your curve splits in two. The branch steers with your keys mirrored (left turns it right) and its trail kills. If either branch crashes into a trail, a wall or a bullet, you carry on as the other one. After 7 seconds (1.5 s of flicker first) the wave function collapses onto one branch at random. Storm, hot potato and black hole deaths are never saved.
 
 ## Running it
 

@@ -23,7 +23,8 @@ function KillLogController($scope, $interpolate, client)
         potato: $interpolate('<span style="color: {{ ::deadPlayer.color }}">{{ ::deadPlayer.name }}</span> blew up holding the hot potato'),
         hole: $interpolate('<span style="color: {{ ::deadPlayer.color }}">{{ ::deadPlayer.name }}</span> fell into the black hole'),
         shot: $interpolate('<span style="color: {{ ::deadPlayer.color }}">{{ ::deadPlayer.name }}</span> was shot by <span style="color: {{ ::killerPlayer.color }}">{{ ::killerPlayer.name }}</span>'),
-        echo: $interpolate('<span style="color: {{ ::deadPlayer.color }}">{{ ::deadPlayer.name }}</span> crashed into the past of <span style="color: {{ ::killerPlayer.color }}">{{ ::killerPlayer.name }}</span>')
+        echo: $interpolate('<span style="color: {{ ::deadPlayer.color }}">{{ ::deadPlayer.name }}</span> crashed into the past of <span style="color: {{ ::killerPlayer.color }}">{{ ::killerPlayer.name }}</span>'),
+        quantum: $interpolate('<span style="color: {{ ::deadPlayer.color }}">{{ ::deadPlayer.name }}</span> crashed into a quantum branch of <span style="color: {{ ::killerPlayer.color }}">{{ ::killerPlayer.name }}</span>')
     };
 
     this.clear = this.clear.bind(this);

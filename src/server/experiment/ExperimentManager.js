@@ -46,6 +46,8 @@ ExperimentManager.create = function(manager, name)
             return new ExperimentEchoes(manager);
         case 'jump':
             return new ExperimentJump(manager);
+        case 'quantum':
+            return new ExperimentQuantum(manager);
         default:
             return null;
     }
@@ -306,6 +308,34 @@ ExperimentManager.prototype.jump = function(avatar)
     if (this.byName.jump && this.running && this.game.inRound) {
         this.byName.jump.jump(avatar);
     }
+};
+
+/**
+ * Deaths an experiment can undo: crashes into trails, walls and bullets.
+ * Mode deaths (storm, hot potato, black hole) always count.
+ *
+ * @type {Object}
+ */
+ExperimentManager.prototype.savableDeaths = {none: true, echo: true, quantum: true, shot: true};
+
+/**
+ * A curve is about to die: can an experiment save it?
+ *
+ * @param {Avatar} avatar
+ * @param {Body|null} killer
+ * @param {String} reason
+ *
+ * @return {Boolean} Was the death prevented?
+ */
+ExperimentManager.prototype.preventDeath = function(avatar, killer, reason)
+{
+    var quantum = this.byName.quantum;
+
+    if (!quantum || !this.running || !this.game.inRound || !this.savableDeaths[reason || 'none']) {
+        return false;
+    }
+
+    return quantum.preventDeath(avatar);
 };
 
 /**
