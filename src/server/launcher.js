@@ -10,6 +10,11 @@ try {
     };
 }
 
+// PORT (env) overrides config.json, handy for containers and local runs.
+if (process.env.PORT) {
+    config.port = parseInt(process.env.PORT, 10);
+}
+
 var server = new Server({ port: config.port });
 
 if (config.inspector.enabled) {

@@ -16,6 +16,7 @@ function Game(room)
     this.deathInFrame = false;
     this.zone         = null;
     this.mode         = GameMode.create(this, room.config.getMode());
+    this.experiments  = new ExperimentManager(this, room.config.getActiveExperiments());
 
     this.onPoint = this.onPoint.bind(this);
 
@@ -24,6 +25,7 @@ function Game(room)
     for (i = this.avatars.items.length - 1; i >= 0; i--) {
         avatar = this.avatars.items[i];
         avatar.clear();
+        avatar.printManager.holeFactor = room.config.getHoleSizeFactor();
         avatar.on('point', this.onPoint);
     }
 }
@@ -67,8 +69,8 @@ Game.prototype.update = function(step)
                 if (!avatar.invincible && !(avatar.graceTime > 0)) {
                     killer = this.world.getBody(avatar.body);
 
-                    if (killer) {
-                        this.kill(avatar, killer, score);
+                    if (killer && !this.experiments.absorb(avatar, killer)) {
+                        this.kill(avatar, killer, score, killer.killReason);
                     }
                 }
             }
@@ -81,6 +83,7 @@ Game.prototype.update = function(step)
     }
 
     this.mode.update(step, score);
+    this.experiments.update(step);
 
     if (this.zone) {
         this.updateZone(step, score);
@@ -186,6 +189,10 @@ Game.prototype.kill = function(avatar, killer, score, reason) {
     avatar.addScore(score);
     this.deaths.add(avatar);
     this.deathInFrame = true;
+
+    if (this.experiments) {
+        this.experiments.onKill(avatar, killer && killer.data instanceof Avatar ? killer.data : null, reason || (killer ? killer.killReason : null) || null);
+    }
 };
 
 /**
@@ -338,6 +345,7 @@ Game.prototype.onRoundNew = function()
     this.bonusStack.clear();
     this.setZone(null);
     this.mode.onRoundNew();
+    this.experiments.onRoundNew();
 
     for (i = this.avatars.items.length - 1; i >= 0; i--) {
         this.avatars.items[i].spawned = false;
@@ -397,6 +405,7 @@ Game.prototype.onStart = function()
     this.emit('game:start', {game: this});
 
     this.mode.onStart();
+    this.experiments.onStart();
 
     for (var avatar, i = this.avatars.items.length - 1; i >= 0; i--) {
         avatar = this.avatars.items[i];
@@ -416,6 +425,7 @@ Game.prototype.onStop = function()
     this.emit('game:stop', {game: this});
 
     this.mode.onStop();
+    this.experiments.onStop();
 
     BaseGame.prototype.onStop.call(this);
 
@@ -449,11 +459,16 @@ Game.prototype.setBorderless = function(borderless)
  */
 Game.prototype.end = function()
 {
+    if (this.started && this.experiments) {
+        this.experiments.onEnd();
+    }
+
     if (BaseGame.prototype.end.call(this)) {
         this.avatars.clear();
         this.world.clear();
         this.zone = null;
         this.mode.destroy();
+        this.experiments.destroy();
 
         delete this.world;
         delete this.avatars;
