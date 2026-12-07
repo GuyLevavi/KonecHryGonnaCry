@@ -48,6 +48,7 @@ function RoomController(room)
         onConfigMode: function (data) { controller.onConfigMode(this, data[0], data[1]); },
         onConfigArcade: function (data) { controller.onConfigArcade(this, data[0], data[1]); },
         onConfigOg: function (data) { controller.onConfigOg(this, data[0], data[1]); },
+        onConfigExperiment: function (data) { controller.onConfigExperiment(this, data[0], data[1]); },
         onLaunch: function (data) { controller.onLaunch(this); }
     };
 
@@ -234,6 +235,7 @@ RoomController.prototype.setRoomMaster = function(client)
         this.roomMaster.on('room:config:mode', this.callbacks.onConfigMode);
         this.roomMaster.on('room:config:arcade', this.callbacks.onConfigArcade);
         this.roomMaster.on('room:config:og', this.callbacks.onConfigOg);
+        this.roomMaster.on('room:config:experiment', this.callbacks.onConfigExperiment);
         this.roomMaster.on('room:launch', this.callbacks.onLaunch);
         this.socketGroup.addEvent('room:master', {client: client.id});
     }
@@ -254,6 +256,7 @@ RoomController.prototype.removeRoomMaster = function()
         this.roomMaster.removeListener('room:config:mode', this.callbacks.onConfigMode);
         this.roomMaster.removeListener('room:config:arcade', this.callbacks.onConfigArcade);
         this.roomMaster.removeListener('room:config:og', this.callbacks.onConfigOg);
+        this.roomMaster.removeListener('room:config:experiment', this.callbacks.onConfigExperiment);
         this.roomMaster.removeListener('room:launch', this.callbacks.onLaunch);
         this.roomMaster = null;
         this.nominateRoomMaster();
@@ -701,6 +704,24 @@ RoomController.prototype.onConfigOg = function(client, data, callback)
 
     if (success) {
         this.socketGroup.addEvent('room:config:og', {og: this.room.config.og});
+    }
+};
+
+/**
+ * On config experiment toggle
+ *
+ * @param {SocketClient} client
+ * @param {Object} data
+ * @param {Function} callback
+ */
+RoomController.prototype.onConfigExperiment = function(client, data, callback)
+{
+    var success = this.isRoomMaster(client) && data && this.room.config.setExperiment(data.name, data.enabled);
+
+    callback({success: success, experiments: this.room.config.experiments});
+
+    if (success) {
+        this.socketGroup.addEvent('room:config:experiments', {experiments: this.room.config.experiments});
     }
 };
 

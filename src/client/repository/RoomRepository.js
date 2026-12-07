@@ -30,6 +30,7 @@ function RoomRepository(client)
     this.onConfigMode     = this.onConfigMode.bind(this);
     this.onConfigArcade   = this.onConfigArcade.bind(this);
     this.onConfigOg       = this.onConfigOg.bind(this);
+    this.onConfigExperiments = this.onConfigExperiments.bind(this);
     this.onKick           = this.onKick.bind(this);
     this.onVote           = this.onVote.bind(this);
     this.onClientActivity = this.onClientActivity.bind(this);
@@ -60,6 +61,7 @@ RoomRepository.prototype.attachEvents = function()
     this.client.on('room:config:mode', this.onConfigMode);
     this.client.on('room:config:arcade', this.onConfigArcade);
     this.client.on('room:config:og', this.onConfigOg);
+    this.client.on('room:config:experiments', this.onConfigExperiments);
     this.client.on('room:launch:start', this.forwardEvent);
     this.client.on('room:launch:cancel', this.forwardEvent);
     this.client.on('room:kick', this.onKick);
@@ -89,6 +91,7 @@ RoomRepository.prototype.detachEvents = function()
     this.client.off('room:config:mode', this.onConfigMode);
     this.client.off('room:config:arcade', this.onConfigArcade);
     this.client.off('room:config:og', this.onConfigOg);
+    this.client.off('room:config:experiments', this.onConfigExperiments);
     this.client.off('room:launch:start', this.forwardEvent);
     this.client.off('room:launch:cancel', this.forwardEvent);
     this.client.off('room:kick', this.onKick);
@@ -192,6 +195,7 @@ RoomRepository.prototype.createRoom = function(data, clients)
     room.config.setMode(data.config.mode);
     room.config.setArcade(data.config.arcade);
     room.config.setOg(data.config.og);
+    room.config.setExperiments(data.config.experiments);
 
     for (var variable in data.config.variables) {
         if (data.config.variables.hasOwnProperty(variable)) {
@@ -414,6 +418,18 @@ RoomRepository.prototype.setConfigOg = function(og, callback)
 RoomRepository.prototype.setConfigMode = function(mode, callback)
 {
     this.client.addEvent('room:config:mode', {mode: mode}, callback);
+};
+
+/**
+ * Turn an experiment on or off
+ *
+ * @param {String} name
+ * @param {Boolean} enabled
+ * @param {Function} callback
+ */
+RoomRepository.prototype.setConfigExperiment = function(name, enabled, callback)
+{
+    this.client.addEvent('room:config:experiment', {name: name, enabled: enabled ? true : false}, callback);
 };
 
 /**
@@ -648,6 +664,17 @@ RoomRepository.prototype.onConfigMode = function(e)
 {
     this.room.config.setMode(e.detail.mode);
     this.emit('config:mode', {mode: e.detail.mode});
+};
+
+/**
+ * On config experiments
+ *
+ * @param {Event} e
+ */
+RoomRepository.prototype.onConfigExperiments = function(e)
+{
+    this.room.config.setExperiments(e.detail.experiments);
+    this.emit('config:experiments', {experiments: e.detail.experiments});
 };
 
 /**

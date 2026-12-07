@@ -1,0 +1,213 @@
+// Rule checks for the experimental options (portals, AK-47, time echoes, jump), run on the real server code.
+// Usage: node scripts/test-experiments.js
+import { readFileSync, globSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const files = ['src/server/dependencies.js'];
+for (const pattern of ['src/shared/**/*.js', 'src/server/*/**/*.js']) {
+    for (const f of globSync(pattern, { cwd: root }).sort()) {
+        if (!files.includes(f)) { files.push(f); }
+    }
+}
+const ctx = vm.createContext({ require: createRequire(join(root, 'bin', 'x.cjs')), console, setTimeout, clearTimeout, setInterval, clearInterval, process });
+vm.runInContext(files.map(f => readFileSync(join(root, f), 'utf8')).join('\n'), ctx);
+
+// A game in the middle of a round with the given experiments on
+const makeGame = vm.runInContext(`(function (experiments, players, mode) {
+    var room = new Room('test');
+    room.controller = { clients: new Collection() };
+    room.config.setMode(mode || 'classic');
+    for (var i = 0; i < experiments.length; i++) { room.config.setExperiment(experiments[i], true); }
+    for (i = 0; i < players; i++) { room.addPlayer(new Player({ id: i }, 'P' + i)); }
+    var game = new Game(room);
+    game.inRound = true;
+    game.started = true;
+    game.onRoundNew();
+    game.world.activate();
+    game.mode.onStart();
+    game.experiments.onStart();
+    return game;
+})`, ctx);
+
+const tests = [];
+const test = (name, fn) => tests.push([name, fn]);
+const events = (game) => { const list = []; game.on('experiment', d => list.push(d)); return list; };
+const place = (avatar, x, y, angle, still) => {
+    avatar.setPosition(x, y); avatar.setAngle(angle);
+    if (still) { avatar.velocity = 0; avatar.updateVelocities(); }
+};
+const freeze = (game) => { for (const av of game.avatars.items) { place(av, 5 + av.id * 4, 5, Math.PI / 2, true); } };
+
+test('room config: experiments are off by default, toggle, serialize and reload', () => {
+    const room = new ctx.Room('cfg');
+    assert.equal(room.config.getActiveExperiments().length, 0);
+    assert.equal(room.config.setExperiment('portals', true), true);
+    assert.equal(room.config.setExperiment('nope', true), false);
+    const data = JSON.parse(JSON.stringify(room.config.serialize()));
+    assert.equal(data.experiments.portals, true);
+    const other = new ctx.Room('cfg2');
+    other.config.setExperiments(data.experiments);
+    assert.equal(other.config.getActiveExperiments().join(), 'portals');
+    assert.equal(new ctx.Game(room).experiments.experiments.length, 1);
+    assert.equal(new ctx.Game(other).experiments.get('portals').name, 'portals');
+});
+
+test('no experiments: the manager does nothing and sends nothing', () => {
+    const game = makeGame([], 2);
+    const list = events(game);
+    for (let t = 0; t < 30000; t += 100) { game.update(100); }
+    assert.equal(list.length, 0);
+});
+
+test('portals: a fixed pair opens, a curve goes in one and out the other with the same heading', () => {
+    const game = makeGame(['portals'], 2);
+    const portals = game.experiments.get('portals');
+    assert.equal(portals.pairs.length, 1, 'fixed pair opened at start');
+    freeze(game);
+    const pair = portals.pairs[0];
+    pair.a = [30, 30]; pair.b = [80, 70];
+    const [a] = game.avatars.items;
+    place(a, 28, 30, 0, true);
+    game.update(16);
+    assert.ok(Math.abs(a.x - (80 + portals.radius + a.radius + 0.6)) < 0.01 && Math.abs(a.y - 70) < 0.01, 'came out of the exit: ' + a.x + ',' + a.y);
+    assert.equal(a.angle, 0, 'same heading');
+    assert.ok(a.graceTime > 0, 'short grace after teleport');
+    // Moving away from the exit does not suck it back in
+    game.update(16);
+    assert.ok(a.x > 80);
+});
+
+test('portals: the Portal Gun opens a pair in front of the curve, and it closes after a while', () => {
+    const game = makeGame(['portals'], 2);
+    const portals = game.experiments.get('portals');
+    freeze(game);
+    const [a] = game.avatars.items;
+    place(a, 50, 50, 0, true);
+    portals.onPickup(a);
+    assert.equal(portals.pairs.length, 2);
+    const gun = portals.pairs[1];
+    assert.ok(Math.abs(gun.a[0] - 59) < 0.01 && Math.abs(gun.a[1] - 50) < 0.01, 'entrance 9 units ahead');
+    for (let t = 0; t < portals.gunLifetime + 200; t += 100) { portals.update(100); }
+    assert.equal(portals.pairs.length, 1, 'gun pair closed, fixed pair stays');
+});
+
+test('pickups spawn on the map and are caught by touching them', () => {
+    const game = makeGame(['ak47'], 2);
+    const list = events(game);
+    freeze(game);
+    for (let t = 0; t < 6000; t += 100) { game.update(100); }
+    const pickup = game.experiments.pickups[0];
+    assert.ok(pickup && pickup.kind === 'ak47', 'a gun pickup spawned');
+    const [a] = game.avatars.items;
+    place(a, pickup.x, pickup.y, 0, true);
+    game.update(16);
+    assert.equal(game.experiments.pickups.length, 0, 'caught');
+    assert.ok(list.some(e => e.type === 'gun' && e.avatar === a.id && e.time > 0), 'armed');
+});
+
+test('AK-47: bullets punch holes in trails', () => {
+    const game = makeGame(['ak47'], 2);
+    const guns = game.experiments.get('ak47');
+    freeze(game);
+    const [a, b] = game.avatars.items;
+    for (let y = 20; y <= 80; y += 0.5) { game.world.addBody(new ctx.AvatarBody(60, y, b)); }
+    place(a, 40, 50, 0, true);
+    guns.fire(a);
+    for (let t = 0; t < 600; t += 16) { guns.updateBullets(16); }
+    assert.equal(guns.bullets.length, 0, 'bullet stopped');
+    assert.equal(game.world.getBody(new ctx.Body(60, 50, 0.3)), null, 'hole in the wall of trail');
+    assert.ok(game.world.getBody(new ctx.Body(60, 30, 0.3)), 'rest of the trail is still there');
+});
+
+test('AK-47: a bullet kills the head it hits and credits the shooter', () => {
+    const game = makeGame(['ak47'], 3);
+    const guns = game.experiments.get('ak47');
+    freeze(game);
+    const [a, b, c] = game.avatars.items;
+    const deaths = [];
+    b.on('die', d => deaths.push(d));
+    place(a, 40, 50, 0, true);
+    place(b, 55, 50, Math.PI / 2, true);
+    guns.onPickup(a);
+    for (let t = 0; t < 800; t += 16) { game.update(16); }
+    assert.equal(b.alive, false, 'target dead');
+    assert.equal(deaths[0].reason, 'shot');
+    assert.equal(deaths[0].killer, a);
+    assert.ok(a.alive && c.alive);
+});
+
+test('jump: no trail and no crash while in the air, 3 jumps per round', () => {
+    const game = makeGame(['jump'], 2);
+    const jump = game.experiments.get('jump');
+    const [a, b] = game.avatars.items;
+    place(b, 5, 5, Math.PI / 2, true);
+    for (let y = 20; y <= 80; y += 0.5) { game.world.addBody(new ctx.AvatarBody(60, y, b)); }
+    place(a, 56, 50, 0);
+    a.printManager.start();
+    assert.ok(game.experiments.jump(a) === undefined && jump.left[a.id] === 2);
+    assert.equal(a.printing, false, 'no trail in the air');
+    for (let t = 0; t < 600; t += 16) { game.update(16); }
+    assert.ok(a.alive, 'jumped over the trail');
+    assert.ok(a.x > 62);
+    for (let t = 0; t < 300; t += 16) { game.update(16); }
+    assert.equal(a.printing, true, 'trail is back after landing');
+    jump.airborne = {}; game.experiments.jump(a);
+    jump.airborne = {}; game.experiments.jump(a);
+    jump.airborne = {}; assert.equal(jump.jump(a), false, 'out of jumps');
+    game.onRoundNew();
+    assert.equal(jump.left[a.id], 3, 'refilled on a new round');
+});
+
+test('time echoes: warn, split, and the echo trail kills', () => {
+    const game = makeGame(['echoes'], 2);
+    const echoes = game.experiments.get('echoes');
+    const list = events(game);
+    const [a, b] = game.avatars.items;
+    place(a, 30, 60, 0); place(b, 75, 15, Math.PI, true);
+    a.setAngularVelocity(0.0015);
+    for (let t = 0; t < echoes.firstSplit - 1000; t += 16) { game.update(16); }
+    assert.ok(list.some(e => e.type === 'echo:warn'), 'warned');
+    for (let t = 0; t < 1100; t += 16) { game.update(16); }
+    const spawned = list.filter(e => e.type === 'echo');
+    assert.ok(spawned.length >= 1, 'echoes spawned');
+    for (let t = 0; t < 1500; t += 16) { game.update(16); }
+    assert.ok(list.some(e => e.type === 'echo:p' && e.p === 1), 'echo draws a trail');
+    // Drop b on a fresh echo trail point
+    const echo = echoes.echoes.find(e => e.printing);
+    assert.ok(echo, 'an echo is printing');
+    const deaths = []; b.on('die', d => deaths.push(d));
+    place(b, echo.lastX, echo.lastY, 0, true);
+    b.graceTime = 0;
+    game.update(1);
+    assert.equal(b.alive, false, 'echo trail is lethal');
+    assert.equal(deaths[0].reason, 'echo');
+});
+
+test('everything on, eight bots, long match: no crash', () => {
+    const game = makeGame(['portals', 'ak47', 'echoes', 'jump'], 8, 'royale');
+    for (const av of game.avatars.items) { av.printManager.start(); }
+    for (let t = 0, i = 0; t < 90000 && game.inRound; t += 16, i++) {
+        if (i % 40 === 0) {
+            for (const av of game.avatars.items) {
+                av.updateAngularVelocity([-1, 0, 1][Math.floor(Math.random() * 3)]);
+                if (Math.random() < 0.05) { game.experiments.jump(av); }
+            }
+        }
+        if (i % 300 === 0) { game.experiments.spawnPickup(game.experiments.experiments[i % 2]); }
+        game.update(16);
+        if (game.getAliveAvatars().count() <= 1) { break; }
+    }
+    assert.ok(game.experiments.getState().length > 0);
+});
+
+let failed = 0;
+for (const [name, fn] of tests) {
+    try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + e.stack.split('\n').slice(0, 3).join('\n     ')); }
+}
+console.log(failed ? `${failed} of ${tests.length} failed` : `all ${tests.length} passed`);
+process.exit(failed ? 1 : 0);

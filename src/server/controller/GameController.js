@@ -31,12 +31,14 @@ function GameController(game)
     this.onZone        = this.onZone.bind(this);
     this.onMode        = this.onMode.bind(this);
     this.onBlast       = this.onBlast.bind(this);
+    this.onExperiment  = this.onExperiment.bind(this);
     this.onEnd         = this.onEnd.bind(this);
     this.stopWaiting   = this.stopWaiting.bind(this);
 
     this.callbacks = {
         onReady: function () { controller.onReady(this); },
-        onMove: function (data) { controller.onMove(this, data); }
+        onMove: function (data) { controller.onMove(this, data); },
+        onJump: function (data) { controller.onJump(this, data); }
     };
 
     this.loadGame();
@@ -65,6 +67,7 @@ GameController.prototype.loadGame = function()
     this.game.on('zone', this.onZone);
     this.game.on('mode', this.onMode);
     this.game.on('blast', this.onBlast);
+    this.game.on('experiment', this.onExperiment);
     this.game.bonusManager.on('bonus:pop', this.onBonusPop);
     this.game.bonusManager.on('bonus:clear', this.onBonusClear);
 
@@ -93,6 +96,7 @@ GameController.prototype.unloadGame = function()
     this.game.removeListener('zone', this.onZone);
     this.game.removeListener('mode', this.onMode);
     this.game.removeListener('blast', this.onBlast);
+    this.game.removeListener('experiment', this.onExperiment);
     this.game.bonusManager.removeListener('bonus:pop', this.onBonusPop);
     this.game.bonusManager.removeListener('bonus:clear', this.onBonusClear);
 
@@ -154,6 +158,7 @@ GameController.prototype.attachEvents = function(client)
 
     if (!client.players.isEmpty()) {
         client.on('player:move', this.callbacks.onMove);
+        client.on('player:jump', this.callbacks.onJump);
     }
 
     for (var avatar, i = client.players.items.length - 1; i >= 0; i--) {
@@ -183,6 +188,7 @@ GameController.prototype.detachEvents = function(client)
 
     if (!client.players.isEmpty()) {
         client.removeListener('player:move', this.callbacks.onMove);
+        client.removeListener('player:jump', this.callbacks.onJump);
     }
 
     for (var i = client.players.items.length - 1; i >= 0; i--) {
@@ -257,6 +263,12 @@ GameController.prototype.attachSpectator = function(client)
 
     if (this.game.mode.getState()) {
         events.push(['mode', this.game.mode.getState()]);
+    }
+
+    if (this.game.inRound) {
+        for (i = 0, data = this.game.experiments.getState(); i < data.length; i++) {
+            events.push(['experiment', data[i]]);
+        }
     }
 
     events.push(['game:spectators', this.countSpectators()]);
@@ -335,6 +347,21 @@ GameController.prototype.onMove = function(client, data)
 
     if (player && player.avatar) {
         player.avatar.steer(data.move);
+    }
+};
+
+/**
+ * On jump (Jump experiment: left and right pressed together)
+ *
+ * @param {SocketClient} client
+ * @param {Object} data
+ */
+GameController.prototype.onJump = function(client, data)
+{
+    var player = data ? client.players.getById(data.avatar) : null;
+
+    if (player && player.avatar) {
+        this.game.experiments.jump(player.avatar);
     }
 };
 
@@ -547,6 +574,16 @@ GameController.prototype.onZone = function(data)
 GameController.prototype.onMode = function(data)
 {
     this.socketGroup.addEvent('mode', data);
+};
+
+/**
+ * On experiment event
+ *
+ * @param {Object} data
+ */
+GameController.prototype.onExperiment = function(data)
+{
+    this.socketGroup.addEvent('experiment', data);
 };
 
 /**
