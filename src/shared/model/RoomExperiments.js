@@ -25,7 +25,7 @@ BaseRoomConfig.prototype.experimentInfo = {
     },
     jump: {
         name: 'Jump',
-        description: 'Press left and right together to jump over trails. 3 jumps per round.'
+        description: 'Press left and right at the same moment to jump over trails. 3 jumps per round.'
     }
 };
 

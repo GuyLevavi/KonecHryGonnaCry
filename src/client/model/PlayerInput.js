@@ -8,6 +8,7 @@ function PlayerInput(avatar, binding)
     this.avatar  = avatar;
     this.key     = false;
     this.active  = [false, false];
+    this.pressedAt = [0, 0];
     this.move    = 0;
     this.width   = 0;
     this.binding = typeof(binding) !== 'undefined' ? binding : this.defaultBinding;
@@ -218,9 +219,17 @@ PlayerInput.prototype.setActive = function(index, pressed)
 {
     if (this.active[index] !== pressed) {
         this.active[index] = pressed;
+        if (pressed) { this.pressedAt[index] = Date.now(); }
         this.resolve();
     }
 };
+
+/**
+ * Max time between the two key presses for a jump (ms)
+ *
+ * @type {Number}
+ */
+PlayerInput.prototype.jumpWindow = 80;
 
 /**
  * Resolve
@@ -229,7 +238,8 @@ PlayerInput.prototype.resolve = function()
 {
     var move = (this.active[0] !== this.active[1]) ? (this.active[0] ? -1 : 1) : false;
 
-    if (this.active[0] && this.active[1]) {
+    // Jump only when both keys go down together, so rolling from one key to the other doesn't jump
+    if (this.active[0] && this.active[1] && Math.abs(this.pressedAt[0] - this.pressedAt[1]) <= this.jumpWindow) {
         this.emit('jump', {avatar: this.avatar});
     }
 

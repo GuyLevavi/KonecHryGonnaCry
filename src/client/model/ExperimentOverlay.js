@@ -143,9 +143,12 @@ ExperimentOverlay.prototype.drawEchoTrail = function(echo, from, to)
     var background = this.game.background,
         ctx        = background.context;
 
+    // Lighter than a real trail, with a thin white core, so echo trails read as echoes
     ctx.save();
-    ctx.globalAlpha = 0.75;
+    ctx.globalAlpha = 0.6;
     background.drawLineScaled([from, to], echo.width, echo.color, 'round');
+    ctx.globalAlpha = 0.45;
+    background.drawLineScaled([from, to], echo.width * 0.3, '#ffffff', 'round');
     ctx.restore();
 };
 
