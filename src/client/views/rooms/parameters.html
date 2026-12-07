@@ -1,4 +1,15 @@
 <div class="row">
+    <div class="col-lg-12 night-presets">
+        <h2>Presets <small>one click sets up the whole room, then tweak anything</small></h2>
+        <div class="night-preset-list">
+            <span ng-repeat="preset in ::config.getNightPresetList() track by preset.id" ng-click="applyNightPreset(preset.id)" class="preset night-preset" id="night-preset-{{ ::preset.id }}" ng-class="{ 'active': config.getMatchingNightPreset() == preset.id, 'disabled': !master }" title="{{ ::preset.description }}">
+                {{ ::preset.name }}
+            </span>
+            <span class="preset night-preset custom active" ng-if="!config.getMatchingNightPreset()">Custom</span>
+        </div>
+    </div>
+</div>
+<div class="row">
     <div class="col-lg-12 game-mode">
         <h2>Game mode</h2>
         <div class="mode-selection">
@@ -43,6 +54,20 @@
                 <span class="range-icon more-icon"><i class="icon-plus"></i></span>
                 <input id="config-mapSize" type="range" min="-1" max="1" step="0.1" ng-model="config.variables.mapSize" ng-change="setVariable('mapSize')" ng-disabled="!master"/>
             </div>
+            <label for="config-holeSize">{{ config.variablesNames.holeSize }}: <strong class="hole-size-label" id="hole-size-label">{{ config.getHoleSizeLabel() }}</strong></label>
+            <div class="input-range">
+                <span class="range-icon less-icon"><i class="icon-minus"></i></span>
+                <span class="range-icon more-icon"><i class="icon-plus"></i></span>
+                <input id="config-holeSize" type="range" min="-1" max="1" step="0.1" ng-model="config.variables.holeSize" ng-change="setVariable('holeSize')" ng-disabled="!master"/>
+            </div>
+        </div>
+
+        <h2>Look</h2>
+        <div class="og-toggle">
+            <span class="preset og" id="og-toggle" ng-click="toggleOg()" ng-class="{ 'active': config.og, 'disabled': !master }">
+                OG mode: {{ config.og ? 'on' : 'off' }}
+            </span>
+            <small>Looks like the 1995 Achtung, die Kurve: black arena, yellow frame, chunky pixels and yellow heads.</small>
         </div>
 
         <h2>Bonus</h2>
@@ -80,6 +105,17 @@
         <label>Exclude:</label>
         <div class="bonus-selection available">
             <span ng-repeat="(bonus, enabled) in config.bonuses track by $index" ng-click="toggleBonus(bonus)" class="bonus {{ ::config.bonusClasses[bonus] }}" title="{{ ::config.bonusNames[bonus] }}" ng-if="!enabled && config.isBonusVisible(bonus)" ng-class="{'disabled': !master}"></span>
+        </div>
+    </div>
+</div>
+<div class="row" ng-repeat="group in ::config.experimentGroups track by group.id">
+    <div class="col-lg-12 experiments experiments-{{ ::group.id }}">
+        <h2>{{ ::group.name }} <small>{{ ::group.subtitle }}</small></h2>
+        <div class="experiment-list">
+            <div ng-repeat="experiment in ::config.getExperimentGroup(group.id) track by experiment.id" ng-click="toggleExperiment(experiment.id)" class="experiment" id="experiment-{{ ::experiment.id }}" ng-class="{ 'active': config.experiments[experiment.id], 'disabled': !master }">
+                <strong>{{ ::experiment.name }}: {{ config.experiments[experiment.id] ? 'on' : 'off' }}</strong>
+                <span>{{ ::experiment.description }}</span>
+            </div>
         </div>
     </div>
 </div>

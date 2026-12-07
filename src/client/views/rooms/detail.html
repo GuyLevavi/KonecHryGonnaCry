@@ -69,7 +69,9 @@
                             <input type="text" ng-model="player.name" ng-blur="setName(player)" class="form-control player-name" name="name" maxlength="{{ ::nameMaxLength }}" />
                         </td>
                         <td class="col-color">
-                            <input type="text" colorpicker="hex" colorpicker-position="right" ng-model="player.color" ng-blur="setColor(player)" class="form-control player-color" name="color" placeholder="#CCCCCC" style="border-color: {{ player.color }};" maxlength="{{ ::colorMaxLength }}" />
+                            <select ng-model="player.color" ng-change="setColor(player)" class="form-control player-color color-select" name="color" style="border-color: {{ player.color }}; color: {{ player.color }};">
+                                <option ng-repeat="entry in ::palette track by entry.color" value="{{ ::entry.color }}" ng-disabled="!isColorFree(entry.color, player)" ng-selected="entry.color == player.color" style="color: {{ ::entry.color }};">&#9679; {{ ::entry.name }}</option>
+                            </select>
                         </td>
                         <td class="col-keys">
                             <button class="btn btn-default control"
@@ -104,7 +106,7 @@
                         </td>
                         <td class="col-color">
                             <span class="line-color-preview" style="background-color: {{ player.color }};"></span>
-                            <p>{{ player.color }}</p>
+                            <p class="color-name" style="color: {{ player.color }};">{{ player.getColorName() }}</p>
                         </td>
                         <td class="col-keys"></td>
                         <td class="col-ready">

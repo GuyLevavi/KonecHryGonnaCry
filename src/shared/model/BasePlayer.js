@@ -11,7 +11,7 @@ function BasePlayer(client, name, color, ready)
 
     this.client = client;
     this.name   = name;
-    this.color  = typeof(color) !== 'undefined' && this.validateColor(color) ? color : this.getRandomColor();
+    this.color  = this.validateColor(color) ? Palette.normalize(color) : this.getRandomColor();
     this.ready  = typeof(ready) !== 'undefined' && ready;
     this.id     = null;
     this.avatar = null;
@@ -51,9 +51,9 @@ BasePlayer.prototype.setName = function(name)
  */
 BasePlayer.prototype.setColor = function(color)
 {
-    if (!this.validateColor(color, true)) { return false; }
+    if (!this.validateColor(color)) { return false; }
 
-    this.color = color;
+    this.color = Palette.normalize(color);
 
     return true;
 };
@@ -127,34 +127,27 @@ BasePlayer.prototype.serialize = function()
  */
 BasePlayer.prototype.getRandomColor = function()
 {
-    var color = '',
-        randomNum = function () { return Math.ceil(Math.random() * 255).toString(16); };
-
-    while (!this.validateColor(color, true)) {
-        color = '#' + randomNum() + randomNum() + randomNum();
-    }
-
-    return color;
+    return Palette.getRandom();
 };
 
 /**
- * Validate color
+ * Get color name
+ *
+ * @return {String}
+ */
+BasePlayer.prototype.getColorName = function()
+{
+    return Palette.getName(this.color);
+};
+
+/**
+ * Validate color: only the named palette colors are allowed
  *
  * @param {String} color
  *
  * @return {Boolean}
  */
-BasePlayer.prototype.validateColor = function(color, yiq)
+BasePlayer.prototype.validateColor = function(color)
 {
-    if (typeof(color) !== 'string') { return false; }
-
-    var matches = color.match(new RegExp('^#([a-fA-F0-9]{2})([a-fA-F0-9]{2})([a-fA-F0-9]{2})$'));
-
-    if (matches && yiq) {
-        var ratio = ((parseInt(matches[1], 16) * 0.4) + (parseInt(matches[2], 16) * 0.5) + (parseInt(matches[3], 16) * 0.3)) / 255;
-
-        return ratio > 0.3;
-    }
-
-    return matches ? true : false;
+    return Palette.has(color);
 };

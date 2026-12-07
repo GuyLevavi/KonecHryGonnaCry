@@ -105,6 +105,7 @@ RoundController.prototype.onEnd = function(e)
 {
     this.notifier.notify('Game over!', null, 'win');
     this.$scope.winner = this.game.avatars.getFirst();
+    this.$scope.awards = this.game.awards || [];
     this.digestScope();
     this.endElement.style.display = 'block';
 };

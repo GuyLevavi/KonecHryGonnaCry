@@ -8,3 +8,5 @@ stats/*
 config.json
 *.sublime-*
 web/proto3d.html
+dist/*
+result

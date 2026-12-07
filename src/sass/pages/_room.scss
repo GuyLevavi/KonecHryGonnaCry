@@ -328,6 +328,28 @@
         @include transition(none);
     }
 
+    .color-select {
+        background: #222;
+        font-weight: bold;
+        padding: 4px 8px;
+
+        option {
+            background: #222;
+            font-weight: bold;
+        }
+
+        option:disabled {
+            opacity: 0.35;
+        }
+    }
+
+    .color-name {
+        font-weight: bold;
+        background: #222;
+        display: inline-block;
+        padding: 2px 8px;
+    }
+
     .player-name {
 
         height: 40px;
@@ -470,10 +492,20 @@
             margin-left: 6px;
         }
 
-        .arcade-toggle {
+        .arcade-toggle,
+        .og-toggle {
             margin: 0 0 18px;
 
-            .preset.arcade {
+            .preset.og.active,
+            .preset.og.active:hover {
+                background: #000 !important;
+                color: #ffff00;
+                font-family: "Courier New", Courier, monospace;
+                font-weight: bold;
+            }
+
+            .preset.arcade,
+            .preset.og {
                 cursor: pointer;
                 display: inline-block;
                 background: #f3f3f3;

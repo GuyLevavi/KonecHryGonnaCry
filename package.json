@@ -71,7 +71,7 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "start": "node bin/curvytron.cjs",
-    "test": "node scripts/test-modes.js",
+    "test": "node scripts/test-modes.js && node scripts/test-experiments.js && node scripts/test-extras.js",
     "simulate": "node scripts/simulate.js",
     "build:proto": "node scripts/build-proto.js"
   }
