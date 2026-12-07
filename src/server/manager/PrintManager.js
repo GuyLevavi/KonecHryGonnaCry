@@ -10,6 +10,7 @@ function PrintManager(avatar)
     this.lastX    = 0;
     this.lastY    = 0;
     this.distance = 0;
+    this.holeFactor = 1;
 
     this.start = this.start.bind(this);
 }
@@ -33,6 +34,12 @@ PrintManager.prototype.printDistance = 60;
  */
 PrintManager.prototype.togglePrinting = function()
 {
+    if (this.avatar.printing && !(this.holeFactor > 0)) {
+        // "No holes": keep printing
+        this.distance = this.getRandomDistance();
+        return;
+    }
+
     this.setPrinting(!this.avatar.printing);
 };
 
@@ -53,13 +60,9 @@ PrintManager.prototype.setPrinting = function(printing)
 PrintManager.prototype.getRandomDistance = function()
 {
     if (this.avatar.printing) {
-        if (this.avatar.cheese > 0) {
-            return this.printDistance * (0.08 + Math.random() * 0.07);
-        }
-
         return this.printDistance * (0.3 + Math.random() * 0.7);
     } else {
-        return this.holeDistance * (0.8 + Math.random() * 0.5);
+        return this.holeDistance * this.holeFactor * (0.8 + Math.random() * 0.5);
     }
 };
 

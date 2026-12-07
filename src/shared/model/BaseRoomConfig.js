@@ -11,10 +11,12 @@ function BaseRoomConfig(room)
     this.password = null;
     this.mode     = 'classic';
     this.arcade   = false;
+    this.og       = false;
 
     this.variables = {
         bonusRate: 0,
-        mapSize: 0
+        mapSize: this.defaultMapSize,
+        holeSize: 0
     };
 
     this.bonuses  = {
@@ -48,6 +50,21 @@ BaseRoomConfig.prototype.constructor = BaseRoomConfig;
  * @type {Number}
  */
 BaseRoomConfig.prototype.passwordLength = 4;
+
+/**
+ * Default "Map size" setting: x1.2 of the original Curvytron map
+ *
+ * @type {Number}
+ */
+BaseRoomConfig.prototype.defaultMapSize = 0.1;
+
+/**
+ * Hole size at the middle of the "Hole size" setting,
+ * relative to the original Curvytron holes (which were too easy to go through)
+ *
+ * @type {Number}
+ */
+BaseRoomConfig.prototype.defaultHoleFactor = 0.7;
 
 /**
  * Game modes
@@ -192,6 +209,38 @@ BaseRoomConfig.prototype.getMapSizeFactor = function()
         factor = value >= 0 ? 1 + 2 * value : 1 + 0.5 * value;
 
     return factor * this.modes[this.getMode()].sizeFactor;
+};
+
+/**
+ * Hole size multiplier from the "Hole size" setting
+ *
+ * -1 means no holes at all, 0 is the default (x0.7 of the original Curvytron holes), 1 is x1.6.
+ *
+ * @return {Number}
+ */
+BaseRoomConfig.prototype.getHoleSizeFactor = function()
+{
+    var value = this.variables.holeSize || 0;
+
+    if (value <= -1) { return 0; }
+
+    return value >= 0 ?
+        this.defaultHoleFactor + 0.9 * value :
+        this.defaultHoleFactor * (1 + value);
+};
+
+/**
+ * Set OG look (visual emulation of the original Achtung, die Kurve)
+ *
+ * @param {Boolean} og
+ *
+ * @return {Boolean}
+ */
+BaseRoomConfig.prototype.setOg = function(og)
+{
+    this.og = og ? true : false;
+
+    return true;
 };
 
 /**
@@ -373,6 +422,7 @@ BaseRoomConfig.prototype.serialize = function()
         bonuses: this.bonuses,
         mode: this.mode,
         arcade: this.arcade,
+        og: this.og,
         open: this.open,
         password: this.password
     };

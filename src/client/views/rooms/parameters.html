@@ -43,6 +43,20 @@
                 <span class="range-icon more-icon"><i class="icon-plus"></i></span>
                 <input id="config-mapSize" type="range" min="-1" max="1" step="0.1" ng-model="config.variables.mapSize" ng-change="setVariable('mapSize')" ng-disabled="!master"/>
             </div>
+            <label for="config-holeSize">{{ config.variablesNames.holeSize }}: <strong class="hole-size-label" id="hole-size-label">{{ config.getHoleSizeLabel() }}</strong></label>
+            <div class="input-range">
+                <span class="range-icon less-icon"><i class="icon-minus"></i></span>
+                <span class="range-icon more-icon"><i class="icon-plus"></i></span>
+                <input id="config-holeSize" type="range" min="-1" max="1" step="0.1" ng-model="config.variables.holeSize" ng-change="setVariable('holeSize')" ng-disabled="!master"/>
+            </div>
+        </div>
+
+        <h2>Look</h2>
+        <div class="og-toggle">
+            <span class="preset og" id="og-toggle" ng-click="toggleOg()" ng-class="{ 'active': config.og, 'disabled': !master }">
+                OG mode: {{ config.og ? 'on' : 'off' }}
+            </span>
+            <small>Looks like the 1995 Achtung, die Kurve: black arena, yellow frame, chunky pixels and yellow heads.</small>
         </div>
 
         <h2>Bonus</h2>

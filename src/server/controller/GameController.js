@@ -334,7 +334,7 @@ GameController.prototype.onMove = function(client, data)
     var player = client.players.getById(data.avatar);
 
     if (player && player.avatar) {
-        player.avatar.updateAngularVelocity(data.move);
+        player.avatar.steer(data.move);
     }
 };
 

@@ -26,19 +26,16 @@
 
                 <div class="col">
                     <label for="profile-color">My color:</label>
-                    <input
+                    <select
                         id="profile-color"
-                        type="text"
-                        ng-blur="profile.persist()"
-                        colorpicker="hex"
-                        colorpicker-position="bottom"
+                        ng-change="profile.persist()"
                         ng-model="profile.color"
-                        class="form-control player-color"
+                        class="form-control player-color color-select"
                         name="color"
-                        placeholder="#CCCCCC"
-                        style="border-color: {{ profile.color }};"
-                        maxlength="{{ ::colorMaxLength }}"
-                    />
+                        style="border-color: {{ profile.color }}; color: {{ profile.color }};"
+                    >
+                        <option ng-repeat="entry in ::palette track by entry.color" value="{{ ::entry.color }}" ng-selected="entry.color == profile.color" style="color: {{ ::entry.color }};">&#9679; {{ ::entry.name }}</option>
+                    </select>
                 </div>
                 <div class="clearfix"></div>
             </div>

@@ -15,14 +15,20 @@ Pick a mode in the room settings (gear icon). Every mode works with the map size
 | Black Hole | A hole in the middle grows all round, bends every curve towards it and swallows trails and players. |
 | Body Swap | Every 9 to 15 seconds, after a 2 second warning, all living curves swap places with each other. |
 
-**Map size** goes from x0.5 to x3. Battle Royale adds its own x1.6 on top.
+**Map size** goes from x0.5 to x3, and starts at x1.2. Battle Royale adds its own x1.6 on top.
+
+**Hole size** sets how big the gaps in the trails are. The default is x0.7 of the old Curvytron holes, so they are harder to slip through. All the way left turns holes off, all the way right is x1.6.
+
+**OG mode** (Look section) makes the game look like the 1995 Achtung, die Kurve: a black arena with a yellow frame, chunky low-res trails, yellow square heads, no explosions and a monospace scoreboard in the player colors. It only changes the look, so it works with every mode.
+
+**Colors** are a fixed list of 17 named colors. The first six are the original Achtung players with their original colors: Fred, Greenlee, Pinkney, Bluebell, Willem and Greydon. Then come Cyanide, Lemmy, Navy Seal, Lavendork, Whitney, Brownie, Salmonella, Goldie Hawn, Minty Python, Limey and Purplexed. They were picked to be as different from each other as possible on a dark background. Two players in a room can't have the same color, and a new player gets the free color that stands out most from the ones already taken.
 
 **Extended Arcade** (toggle in the Bonus section) adds six power-ups, each of which can be turned off on its own:
 
 * Bomb: clears all trails near you.
-* Hide: opponents' heads and trails become invisible for 4s.
-* Cheese: opponents' trails get full of holes for 6s.
-* Drunk: opponents' steering wobbles for 5s.
+* Hide: for 4s, opponents' fresh trail fades out right behind their heads. It is still deadly, and it fades back in about 2s later (or when Hide ends).
+* Cheese: punches 8 to 30 holes, big enough to drive through, all over your opponents' trails.
+* Drunk: for 5s, opponents' steering reacts about 0.3s late and they sway slowly from side to side.
 * Closing Walls: a temporary zone closes in on everyone.
 * Bubbles: five more power-ups pop onto the map.
 

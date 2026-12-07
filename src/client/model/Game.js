@@ -9,6 +9,11 @@ function Game(room)
 
     this.animations = [];
     this.overlay    = new GameOverlay(this);
+    this.og         = room.config.og ? true : false;
+
+    if (this.og) {
+        this.backgroundColor = this.ogBackgroundColor;
+    }
 
     this.onResize = this.onResize.bind(this);
     this.onDie    = this.onDie.bind(this);
@@ -18,6 +23,7 @@ function Game(room)
 
     for (var avatar, i = this.avatars.items.length - 1; i >= 0; i--) {
         this.avatars.items[i].on('die', this.onDie);
+        this.avatars.items[i].setOg(this.og);
     }
 }
 
@@ -39,6 +45,41 @@ Game.prototype.stackMargin = 15;
 Game.prototype.backgroundColor = '#222222';
 
 /**
+ * OG mode: background color
+ *
+ * @type {String}
+ */
+Game.prototype.ogBackgroundColor = '#000000';
+
+/**
+ * OG mode: trail canvas pixels per map unit (the original lines were 3 pixels wide)
+ *
+ * @type {Number}
+ */
+Game.prototype.ogPixelsPerUnit = 2.5;
+
+/**
+ * Hide: how long a fresh hidden trail takes to fade out behind the head (ms)
+ *
+ * @type {Number}
+ */
+Game.prototype.ghostFadeOut = 450;
+
+/**
+ * Hide: hidden trail comes back this long after it was drawn (ms)
+ *
+ * @type {Number}
+ */
+Game.prototype.ghostRevealDelay = 2200;
+
+/**
+ * Hide: how long the hidden trail takes to fade back in (ms)
+ *
+ * @type {Number}
+ */
+Game.prototype.ghostFadeIn = 400;
+
+/**
  * Load DOM
  */
 Game.prototype.loadDOM = function()
@@ -48,6 +89,11 @@ Game.prototype.loadDOM = function()
     this.canvas     = new Canvas(0, 0, document.getElementById('game'));
     this.background = new Canvas(0, 0, document.getElementById('background'));
     this.effect     = new Canvas(0, 0, document.getElementById('effect'));
+    this.wrapper    = document.getElementById('game-wrapper');
+
+    if (this.wrapper) {
+        this.wrapper.classList.toggle('og', this.og);
+    }
 
     this.bonusManager.loadDOM();
     this.overlay.loadDOM();
@@ -127,6 +173,7 @@ Game.prototype.isReady = function()
  */
 Game.prototype.clearTrails = function()
 {
+    this.clearGhosts();
     this.clearBackground();
 };
 
@@ -141,6 +188,10 @@ Game.prototype.end = function()
         this.overlay.draw(0);
         window.removeEventListener('error', this.stop);
         window.removeEventListener('resize', this.onResize);
+
+        if (this.wrapper) {
+            this.wrapper.classList.remove('og');
+        }
     }
 };
 
@@ -159,6 +210,7 @@ Game.prototype.setSize = function()
 Game.prototype.repaint = function()
 {
     this.animations.length = 0;
+    this.clearGhosts();
     this.clearBackground();
     this.effect.clear();
     this.canvas.clear();
@@ -207,6 +259,7 @@ Game.prototype.draw = function(step)
     }
 
     this.bonusManager.draw();
+    this.updateGhosts();
 
     if (this.overlay.hole) {
         this.eraseCircle(this.overlay.hole.x, this.overlay.hole.y, this.overlay.getHoleRadius());
@@ -227,6 +280,7 @@ Game.prototype.eraseCircle = function(x, y, radius)
     var scale = this.background.scale;
 
     this.background.drawCircle(x * scale, y * scale, radius * scale, this.backgroundColor);
+    this.eraseGhosts(x, y, radius);
 };
 
 /**
@@ -245,14 +299,140 @@ Game.prototype.blast = function(x, y, radius)
 /**
  * Draw tail
  *
+ * While an avatar is hidden (Hide bonus), new trail goes to its ghost list
+ * instead of the map: the overlay fades it out behind the head and fades it
+ * back in a moment later, then it is painted on the map for good.
+ *
  * @param {Avatar} avatar
  */
 Game.prototype.drawTail = function(avatar)
 {
     var points = avatar.trail.getLastSegment();
 
-    if (points && !avatar.hidden) {
-        this.background.drawLineScaled(points, avatar.width, avatar.color, 'round');
+    if (!points) { return; }
+
+    if (avatar.hidden) {
+        if (points.length > 1) {
+            avatar.ghosts.push({ points: points, width: avatar.width, color: avatar.color, at: Date.now(), revealAt: null });
+        }
+    } else {
+        this.drawTrailSegment(points, avatar.width, avatar.color);
+    }
+};
+
+/**
+ * Paint a trail segment on the map
+ *
+ * @param {Array} points
+ * @param {Number} width
+ * @param {String} color
+ */
+Game.prototype.drawTrailSegment = function(points, width, color)
+{
+    this.background.drawLineScaled(points, width, color, this.og ? 'square' : 'round');
+};
+
+/**
+ * Opacity of a hidden trail segment, or -1 once it is fully back
+ *
+ * @param {Object} ghost
+ * @param {Number} now
+ *
+ * @return {Number}
+ */
+Game.prototype.getGhostAlpha = function(ghost, now)
+{
+    var age      = now - ghost.at,
+        fadeOut  = Math.max(0, 1 - age / this.ghostFadeOut),
+        revealAt = ghost.at + this.ghostRevealDelay,
+        fadeIn;
+
+    if (ghost.revealAt !== null) {
+        revealAt = Math.min(revealAt, ghost.revealAt);
+    }
+
+    fadeIn = (now - revealAt) / this.ghostFadeIn;
+
+    if (fadeIn >= 1) { return -1; }
+
+    return Math.max(fadeOut, fadeIn, 0);
+};
+
+/**
+ * Draw hidden trails (fading out, then back in) and paint the ones that are fully back
+ */
+Game.prototype.updateGhosts = function()
+{
+    var canvas = this.overlay.ghostCanvas,
+        now    = Date.now(),
+        avatar, ghost, alpha, i, g;
+
+    if (canvas) {
+        canvas.clear();
+    }
+
+    for (i = this.avatars.items.length - 1; i >= 0; i--) {
+        avatar = this.avatars.items[i];
+
+        for (g = 0; g < avatar.ghosts.length; g++) {
+            ghost = avatar.ghosts[g];
+            alpha = this.getGhostAlpha(ghost, now);
+
+            if (alpha < 0) {
+                this.drawTrailSegment(ghost.points, ghost.width, ghost.color);
+                avatar.ghosts.splice(g--, 1);
+            } else if (alpha > 0 && canvas) {
+                canvas.setOpacity(alpha);
+                canvas.drawLineScaled(ghost.points, ghost.width, ghost.color, this.og ? 'square' : 'round');
+            }
+        }
+    }
+
+    if (canvas) {
+        canvas.setOpacity(1);
+    }
+};
+
+/**
+ * Forget hidden trails in a circle (blasts, black hole)
+ *
+ * @param {Number} x
+ * @param {Number} y
+ * @param {Number} radius
+ */
+Game.prototype.eraseGhosts = function(x, y, radius)
+{
+    var ghosts, points, i, g, p, inside;
+
+    for (i = this.avatars.items.length - 1; i >= 0; i--) {
+        ghosts = this.avatars.items[i].ghosts;
+
+        for (g = ghosts.length - 1; g >= 0; g--) {
+            points = ghosts[g].points;
+            inside = false;
+
+            for (p = points.length - 1; p >= 0 && !inside; p--) {
+                inside = Math.pow(points[p][0] - x, 2) + Math.pow(points[p][1] - y, 2) < Math.pow(radius + ghosts[g].width, 2);
+            }
+
+            if (inside) {
+                ghosts.splice(g, 1);
+            }
+        }
+    }
+};
+
+/**
+ * Forget every hidden trail
+ */
+Game.prototype.clearGhosts = function()
+{
+    for (var i = this.avatars.items.length - 1; i >= 0; i--) {
+        this.avatars.items[i].ghosts.length = 0;
+    }
+
+    if (this.overlay.ghostCanvas) {
+        this.overlay.ghostCanvas.clear();
     }
 };
 
@@ -341,7 +521,9 @@ Game.prototype.clearBackground = function()
  */
 Game.prototype.onDie = function(event)
 {
-    this.animations.push(new Explode(event.detail, this.effect));
+    if (!this.og) {
+        this.animations.push(new Explode(event.detail, this.effect));
+    }
 };
 
 /**
@@ -359,7 +541,18 @@ Game.prototype.onResize = function()
     this.render.style.height = (width + 8) + 'px';
     this.canvas.setDimension(width, width, scale);
     this.effect.setDimension(width, width, scale);
-    this.background.setDimension(width, width, scale, true);
+
+    if (this.og) {
+        // Chunky pixels: draw the trails at a low resolution and let CSS blow them up
+        var pixels = Math.max(1, Math.round(this.size * this.ogPixelsPerUnit));
+
+        this.background.setDimension(pixels, pixels, pixels / this.size, true);
+    } else {
+        this.background.setDimension(width, width, scale, true);
+    }
+
+    this.background.element.style.width  = width + 'px';
+    this.background.element.style.height = width + 'px';
     this.bonusManager.setDimension(width, scale);
     this.overlay.setDimension(width, scale);
 

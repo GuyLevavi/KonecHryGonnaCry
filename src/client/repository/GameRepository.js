@@ -396,12 +396,18 @@ GameRepository.prototype.onMode = function(e)
  */
 GameRepository.prototype.onBlast = function(e)
 {
+    var radius = this.compressor.decompress(e.detail[2]);
+
     this.game.blast(
         this.compressor.decompress(e.detail[0]),
         this.compressor.decompress(e.detail[1]),
-        this.compressor.decompress(e.detail[2])
+        radius
     );
-    this.sound.play('death');
+
+    // Small blasts are Cheese holes: lots of them, so no boom each time
+    if (radius > 3) {
+        this.sound.play('death');
+    }
 };
 
 /**

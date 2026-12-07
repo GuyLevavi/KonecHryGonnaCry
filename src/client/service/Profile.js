@@ -67,7 +67,8 @@ Profile.prototype.unserialize = function(data)
     }
 
     if (typeof(data.color) !== 'undefined') {
-        this.setColor(data.color);
+        // Old profiles may hold any hex color: snap it to the closest named one
+        this.setColor(Palette.has(data.color) ? data.color : Palette.closest(data.color));
     }
 
     if (typeof(data.sound) !== 'undefined') {
@@ -158,7 +159,7 @@ Profile.prototype.setName = function(name)
 Profile.prototype.setColor = function(color)
 {
     if (BasePlayer.prototype.validateColor(color)) {
-        this.color = color;
+        this.color = Palette.normalize(color);
         this.persist();
     }
 };

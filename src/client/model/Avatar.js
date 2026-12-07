@@ -18,6 +18,8 @@ function Avatar(player)
     this.startY       = 0;
     this.clearX       = 0;
     this.clearY       = 0;
+    this.ghosts       = [];
+    this.og           = false;
     this.elements     = {
         root: null,
         roundScore: null,
@@ -121,6 +123,37 @@ Avatar.prototype.setColor = function(color)
 };
 
 /**
+ * Set hidden (Hide bonus): when it wears off, the hidden trail fades back in
+ *
+ * @param {Boolean} hidden
+ */
+Avatar.prototype.setHidden = function(hidden)
+{
+    var now = Date.now();
+
+    if (this.hidden && !hidden) {
+        for (var i = this.ghosts.length - 1; i >= 0; i--) {
+            if (this.ghosts[i].revealAt === null) {
+                this.ghosts[i].revealAt = now;
+            }
+        }
+    }
+
+    BaseAvatar.prototype.setHidden.call(this, hidden);
+};
+
+/**
+ * Set OG look
+ *
+ * @param {Boolean} og
+ */
+Avatar.prototype.setOg = function(og)
+{
+    this.og = og ? true : false;
+    this.drawHead();
+};
+
+/**
  * Set score
  *
  * @param {Number} score
@@ -149,6 +182,17 @@ Avatar.prototype.die = function()
 Avatar.prototype.drawHead = function()
 {
     this.canvas.clear();
+
+    if (this.og) {
+        // The original game draws every head as a yellow square
+        var size = Math.max(2, this.radius * 2 * this.canvas.scale);
+
+        this.canvas.context.fillStyle = this.ogHeadColor;
+        this.canvas.context.fillRect(this.canvasRadius - size / 2, this.canvasRadius - size / 2, size, size);
+
+        return;
+    }
+
     this.canvas.drawCircle(
         this.canvasRadius,
         this.canvasRadius,
@@ -156,6 +200,13 @@ Avatar.prototype.drawHead = function()
         this.color
     );
 };
+
+/**
+ * OG mode head color
+ *
+ * @type {String}
+ */
+Avatar.prototype.ogHeadColor = '#ffff00';
 
 /**
  * Draw arrow
@@ -206,6 +257,7 @@ Avatar.prototype.destroy = function()
 Avatar.prototype.clear = function()
 {
     BaseAvatar.prototype.clear.call(this);
+    this.ghosts.length = 0;
     this.updateWidth();
     this.drawHead();
 };

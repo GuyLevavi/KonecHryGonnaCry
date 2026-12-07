@@ -24,6 +24,7 @@ function Game(room)
     for (i = this.avatars.items.length - 1; i >= 0; i--) {
         avatar = this.avatars.items[i];
         avatar.clear();
+        avatar.printManager.holeFactor = room.config.getHoleSizeFactor();
         avatar.on('point', this.onPoint);
     }
 }

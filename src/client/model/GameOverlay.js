@@ -10,6 +10,7 @@ function GameOverlay(game)
 {
     this.game    = game;
     this.canvas  = null;
+    this.ghostCanvas = null;
     this.zone    = null;
     this.potato  = null;
     this.hole    = null;
@@ -31,6 +32,7 @@ GameOverlay.prototype.accent = '#ff2d6f';
 GameOverlay.prototype.loadDOM = function()
 {
     this.canvas = new Canvas(0, 0, document.getElementById('overlay'));
+    this.ghostCanvas = new Canvas(0, 0, document.getElementById('ghost'));
 };
 
 /**
@@ -43,6 +45,10 @@ GameOverlay.prototype.setDimension = function(width, scale)
 {
     if (this.canvas) {
         this.canvas.setDimension(width, width, scale);
+    }
+
+    if (this.ghostCanvas) {
+        this.ghostCanvas.setDimension(width, width, scale);
     }
 };
 
