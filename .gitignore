@@ -8,3 +8,4 @@ stats/*
 config.json
 *.sublime-*
 dist/*
+result
