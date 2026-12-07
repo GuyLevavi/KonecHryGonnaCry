@@ -16,6 +16,8 @@ function GameOverlay(game)
     this.hole    = null;
     this.swapAt  = null;
     this.swapped = null;
+    this.swapPlan = null;
+    this.redeploys = {};
     this.blasts  = [];
 }
 
@@ -63,6 +65,8 @@ GameOverlay.prototype.clear = function()
     this.swapped = null;
     this.hole    = null;
     this.roulette = null;
+    this.swapPlan = null;
+    this.redeploys = {};
     this.blasts.length = 0;
 };
 
@@ -87,7 +91,7 @@ GameOverlay.prototype.onMode = function(data)
 
     switch (data.type) {
         case 'potato':
-            this.potato = data.holder !== null ? {holder: data.holder, end: now + data.fuse} : null;
+            this.potato = data.holder !== null ? {holder: data.holder, target: data.target || null, end: now + data.fuse} : null;
             break;
 
         case 'hole':
@@ -100,13 +104,44 @@ GameOverlay.prototype.onMode = function(data)
 
         case 'swap':
             if (data.delay > 0) {
-                this.swapAt = now + data.delay;
+                this.swapAt   = now + data.delay;
+                this.swapPlan = data.plan || null;
             } else {
-                this.swapAt  = null;
-                this.swapped = now;
+                this.swapAt   = null;
+                this.swapPlan = null;
+                this.swapped  = now;
             }
             break;
+
+        case 'redeploy':
+            this.onRedeploy(data, now);
+            break;
     }
+};
+
+/**
+ * A curve is coming back (Battle Royale redeploy)
+ *
+ * @param {Object} data
+ * @param {Number} now
+ */
+GameOverlay.prototype.onRedeploy = function(data, now)
+{
+    var avatar = this.game.avatars.getById(data.avatar);
+
+    if (!avatar) { return; }
+
+    if (data.delay > 0) {
+        this.redeploys[avatar.id] = {avatar: avatar, at: now + data.delay, back: null};
+        return;
+    }
+
+    avatar.alive   = true;
+    avatar.changed = true;
+    avatar.trail.clear();
+    avatar.setPosition(data.x, data.y);
+    avatar.setAngle(data.angle);
+    this.redeploys[avatar.id] = {avatar: avatar, at: null, back: now};
 };
 
 /**
@@ -171,7 +206,9 @@ GameOverlay.prototype.draw = function(step)
     }
 
     this.drawBlasts(ctx, scale, now);
+    this.drawSwapPlan(ctx, scale, now);
     this.drawSwap(ctx, now);
+    this.drawRedeploys(ctx, scale, now);
     this.drawRoulette(ctx, now);
 };
 
@@ -312,9 +349,11 @@ GameOverlay.prototype.drawHole = function(ctx, scale)
 GameOverlay.prototype.drawPotato = function(ctx, scale, now)
 {
     var avatar = this.game.avatars.getById(this.potato.holder),
-        left, pulse, x, y;
+        target, left, pulse, x, y;
 
     if (!avatar || !avatar.alive) { return; }
+
+    target = this.potato.target !== null ? this.game.avatars.getById(this.potato.target) : null;
 
     left  = Math.max(0, this.potato.end - now);
     pulse = 1 + 0.25 * Math.sin(now / (left < 3000 ? 60 : 150));
@@ -322,6 +361,24 @@ GameOverlay.prototype.drawPotato = function(ctx, scale, now)
     y     = avatar.y * scale;
 
     ctx.save();
+
+    if (target && target.alive) {
+        ctx.beginPath();
+        ctx.setLineDash([6, 6]);
+        ctx.lineDashOffset = -now / 40;
+        ctx.moveTo(x, y);
+        ctx.lineTo(target.x * scale, target.y * scale);
+        ctx.lineWidth   = 2;
+        ctx.strokeStyle = left < 3000 ? 'rgba(255, 59, 31, 0.8)' : 'rgba(255, 176, 32, 0.6)';
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.beginPath();
+        ctx.arc(target.x * scale, target.y * scale, Math.max(8, (target.radius + 2) * scale), 0, Math.PI * 2, false);
+        ctx.lineWidth = 2;
+        ctx.stroke();
+    }
+
     ctx.beginPath();
     ctx.arc(x, y, Math.max(9, (avatar.radius + 2.5) * scale) * pulse, 0, Math.PI * 2, false);
     ctx.lineWidth   = 3;
@@ -374,6 +431,118 @@ GameOverlay.prototype.drawBlasts = function(ctx, scale, now)
 };
 
 /**
+ * Draw who takes which body at the next swap: an arrow from each head to the body it gets,
+ * and a ring in the new owner's color around that body
+ */
+GameOverlay.prototype.drawSwapPlan = function(ctx, scale, now)
+{
+    if (!this.swapPlan || !this.swapAt || this.swapAt <= now) { return; }
+
+    var pulse  = 0.6 + 0.4 * Math.sin(now / 90),
+        locals = this.game.avatars.filter(function () { return this.local; }).count(),
+        avatar, body, fromX, fromY, toX, toY, angle, length, ring, i;
+
+    ctx.save();
+
+    for (i = this.swapPlan.length - 1; i >= 0; i--) {
+        avatar = this.game.avatars.getById(this.swapPlan[i][0]);
+        body   = this.game.avatars.getById(this.swapPlan[i][1]);
+
+        if (!avatar || !body || !avatar.alive || !body.alive) { continue; }
+
+        fromX  = avatar.x * scale;
+        fromY  = avatar.y * scale;
+        toX    = body.x * scale;
+        toY    = body.y * scale;
+        angle  = Math.atan2(toY - fromY, toX - fromX);
+        ring   = Math.max(10, (body.radius + 3) * scale);
+        length = Math.sqrt(Math.pow(toX - fromX, 2) + Math.pow(toY - fromY, 2)) - ring;
+
+        if (length <= 0) { continue; }
+
+        toX = fromX + Math.cos(angle) * length;
+        toY = fromY + Math.sin(angle) * length;
+
+        ctx.globalAlpha = pulse;
+        ctx.strokeStyle = avatar.color;
+        ctx.fillStyle   = avatar.color;
+        ctx.lineWidth   = 2;
+
+        ctx.beginPath();
+        ctx.setLineDash([4, 6]);
+        ctx.moveTo(fromX, fromY);
+        ctx.lineTo(toX, toY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.beginPath();
+        ctx.moveTo(toX, toY);
+        ctx.lineTo(toX - Math.cos(angle - 0.45) * 10, toY - Math.sin(angle - 0.45) * 10);
+        ctx.lineTo(toX - Math.cos(angle + 0.45) * 10, toY - Math.sin(angle + 0.45) * 10);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.globalAlpha = 1;
+        ctx.lineWidth   = avatar.local ? 4 : 2;
+        ctx.beginPath();
+        ctx.arc(body.x * scale, body.y * scale, ring, 0, Math.PI * 2, false);
+        ctx.stroke();
+
+        if (avatar.local) {
+            ctx.font         = 'bold 13px Lato, sans-serif';
+            ctx.textAlign    = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(locals > 1 ? avatar.name.toUpperCase() : 'YOU', body.x * scale, body.y * scale - ring - 2);
+        }
+    }
+
+    ctx.restore();
+};
+
+/**
+ * Draw redeploy countdowns (on the dead curve) and the "back" flash
+ */
+GameOverlay.prototype.drawRedeploys = function(ctx, scale, now)
+{
+    var id, entry, avatar, progress;
+
+    for (id in this.redeploys) {
+        if (!this.redeploys.hasOwnProperty(id)) { continue; }
+
+        entry  = this.redeploys[id];
+        avatar = entry.avatar;
+
+        ctx.save();
+        ctx.font         = 'bold 13px Lato, sans-serif';
+        ctx.textAlign    = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillStyle    = avatar.color;
+
+        if (entry.at && entry.at > now) {
+            ctx.fillText('BACK IN ' + Math.ceil((entry.at - now) / 1000), avatar.x * scale, avatar.y * scale - 10);
+        } else if (entry.back) {
+            progress = (now - entry.back) / 2000;
+
+            if (progress >= 1) {
+                delete this.redeploys[id];
+            } else {
+                ctx.globalAlpha = 1 - progress;
+                ctx.strokeStyle = avatar.color;
+                ctx.lineWidth   = 3;
+                ctx.beginPath();
+                ctx.arc(avatar.x * scale, avatar.y * scale, Math.max(10, (avatar.radius + 2) * scale) * (1 + progress * 2), 0, Math.PI * 2, false);
+                ctx.stroke();
+                ctx.fillText('REDEPLOY', avatar.x * scale, avatar.y * scale - 12);
+            }
+        } else {
+            delete this.redeploys[id];
+        }
+
+        ctx.restore();
+    }
+};
+
+/**
  * Draw swap warning and flash
  */
 GameOverlay.prototype.drawSwap = function(ctx, now)
@@ -412,5 +581,5 @@ GameOverlay.prototype.drawSwap = function(ctx, now)
  */
 GameOverlay.prototype.isAnimated = function()
 {
-    return this.zone || this.hole || this.potato || this.swapAt || this.swapped || this.roulette || this.blasts.length;
+    return this.zone || this.hole || this.potato || this.swapAt || this.swapped || this.roulette || this.blasts.length || Object.keys(this.redeploys).length;
 };

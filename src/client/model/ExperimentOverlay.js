@@ -153,6 +153,10 @@ ExperimentOverlay.prototype.onEvent = function(data)
             this.flashes.push({x: data.x, y: data.y, color: '#7fe3ff', at: now});
             break;
 
+        case 'rider:gone':
+            delete this.riders[data.avatar];
+            break;
+
         case 'rider':
             avatar = this.game.avatars.getById(data.avatar);
             this.riders[data.avatar] = {p: data.p, move: data.move, speed: data.speed, size: data.size, ready: now + data.ready, at: now, color: avatar ? avatar.color : '#ffffff'};
