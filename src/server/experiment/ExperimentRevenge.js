@@ -265,6 +265,13 @@ ExperimentRevenge.prototype.update = function(step)
             continue;
         }
 
+        // Back in the game (Battle Royale redeploy): no longer a rider, its wall stays
+        if (rider.avatar.alive && this.game.inRound) {
+            delete this.riders[id];
+            this.emit({type: 'rider:gone', avatar: rider.avatar.id});
+            continue;
+        }
+
         if (rider.cooldown > 0) {
             rider.cooldown -= step;
         }

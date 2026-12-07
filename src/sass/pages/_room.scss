@@ -477,6 +477,33 @@
                 font-size: 15px;
                 color: #666;
             }
+
+            .mode-rules {
+                margin: 10px 0 0;
+
+                .mode-rule {
+                    cursor: pointer;
+                    display: inline-block;
+                    background: #f3f3f3;
+                    text-transform: uppercase;
+                    font-size: 12px;
+                    padding: 4px 10px;
+                    margin: 0 8px 6px 0;
+
+                    &.active {
+                        background: #222;
+                        color: #FFF;
+                    }
+
+                    &.disabled {
+                        cursor: not-allowed;
+                    }
+                }
+
+                small {
+                    color: #888;
+                }
+            }
         }
 
         .royale-rules {

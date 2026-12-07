@@ -23,6 +23,7 @@ function RoomConfigController($scope, repository)
     this.toggleOg     = this.toggleOg.bind(this);
     this.toggleExperiment = this.toggleExperiment.bind(this);
     this.applyNightPreset = this.applyNightPreset.bind(this);
+    this.toggleRule   = this.toggleRule.bind(this);
 
     // Hydrating scope
     this.$scope.toggleBonus  = this.toggleBonus;
@@ -35,6 +36,7 @@ function RoomConfigController($scope, repository)
     this.$scope.toggleOg     = this.toggleOg;
     this.$scope.toggleExperiment = this.toggleExperiment;
     this.$scope.applyNightPreset = this.applyNightPreset;
+    this.$scope.toggleRule   = this.toggleRule;
 
     this.repository.on('config:open', this.digestScope);
     this.repository.on('config:max-score', this.digestScope);
@@ -227,6 +229,19 @@ RoomConfigController.prototype.toggleArcade = function()
             config.setArcade(result.arcade);
             config.checkPresets();
         });
+    }
+};
+
+/**
+ * Switch a mode rule on or off
+ *
+ * @param {String} rule
+ */
+RoomConfigController.prototype.toggleRule = function(rule)
+{
+    if (this.config.variableExists(rule) && this.repository.amIMaster()) {
+        this.config.setVariable(rule, this.config.isRuleOn(rule) ? 0 : 1);
+        this.setVariable(rule);
     }
 };
 
