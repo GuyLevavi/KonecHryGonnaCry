@@ -37,7 +37,7 @@ const tick = step => {
     while ((due = clock.timers.filter(t => t.at <= clock.now)).length) {
         clock.timers = clock.timers.filter(t => t.at > clock.now);
         // Lobby and network timers have no clients to talk to here: ignore their errors
-        due.sort((a, b) => a.at - b.at).forEach(t => { try { t.fn(...t.a); } catch (e) { /* not simulated */ } });
+        due.sort((a, b) => a.at - b.at).forEach(t => { try { t.fn(...t.a); } catch { /* not simulated */ } });
     }
 };
 const context = vm.createContext({ require: createRequire(join(root, 'bin', 'x.cjs')), console, setTimeout: vSetTimeout, clearTimeout: vClearTimeout, setInterval: vSetTimeout, clearInterval: vClearTimeout, process, tick });
