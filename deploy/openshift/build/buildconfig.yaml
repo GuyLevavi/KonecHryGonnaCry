@@ -1,0 +1,39 @@
+# In-cluster build from the prebuilt bundle: oc start-build konec-hry --from-dir=. --follow
+# (run from the bundle root, the folder that holds Containerfile and app/).
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: konec-hry
+  labels:
+    app.kubernetes.io/name: konec-hry
+    app.kubernetes.io/part-of: konec-hry
+spec:
+  runPolicy: Serial
+  source:
+    type: Binary
+    binary: {}
+  strategy:
+    type: Docker
+    dockerStrategy:
+      dockerfilePath: Containerfile
+      # Replaces the Containerfile's FROM. Point it at the Node.js base in your internal Quay
+      # (scripts/build-in-cluster.sh sets it from BASE_IMAGE).
+      from:
+        kind: DockerImage
+        name: quay.example.internal/ubi9/nodejs-22-minimal:latest
+      # pullSecret:
+      #   name: quay-pull
+  output:
+    to:
+      kind: ImageStreamTag
+      name: konec-hry:1.0
+    # Or push straight to Quay instead:
+    # to:
+    #   kind: DockerImage
+    #   name: quay.example.internal/games/konec-hry:1.0
+    # pushSecret:
+    #   name: quay-push
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi

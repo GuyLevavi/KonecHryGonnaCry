@@ -41,11 +41,24 @@ Pick a mode in the room settings (gear icon). Every mode works with the map size
 
 ## Running it
 
+From source (needs internet for `npm install`):
+
 ```sh
 npm install
 npm run build
 npm start            # then open http://<your-ip>:8020 on every machine
 ```
+
+Set `PORT=9000` to use another port (it overrides `config.json`).
+
+## Offline / airgapped packages
+
+`scripts/package-offline.sh` builds the game and writes two zips to `dist/`. You need internet only while it runs. The zips don't need it at all.
+
+| Package | What it is | How to run |
+|---|---|---|
+| `konec-hry-<ver>.zip` | Prebuilt game with production `node_modules`, plus `start.sh` / `start.cmd` | Node.js 20+ on the host, then `./start.sh` or double-click `start.cmd`. See [deploy/local/README.txt](deploy/local/README.txt). |
+| `konec-hry-openshift-<ver>.zip` | The same prebuilt game, plus a Containerfile (`BASE_IMAGE` arg for your internal Quay's Node image), kustomize manifests, an OpenShift Template and build scripts | `podman build` / in-cluster build, then `oc apply -k manifests/` or `oc process -f template.yaml ... \| oc apply -f -`. See [deploy/openshift/README.md](deploy/openshift/README.md). |
 
 ## Tests and bots
 

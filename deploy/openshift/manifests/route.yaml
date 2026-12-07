@@ -1,0 +1,24 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: konec-hry
+  labels:
+    app.kubernetes.io/name: konec-hry
+    app.kubernetes.io/part-of: konec-hry
+  annotations:
+    # Long-lived WebSockets: raise HAProxy idle/tunnel timeouts (the server also pings every second).
+    haproxy.router.openshift.io/timeout: 1h
+    haproxy.router.openshift.io/timeout-tunnel: 1h
+spec:
+  # host: konec-hry.apps.example.internal   # leave unset for the default *.apps host
+  to:
+    kind: Service
+    name: konec-hry
+    weight: 100
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    # Plain http also works, useful when browsers don't trust the cluster's CA.
+    insecureEdgeTerminationPolicy: Allow
+  wildcardPolicy: None
