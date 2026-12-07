@@ -69,6 +69,43 @@ BaseRoom.prototype.isNameAvailable = function(name)
 };
 
 /**
+ * Is this color free? (used by nobody, or only by the given player)
+ *
+ * @param {String} color
+ * @param {Player} except
+ *
+ * @return {Boolean}
+ */
+BaseRoom.prototype.isColorAvailable = function(color, except)
+{
+    color = String(color).toLowerCase();
+
+    return !this.players.match(function () {
+        return (!except || this.id !== except.id) && String(this.color).toLowerCase() === color;
+    });
+};
+
+/**
+ * Colors used in the room
+ *
+ * @param {Player} except
+ *
+ * @return {Array}
+ */
+BaseRoom.prototype.getUsedColors = function(except)
+{
+    var colors = [];
+
+    for (var i = 0; i < this.players.items.length; i++) {
+        if (!except || this.players.items[i].id !== except.id) {
+            colors.push(this.players.items[i].color);
+        }
+    }
+
+    return colors;
+};
+
+/**
  * Remove player
  *
  * @param {Player} player

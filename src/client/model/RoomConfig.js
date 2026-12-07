@@ -59,9 +59,9 @@ RoomConfig.prototype.bonusNames = {
     BonusAllColor: 'Color: everyone swaps colors',
     BonusGameClear: 'Clear: wipes every trail',
     BonusSelfBomb: 'Bomb: blows up every trail around you',
-    BonusEnemyHide: 'Hide: opponents\' new trails are invisible (but still deadly)',
-    BonusEnemyCheese: 'Cheese: opponents\' trails get full of holes',
-    BonusEnemyDrunk: 'Drunk: opponents wobble all over the place',
+    BonusEnemyHide: 'Hide: opponents\' fresh trail fades out and only comes back 2 seconds later (still deadly)',
+    BonusEnemyCheese: 'Cheese: punches holes all over opponents\' trails, big enough to drive through',
+    BonusEnemyDrunk: 'Drunk: opponents steer late and sway around',
     BonusGameClosingWalls: 'Closing walls: the arena closes in for a while',
     BonusGameBubbles: 'Bubbles: five more bonuses pop at once'
 };
@@ -73,7 +73,8 @@ RoomConfig.prototype.bonusNames = {
  */
 RoomConfig.prototype.variablesNames = {
     bonusRate: 'Bonus quantity',
-    mapSize: 'Map size'
+    mapSize: 'Map size',
+    holeSize: 'Hole size'
 };
 
 /**
@@ -116,6 +117,18 @@ RoomConfig.prototype.getModeInfo = function()
 RoomConfig.prototype.getMapSizeLabel = function()
 {
     return '\u00d7' + (Math.round(this.getMapSizeFactor() * 10) / 10).toString();
+};
+
+/**
+ * Hole size label, as a multiplier of the original Curvytron holes
+ *
+ * @return {String}
+ */
+RoomConfig.prototype.getHoleSizeLabel = function()
+{
+    var factor = this.getHoleSizeFactor();
+
+    return factor > 0 ? '\u00d7' + (Math.round(factor * 100) / 100).toString() : 'no holes';
 };
 
 /**

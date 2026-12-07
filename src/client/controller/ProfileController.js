@@ -31,6 +31,7 @@ function ProfileController($scope, profile, radio, sound)
     this.blurControls  = this.blurControls.bind(this);
 
     this.$scope.profile       = this.profile;
+    this.$scope.palette       = Palette.colors;
     this.$scope.radio         = this.radio;
     this.$scope.sound         = this.sound;
     this.$scope.toggleSound   = this.sound.toggle;

@@ -450,6 +450,13 @@
                 display: block;
             }
 
+            .game-ghost {
+                z-index: 35;
+                position: absolute;
+                display: block;
+                pointer-events: none;
+            }
+
             .game-bonus {
                 z-index: 40;
                 position: absolute;
@@ -790,3 +797,64 @@
     @include transition(all 0.25s cubic-bezier(0.785, 0.135, 0.15, 0.86));
 }
 
+
+// OG mode: look like the 1995 Achtung, die Kurve
+#game-wrapper.og {
+    background: #000;
+
+    aside,
+    aside header,
+    aside footer,
+    aside .game-players,
+    aside .room-chat,
+    aside h3,
+    aside .maxScore {
+        background: #000 !important;
+        border-color: #000 !important;
+        font-family: "Courier New", Courier, monospace;
+    }
+
+    aside .game-players .player {
+        background: #000 !important;
+        border-color: #000 !important;
+        font-weight: bold;
+
+        .player-name,
+        .score {
+            color: var(--og-color, #fff);
+        }
+
+        .score {
+            font-size: 1.6em;
+        }
+
+        .line-color-preview {
+            display: none;
+        }
+    }
+
+    #col-right .game-render {
+        border: 4px solid #ffff00;
+
+        &.borderless {
+            border-style: dashed;
+        }
+
+        .game-background {
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+    }
+
+    #end {
+        background: rgba(0, 0, 0, 0.85);
+        font-family: "Courier New", Courier, monospace;
+
+        .konec-title {
+            color: #ffff00;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            font-family: "Courier New", Courier, monospace;
+        }
+    }
+}

@@ -43,6 +43,7 @@ function RoomController($scope, $routeParams, $location, client, repository, pro
     this.joinRoom         = this.joinRoom.bind(this);
     this.leaveRoom        = this.leaveRoom.bind(this);
     this.setColor         = this.setColor.bind(this);
+    this.isColorFree      = this.isColorFree.bind(this);
     this.setReady         = this.setReady.bind(this);
     this.setName          = this.setName.bind(this);
     this.setTouch         = this.setTouch.bind(this);
@@ -70,6 +71,8 @@ function RoomController($scope, $routeParams, $location, client, repository, pro
     this.$scope.toggleParameters  = this.toggleParameters;
     this.$scope.nameMaxLength     = Player.prototype.maxLength;
     this.$scope.colorMaxLength    = Player.prototype.colorMaxLength;
+    this.$scope.palette           = Palette.colors;
+    this.$scope.isColorFree       = this.isColorFree;
     this.$scope.hasTouch          = this.hasTouch;
     this.$scope.master            = this.repository.amIMaster();
     this.$scope.displayParameters = false;
@@ -307,6 +310,19 @@ RoomController.prototype.onJoin = function(e)
     }
 
     this.requestDigestScope();
+};
+
+/**
+ * Is this color free for this player?
+ *
+ * @param {String} color
+ * @param {Player} player
+ *
+ * @return {Boolean}
+ */
+RoomController.prototype.isColorFree = function(color, player)
+{
+    return !this.room || this.room.isColorAvailable(color, player);
 };
 
 /**

@@ -20,6 +20,7 @@ function RoomConfigController($scope, repository)
     this.setVariable  = this.setVariable.bind(this);
     this.setMode      = this.setMode.bind(this);
     this.toggleArcade = this.toggleArcade.bind(this);
+    this.toggleOg     = this.toggleOg.bind(this);
 
     // Hydrating scope
     this.$scope.toggleBonus  = this.toggleBonus;
@@ -29,6 +30,7 @@ function RoomConfigController($scope, repository)
     this.$scope.setVariable  = this.setVariable;
     this.$scope.setMode      = this.setMode;
     this.$scope.toggleArcade = this.toggleArcade;
+    this.$scope.toggleOg     = this.toggleOg;
 
     this.repository.on('config:open', this.digestScope);
     this.repository.on('config:max-score', this.digestScope);
@@ -36,6 +38,7 @@ function RoomConfigController($scope, repository)
     this.repository.on('config:bonus', this.digestScope);
     this.repository.on('config:mode', this.digestScope);
     this.repository.on('config:arcade', this.digestScope);
+    this.repository.on('config:og', this.digestScope);
 
     this.$scope.$parent.$watch('room', this.onJoined);
 }
@@ -133,6 +136,22 @@ RoomConfigController.prototype.setMaxScore = function(maxScore)
 
         this.repository.setConfigMaxScore(maxScore, function (result) {
             config.setMaxScore(result.maxScore);
+        });
+    }
+};
+
+/**
+ * Toggle the OG look
+ */
+RoomConfigController.prototype.toggleOg = function()
+{
+    if (this.repository.amIMaster()) {
+        var config = this.config,
+            controller = this;
+
+        this.repository.setConfigOg(!config.og, function (result) {
+            config.setOg(result.og);
+            controller.digestScope();
         });
     }
 };
