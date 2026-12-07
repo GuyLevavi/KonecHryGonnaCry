@@ -20,6 +20,7 @@ function RoomConfigController($scope, repository)
     this.setVariable  = this.setVariable.bind(this);
     this.setMode      = this.setMode.bind(this);
     this.toggleArcade = this.toggleArcade.bind(this);
+    this.toggleExperiment = this.toggleExperiment.bind(this);
 
     // Hydrating scope
     this.$scope.toggleBonus  = this.toggleBonus;
@@ -29,6 +30,7 @@ function RoomConfigController($scope, repository)
     this.$scope.setVariable  = this.setVariable;
     this.$scope.setMode      = this.setMode;
     this.$scope.toggleArcade = this.toggleArcade;
+    this.$scope.toggleExperiment = this.toggleExperiment;
 
     this.repository.on('config:open', this.digestScope);
     this.repository.on('config:max-score', this.digestScope);
@@ -36,6 +38,7 @@ function RoomConfigController($scope, repository)
     this.repository.on('config:bonus', this.digestScope);
     this.repository.on('config:mode', this.digestScope);
     this.repository.on('config:arcade', this.digestScope);
+    this.repository.on('config:experiments', this.digestScope);
 
     this.$scope.$parent.$watch('room', this.onJoined);
 }
@@ -147,6 +150,24 @@ RoomConfigController.prototype.setMode = function(mode)
 
         this.repository.setConfigMode(mode, function (result) {
             config.setMode(result.mode);
+        });
+    }
+};
+
+/**
+ * Toggle an experiment
+ *
+ * @param {String} name
+ */
+RoomConfigController.prototype.toggleExperiment = function(name)
+{
+    if (this.repository.amIMaster()) {
+        var config = this.config;
+
+        this.repository.setConfigExperiment(name, !config.isExperimentOn(name), function (result) {
+            if (result.experiments) {
+                config.setExperiments(result.experiments);
+            }
         });
     }
 };

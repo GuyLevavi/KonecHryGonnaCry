@@ -229,6 +229,10 @@ PlayerInput.prototype.resolve = function()
 {
     var move = (this.active[0] !== this.active[1]) ? (this.active[0] ? -1 : 1) : false;
 
+    if (this.active[0] && this.active[1]) {
+        this.emit('jump', {avatar: this.avatar});
+    }
+
     if (this.move !== move) {
         this.setMove(move);
     }

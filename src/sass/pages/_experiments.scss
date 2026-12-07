@@ -1,0 +1,58 @@
+// Experimental options in the room settings
+
+.room .experiments {
+    margin: 10px 0 20px;
+
+    h2 small {
+        font-size: 13px;
+        color: #ff2d6f;
+        text-transform: uppercase;
+        margin-left: 8px;
+    }
+
+    .experiment-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .experiment {
+        cursor: pointer;
+        flex: 1 1 200px;
+        background: #f3f3f3;
+        border-left: 4px solid #ccc;
+        padding: 8px 12px;
+        text-align: left;
+
+        strong {
+            display: block;
+            text-transform: uppercase;
+            font-size: 14px;
+        }
+
+        span {
+            display: block;
+            font-size: 13px;
+            line-height: 1.4;
+            color: #777;
+            margin-top: 3px;
+        }
+
+        &.active {
+            background: #222;
+            border-left-color: #b84dff;
+
+            strong {
+                color: #FFF;
+            }
+
+            span {
+                color: #bbb;
+            }
+        }
+
+        &.disabled {
+            cursor: not-allowed;
+        }
+    }
+}

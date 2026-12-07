@@ -39,6 +39,7 @@ function GameRepository(client, parent, sound, notifier)
     this.onZone       = this.onZone.bind(this);
     this.onMode       = this.onMode.bind(this);
     this.onBlast      = this.onBlast.bind(this);
+    this.onExperiment = this.onExperiment.bind(this);
 }
 
 GameRepository.prototype = Object.create(EventEmitter.prototype);
@@ -91,6 +92,7 @@ GameRepository.prototype.attachEvents = function()
     this.client.on('zone', this.onZone);
     this.client.on('mode', this.onMode);
     this.client.on('blast', this.onBlast);
+    this.client.on('experiment', this.onExperiment);
 };
 
 /**
@@ -118,6 +120,7 @@ GameRepository.prototype.detachEvents = function()
     this.client.off('zone', this.onZone);
     this.client.off('mode', this.onMode);
     this.client.off('blast', this.onBlast);
+    this.client.off('experiment', this.onExperiment);
 };
 
 /**
@@ -386,6 +389,24 @@ GameRepository.prototype.onMode = function(e)
 
     if (e.detail.type === 'swap' && e.detail.delay === 0) {
         this.sound.play('bonus-pop');
+    }
+};
+
+/**
+ * On experiment event (portals, guns, echoes, jumps)
+ *
+ * @param {Event} e
+ */
+GameRepository.prototype.onExperiment = function(e)
+{
+    var type = e.detail.type;
+
+    this.game.experiments.onEvent(e.detail);
+
+    if (type === 'portal:use' || type === 'pickup:clear') {
+        this.sound.play('bonus-pop');
+    } else if (type === 'echo:warn') {
+        this.sound.play('notice');
     }
 };
 

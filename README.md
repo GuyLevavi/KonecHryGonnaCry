@@ -26,6 +26,13 @@ Pick a mode in the room settings (gear icon). Every mode works with the map size
 * Closing Walls: a temporary zone closes in on everyone.
 * Bubbles: five more power-ups pop onto the map.
 
+**Experimental** (bottom of the room settings) has weird, unbalanced extras. They work with every mode and each one can be turned on or off on its own:
+
+* Portals: one linked pair of portals stays open all round. Curves and bullets go in one and come out of the other, still heading the same way. The Portal Gun pickup drops a 15-second pair right in front of you.
+* AK-47: grab the gun pickup and fire straight ahead for 4 seconds. Bullets punch holes in trails and kill any head they hit.
+* Time Echoes: every 11 seconds (with a warning) each curve's timeline splits. An echo branches off and replays your last 5 seconds of steering. Its trail kills everyone, you included.
+* Jump: press left and right together to hop over trails. You get 3 jumps per round, shown as dots under your curve.
+
 ## Running it
 
 ```sh

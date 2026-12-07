@@ -12,6 +12,8 @@ function BaseRoomConfig(room)
     this.mode     = 'classic';
     this.arcade   = false;
 
+    this.experiments = this.getDefaultExperiments();
+
     this.variables = {
         bonusRate: 0,
         mapSize: 0
@@ -373,6 +375,7 @@ BaseRoomConfig.prototype.serialize = function()
         bonuses: this.bonuses,
         mode: this.mode,
         arcade: this.arcade,
+        experiments: this.experiments,
         open: this.open,
         password: this.password
     };

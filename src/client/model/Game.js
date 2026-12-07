@@ -9,6 +9,7 @@ function Game(room)
 
     this.animations = [];
     this.overlay    = new GameOverlay(this);
+    this.experiments = new ExperimentOverlay(this);
 
     this.onResize = this.onResize.bind(this);
     this.onDie    = this.onDie.bind(this);
@@ -88,6 +89,7 @@ Game.prototype.onRoundNew = function()
 {
     BaseGame.prototype.onRoundNew.call(this);
     this.overlay.clear();
+    this.experiments.clear();
     this.repaint();
 };
 
@@ -138,6 +140,7 @@ Game.prototype.end = function()
     if (BaseGame.prototype.end.call(this)) {
         this.overlay.clear();
         this.overlay.hole = null;
+        this.experiments.clear();
         this.overlay.draw(0);
         window.removeEventListener('error', this.stop);
         window.removeEventListener('resize', this.onResize);
@@ -213,6 +216,7 @@ Game.prototype.draw = function(step)
     }
 
     this.overlay.draw(step);
+    this.experiments.draw(this.overlay.canvas);
 };
 
 /**
