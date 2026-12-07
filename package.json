@@ -49,6 +49,7 @@
     "key-mapper.js": "^0.1.2",
     "option-resolver.js": "^1.1.0",
     "sass": "^1.106.0",
+    "three": "^0.187.0",
     "tom32i-asset-loader.js": "^2.0.0",
     "tom32i-event-emitter.js": "~2.0.5",
     "vite": "^8.3.5"
@@ -63,7 +64,7 @@
     "build:css": "sass src/sass/style.scss web/css/style.css --style=compressed --no-source-map --silence-deprecation=import,color-functions,global-builtin,slash-div",
     "build:views": "node scripts/copy-views.js",
     "build:html": "node scripts/build-html.js",
-    "build": "npm run build:server && npm run build:vendor && npm run build:client -- --minify && npm run build:css && npm run build:views && npm run build:html",
+    "build": "npm run build:server && npm run build:vendor && npm run build:client -- --minify && npm run build:css && npm run build:views && npm run build:html && npm run build:proto",
     "watch:client": "node --watch-path=./src/client --watch-path=./src/shared scripts/build-client.js",
     "watch:server": "node --watch-path=./src/server --watch-path=./src/shared scripts/build-server.js",
     "watch:css": "sass --watch src/sass/style.scss:web/css/style.css --silence-deprecation=import,color-functions,global-builtin,slash-div",
@@ -71,6 +72,7 @@
     "lint:fix": "eslint . --fix",
     "start": "node bin/curvytron.cjs",
     "test": "node scripts/test-modes.js",
-    "simulate": "node scripts/simulate.js"
+    "simulate": "node scripts/simulate.js",
+    "build:proto": "node scripts/build-proto.js"
   }
 }

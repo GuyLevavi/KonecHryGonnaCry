@@ -60,3 +60,14 @@ npm start            # then open http://<your-ip>:8020 on every machine
 
 * [Configuration reference](doc/configuration.md)
 * [Setup Nginx proxy](doc/nginx-proxy.md)
+
+## 3D Planet prototype (experimental)
+
+A standalone, client-only sketch of a "true 3D" mode: curves drive on a planet with no walls, the storm is a shrinking cap, and the shared camera keeps the safe zone in view. It never loads in the real game.
+
+```sh
+npm run build        # also builds the prototype
+npm start            # then open http://localhost:8020/proto3d.html
+```
+
+P1 uses the arrow keys, P2 uses A / D, both keys together jump. Options in the top-right corner toggle the camera, x-ray, far-side inset, storm, jump and bots. Design notes live in the project's "Konec Hry 3D: design deep dive" doc.
