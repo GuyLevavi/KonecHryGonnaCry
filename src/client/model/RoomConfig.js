@@ -60,7 +60,7 @@ RoomConfig.prototype.bonusNames = {
     BonusGameClear: 'Clear: wipes every trail',
     BonusSelfBomb: 'Bomb: blows up every trail around you',
     BonusEnemyHide: 'Hide: opponents\' fresh trail fades out and only comes back 2 seconds later (still deadly)',
-    BonusEnemyCheese: 'Cheese: punches holes all over opponents\' trails, big enough to drive through',
+    BonusEnemyCheese: 'Cheese (chaos): punches holes all over opponents\' trails. They can escape through them too',
     BonusEnemyDrunk: 'Drunk: opponents steer late and sway around',
     BonusGameClosingWalls: 'Closing walls: the arena closes in for a while',
     BonusGameBubbles: 'Bubbles: five more bonuses pop at once'

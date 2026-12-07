@@ -16,12 +16,20 @@ for (const pattern of ['src/shared/**/*.js', 'src/server/*/**/*.js']) {
 }
 const ctx = vm.createContext({ require: createRequire(join(root, 'bin', 'x.cjs')), console, setTimeout, clearTimeout, setInterval, clearInterval, process });
 vm.runInContext(files.map(f => readFileSync(join(root, f), 'utf8')).join('\n'), ctx);
+// New rooms start on the "LAN night" preset: the rule tests start from a blank config instead
+vm.runInContext(`function resetConfig(config) {
+    config.experiments = config.getDefaultExperiments();
+    config.setArcade(false);
+    config.setOg(false);
+    for (var bonus in config.bonuses) { config.bonuses[bonus] = true; }
+}`, ctx);
 
 // Returns a game in the middle of a round, with nothing moving until we say so
 const makeGame = vm.runInContext(`(function (mode, players, options) {
     options = options || {};
     var room = new Room('test');
     room.controller = { clients: new Collection() };
+    resetConfig(room.config);
     room.config.setMode(mode);
     room.config.setArcade(!!options.arcade);
     if (typeof(options.mapSize) === 'number') { room.config.setVariable('mapSize', options.mapSize); }

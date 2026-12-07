@@ -347,6 +347,7 @@ GameController.prototype.onMove = function(client, data)
 
     if (player && player.avatar) {
         player.avatar.steer(data.move);
+        this.game.experiments.onMove(player.avatar, data.move);
     }
 };
 

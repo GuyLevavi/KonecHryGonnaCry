@@ -47,6 +47,7 @@ function RoomController(room)
         onConfigBonus: function (data) { controller.onConfigBonus(this, data[0], data[1]); },
         onConfigMode: function (data) { controller.onConfigMode(this, data[0], data[1]); },
         onConfigArcade: function (data) { controller.onConfigArcade(this, data[0], data[1]); },
+        onConfigPreset: function (data) { controller.onConfigPreset(this, data[0], data[1]); },
         onConfigOg: function (data) { controller.onConfigOg(this, data[0], data[1]); },
         onConfigExperiment: function (data) { controller.onConfigExperiment(this, data[0], data[1]); },
         onLaunch: function (data) { controller.onLaunch(this); }
@@ -234,6 +235,7 @@ RoomController.prototype.setRoomMaster = function(client)
         this.roomMaster.on('room:config:bonus', this.callbacks.onConfigBonus);
         this.roomMaster.on('room:config:mode', this.callbacks.onConfigMode);
         this.roomMaster.on('room:config:arcade', this.callbacks.onConfigArcade);
+        this.roomMaster.on('room:config:preset', this.callbacks.onConfigPreset);
         this.roomMaster.on('room:config:og', this.callbacks.onConfigOg);
         this.roomMaster.on('room:config:experiment', this.callbacks.onConfigExperiment);
         this.roomMaster.on('room:launch', this.callbacks.onLaunch);
@@ -255,6 +257,7 @@ RoomController.prototype.removeRoomMaster = function()
         this.roomMaster.removeListener('room:config:bonus', this.callbacks.onConfigBonus);
         this.roomMaster.removeListener('room:config:mode', this.callbacks.onConfigMode);
         this.roomMaster.removeListener('room:config:arcade', this.callbacks.onConfigArcade);
+        this.roomMaster.removeListener('room:config:preset', this.callbacks.onConfigPreset);
         this.roomMaster.removeListener('room:config:og', this.callbacks.onConfigOg);
         this.roomMaster.removeListener('room:config:experiment', this.callbacks.onConfigExperiment);
         this.roomMaster.removeListener('room:launch', this.callbacks.onLaunch);
@@ -722,6 +725,27 @@ RoomController.prototype.onConfigExperiment = function(client, data, callback)
 
     if (success) {
         this.socketGroup.addEvent('room:config:experiments', {experiments: this.room.config.experiments});
+    }
+};
+
+/**
+ * On config night preset: apply it and send the whole config to everyone
+ *
+ * @param {SocketClient} client
+ * @param {Object} data
+ * @param {Function} callback
+ */
+RoomController.prototype.onConfigPreset = function(client, data, callback)
+{
+    var success = this.isRoomMaster(client) && !this.room.game && data && this.room.config.applyNightPreset(data.preset),
+        config  = this.room.config.serialize();
+
+    if (typeof(callback) === 'function') {
+        callback({success: success ? true : false, config: config});
+    }
+
+    if (success) {
+        this.socketGroup.addEvent('room:config:all', {config: config});
     }
 };
 

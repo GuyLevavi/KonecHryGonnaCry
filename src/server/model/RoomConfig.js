@@ -6,10 +6,20 @@
 function RoomConfig(room)
 {
     BaseRoomConfig.call(this, room);
+
+    // New rooms start on the curated "LAN night" preset; everything stays editable
+    this.applyNightPreset(this.defaultNightPreset);
 }
 
 RoomConfig.prototype = Object.create(BaseRoomConfig.prototype);
 RoomConfig.prototype.constructor = RoomConfig;
+
+/**
+ * Preset applied to new rooms
+ *
+ * @type {String}
+ */
+RoomConfig.prototype.defaultNightPreset = 'lan';
 
 /**
  * Bonus types

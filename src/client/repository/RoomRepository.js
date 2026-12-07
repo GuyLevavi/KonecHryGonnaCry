@@ -31,6 +31,7 @@ function RoomRepository(client)
     this.onConfigArcade   = this.onConfigArcade.bind(this);
     this.onConfigOg       = this.onConfigOg.bind(this);
     this.onConfigExperiments = this.onConfigExperiments.bind(this);
+    this.onConfigAll      = this.onConfigAll.bind(this);
     this.onKick           = this.onKick.bind(this);
     this.onVote           = this.onVote.bind(this);
     this.onClientActivity = this.onClientActivity.bind(this);
@@ -62,6 +63,7 @@ RoomRepository.prototype.attachEvents = function()
     this.client.on('room:config:arcade', this.onConfigArcade);
     this.client.on('room:config:og', this.onConfigOg);
     this.client.on('room:config:experiments', this.onConfigExperiments);
+    this.client.on('room:config:all', this.onConfigAll);
     this.client.on('room:launch:start', this.forwardEvent);
     this.client.on('room:launch:cancel', this.forwardEvent);
     this.client.on('room:kick', this.onKick);
@@ -92,6 +94,7 @@ RoomRepository.prototype.detachEvents = function()
     this.client.off('room:config:arcade', this.onConfigArcade);
     this.client.off('room:config:og', this.onConfigOg);
     this.client.off('room:config:experiments', this.onConfigExperiments);
+    this.client.off('room:config:all', this.onConfigAll);
     this.client.off('room:launch:start', this.forwardEvent);
     this.client.off('room:launch:cancel', this.forwardEvent);
     this.client.off('room:kick', this.onKick);
@@ -189,27 +192,40 @@ RoomRepository.prototype.createRoom = function(data, clients)
         }
     }
 
-    room.config.setOpen(data.config.open);
-    room.config.setPassword(data.config.password);
-    room.config.setMaxScore(data.config.maxScore);
-    room.config.setMode(data.config.mode);
-    room.config.setArcade(data.config.arcade);
-    room.config.setOg(data.config.og);
-    room.config.setExperiments(data.config.experiments);
-
-    for (var variable in data.config.variables) {
-        if (data.config.variables.hasOwnProperty(variable)) {
-            room.config.setVariable(variable, data.config.variables[variable]);
-        }
-    }
-
-    for (var bonus in data.config.bonuses) {
-        if (data.config.bonuses.hasOwnProperty(bonus)) {
-            room.config.setBonus(bonus, data.config.bonuses[bonus]);
-        }
-    }
+    this.applyConfig(room.config, data.config);
 
     return room;
+};
+
+/**
+ * Copy a serialized config into a room config
+ *
+ * @param {RoomConfig} config
+ * @param {Object} data
+ */
+RoomRepository.prototype.applyConfig = function(config, data)
+{
+    config.setOpen(data.open);
+    config.setPassword(data.password);
+    config.setMaxScore(data.maxScore);
+    config.setMode(data.mode);
+    config.setArcade(data.arcade);
+    config.setOg(data.og);
+    config.setExperiments(data.experiments);
+
+    for (var variable in data.variables) {
+        if (data.variables.hasOwnProperty(variable)) {
+            config.setVariable(variable, data.variables[variable]);
+        }
+    }
+
+    for (var bonus in data.bonuses) {
+        if (data.bonuses.hasOwnProperty(bonus)) {
+            config.setBonus(bonus, data.bonuses[bonus]);
+        }
+    }
+
+    config.checkPresets();
 };
 
 /**
@@ -407,6 +423,17 @@ RoomRepository.prototype.setConfigVariable = function(variable, value, callback)
 RoomRepository.prototype.setConfigOg = function(og, callback)
 {
     this.client.addEvent('room:config:og', {og: og ? true : false}, callback);
+};
+
+/**
+ * Apply a night preset (the server answers with the whole config)
+ *
+ * @param {String} preset
+ * @param {Function} callback
+ */
+RoomRepository.prototype.setConfigPreset = function(preset, callback)
+{
+    this.client.addEvent('room:config:preset', {preset: preset}, callback);
 };
 
 /**
@@ -653,6 +680,19 @@ RoomRepository.prototype.onConfigOg = function(e)
 {
     this.room.config.setOg(e.detail.og);
     this.emit('config:og', {og: e.detail.og});
+};
+
+/**
+ * On whole config (after a night preset)
+ *
+ * @param {Event} e
+ */
+RoomRepository.prototype.onConfigAll = function(e)
+{
+    if (this.room && e.detail && e.detail.config) {
+        this.applyConfig(this.room.config, e.detail.config);
+        this.emit('config:all', {});
+    }
 };
 
 /**

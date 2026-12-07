@@ -29,6 +29,8 @@ GameMode.create = function(game, mode)
             return new GameModeBlackHole(game);
         case 'swap':
             return new GameModeSwap(game);
+        case 'roulette':
+            return new GameModeRoulette(game);
         default:
             return new GameMode(game);
     }

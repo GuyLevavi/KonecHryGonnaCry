@@ -56,3 +56,57 @@
         }
     }
 }
+
+.room .experiments-party h2 small {
+    color: #2aa876;
+}
+
+// Night presets (LAN night, OG night, Party, Royale night)
+
+.room .night-presets {
+    margin: 0 0 10px;
+
+    h2 small {
+        font-size: 13px;
+        color: #888;
+        margin-left: 8px;
+    }
+
+    .night-preset-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .night-preset {
+        cursor: pointer;
+        display: inline-block;
+        background: #f3f3f3;
+        text-transform: uppercase;
+        font-size: 15px;
+        font-weight: bold;
+        padding: 8px 16px;
+        border-bottom: 3px solid transparent;
+
+        &:hover {
+            background: #e6e6e6;
+        }
+
+        &.active {
+            background: #222;
+            color: #fff;
+            border-bottom-color: #ff2d6f;
+        }
+
+        &.custom {
+            cursor: default;
+            background: #fff;
+            color: #888;
+            border: 1px dashed #bbb;
+        }
+
+        &.disabled {
+            cursor: not-allowed;
+        }
+    }
+}

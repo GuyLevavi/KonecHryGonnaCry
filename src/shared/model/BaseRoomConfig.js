@@ -106,8 +106,21 @@ BaseRoomConfig.prototype.modes = {
         description: 'Every few seconds all living curves swap places. Watch the warning and get ready to steer.',
         sizeFactor: 1,
         excludedBonuses: []
+    },
+    roulette: {
+        name: 'Roulette',
+        description: 'A surprise every round: Classic, Hot Potato, Black Hole or Body Swap, picked at random and announced before the countdown ends.',
+        sizeFactor: 1,
+        excludedBonuses: []
     }
 };
+
+/**
+ * Modes that Roulette picks from
+ *
+ * @type {Array}
+ */
+BaseRoomConfig.prototype.roulettePool = ['classic', 'potato', 'blackhole', 'swap'];
 
 /**
  * Default mode

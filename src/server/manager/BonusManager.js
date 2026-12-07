@@ -127,6 +127,10 @@ BonusManager.prototype.testCatch = function(avatar)
 
         if (bonus && this.remove(bonus)) {
             bonus.applyTo(avatar, this.game);
+
+            if (this.game.experiments) {
+                this.game.experiments.onBonus(avatar);
+            }
         }
     }
 };

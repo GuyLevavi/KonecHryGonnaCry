@@ -16,6 +16,17 @@ function ExperimentManager(game, names)
     this.pickupId    = 0;
     this.pickupTimer = 0;
     this.running     = false;
+    this.zoneIndex   = -1;
+    this.flags       = {};
+
+    // Experiment pickups follow the room's "Bonus quantity" slider, like power-ups
+    var rate = game.room && game.room.config ? game.room.config.getVariable('bonusRate') || 0 : 0;
+
+    this.pickupRateFactor = 1 - rate / 2;
+
+    for (var n = 0; n < names.length; n++) {
+        this.flags[names[n]] = true;
+    }
 
     for (var experiment, i = 0; i < names.length; i++) {
         experiment = ExperimentManager.create(this, names[i]);
@@ -46,6 +57,18 @@ ExperimentManager.create = function(manager, name)
             return new ExperimentEchoes(manager);
         case 'jump':
             return new ExperimentJump(manager);
+        case 'revenge':
+            return new ExperimentRevenge(manager);
+        case 'shield':
+            return new ExperimentShield(manager);
+        case 'killcredit':
+            return new ExperimentKillCredit(manager);
+        case 'awards':
+            return new ExperimentAwards(manager);
+        case 'airdrops':
+            return new ExperimentAirdrops(manager);
+        case 'slipstream':
+            return new ExperimentSlipstream(manager);
         default:
             return null;
     }
@@ -73,6 +96,18 @@ ExperimentManager.prototype.maxPickups = 2;
 ExperimentManager.prototype.isActive = function()
 {
     return this.experiments.length > 0;
+};
+
+/**
+ * Is this flag on? (also for flags that only tune another experiment, like ak47kills)
+ *
+ * @param {String} name
+ *
+ * @return {Boolean}
+ */
+ExperimentManager.prototype.isOn = function(name)
+{
+    return this.flags[name] ? true : false;
 };
 
 /**
@@ -107,6 +142,7 @@ ExperimentManager.prototype.onRoundNew = function()
     if (!this.isActive()) { return; }
 
     this.running       = false;
+    this.zoneIndex     = -1;
     this.pickups.length = 0;
     this.emit({type: 'reset'});
 
@@ -123,7 +159,7 @@ ExperimentManager.prototype.onStart = function()
     if (!this.isActive()) { return; }
 
     this.running     = true;
-    this.pickupTimer = 3000 + Math.random() * 2000;
+    this.pickupTimer = (3000 + Math.random() * 2000) * this.pickupRateFactor;
 
     for (var i = 0; i < this.experiments.length; i++) {
         this.experiments[i].onStart();
@@ -153,11 +189,95 @@ ExperimentManager.prototype.update = function(step)
 {
     if (!this.running || !this.game.inRound || !this.game.world.active) { return; }
 
-    for (var i = 0; i < this.experiments.length; i++) {
+    var zone = this.game.zone, i;
+
+    if (zone && zone.index !== this.zoneIndex) {
+        this.zoneIndex = zone.index;
+
+        for (i = 0; i < this.experiments.length; i++) {
+            this.experiments[i].onZonePhase(zone, zone.index);
+        }
+    } else if (!zone) {
+        this.zoneIndex = -1;
+    }
+
+    for (i = 0; i < this.experiments.length; i++) {
         this.experiments[i].update(step);
     }
 
     this.updatePickups(step);
+};
+
+/**
+ * A curve died (any cause)
+ *
+ * @param {Avatar} victim
+ * @param {Avatar|null} killer Whose trail, wall or bullet it was (can be the victim)
+ * @param {String|null} reason
+ */
+ExperimentManager.prototype.onKill = function(victim, killer, reason)
+{
+    if (!this.isActive()) { return; }
+
+    for (var i = 0; i < this.experiments.length; i++) {
+        this.experiments[i].onKill(victim, killer, reason);
+    }
+};
+
+/**
+ * A curve is about to crash into a body: can an experiment save it?
+ *
+ * @param {Avatar} avatar
+ * @param {Body} body
+ *
+ * @return {Boolean} true if the crash was absorbed
+ */
+ExperimentManager.prototype.absorb = function(avatar, body)
+{
+    if (!this.running) { return false; }
+
+    for (var i = 0; i < this.experiments.length; i++) {
+        if (this.experiments[i].absorb(avatar, body)) {
+            return true;
+        }
+    }
+
+    return false;
+};
+
+/**
+ * Steering input from a player (alive or dead)
+ *
+ * @param {Avatar} avatar
+ * @param {Number} move -1, 0 or 1
+ */
+ExperimentManager.prototype.onMove = function(avatar, move)
+{
+    for (var i = 0; i < this.experiments.length; i++) {
+        this.experiments[i].onMove(avatar, move);
+    }
+};
+
+/**
+ * A curve caught a power-up
+ *
+ * @param {Avatar} avatar
+ */
+ExperimentManager.prototype.onBonus = function(avatar)
+{
+    for (var i = 0; i < this.experiments.length; i++) {
+        this.experiments[i].onBonus(avatar);
+    }
+};
+
+/**
+ * The game is over (sent before the 'end' event)
+ */
+ExperimentManager.prototype.onEnd = function()
+{
+    for (var i = 0; i < this.experiments.length; i++) {
+        this.experiments[i].onEnd();
+    }
 };
 
 /**
@@ -175,10 +295,14 @@ ExperimentManager.prototype.updatePickups = function(step)
     this.pickupTimer -= step;
 
     if (this.pickupTimer <= 0) {
-        this.pickupTimer = 6000 + Math.random() * 4000;
+        this.pickupTimer = (6000 + Math.random() * 4000) * this.pickupRateFactor;
 
         if (this.pickups.length < this.maxPickups) {
-            this.spawnPickup(types[Math.floor(Math.random() * types.length)]);
+            pickup = this.pickPickupType(types);
+
+            if (pickup) {
+                this.spawnPickup(pickup);
+            }
         }
     }
 
@@ -192,10 +316,39 @@ ExperimentManager.prototype.updatePickups = function(step)
                 this.pickups.splice(i, 1);
                 this.emit({type: 'pickup:clear', id: pickup.id, avatar: avatar.id});
                 this.byName[pickup.experiment].onPickup(avatar);
+                this.onBonus(avatar);
                 break;
             }
         }
     }
+};
+
+/**
+ * Pick a pickup type by weight. Rare pickups (weight under 1) sometimes mean no pickup at all.
+ *
+ * @param {Array} types
+ *
+ * @return {Experiment|null}
+ */
+ExperimentManager.prototype.pickPickupType = function(types)
+{
+    var total = 0, roll, i;
+
+    for (i = 0; i < types.length; i++) {
+        total += types[i].pickupWeight;
+    }
+
+    roll = Math.random() * Math.max(1, total);
+
+    for (i = 0; i < types.length; i++) {
+        if (roll < types[i].pickupWeight) {
+            return types[i];
+        }
+
+        roll -= types[i].pickupWeight;
+    }
+
+    return null;
 };
 
 /**
@@ -223,9 +376,9 @@ ExperimentManager.prototype.getPickupTypes = function()
  *
  * @return {Object}
  */
-ExperimentManager.prototype.spawnPickup = function(experiment)
+ExperimentManager.prototype.spawnPickup = function(experiment, at)
 {
-    var position = this.getFreePosition(3, 6),
+    var position = at || this.getFreePosition(3, 6),
         pickup   = {
             id: ++this.pickupId,
             experiment: experiment.name,
@@ -303,7 +456,13 @@ ExperimentManager.prototype.portal = function(entity, radius)
  */
 ExperimentManager.prototype.jump = function(avatar)
 {
-    if (this.byName.jump && this.running && this.game.inRound) {
+    if (!this.running || !this.game.inRound) { return; }
+
+    if (!avatar.alive) {
+        if (this.byName.revenge) {
+            this.byName.revenge.drop(avatar);
+        }
+    } else if (this.byName.jump) {
         this.byName.jump.jump(avatar);
     }
 };
