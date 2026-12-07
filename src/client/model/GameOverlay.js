@@ -61,6 +61,8 @@ GameOverlay.prototype.clear = function()
     this.potato  = null;
     this.swapAt  = null;
     this.swapped = null;
+    this.hole    = null;
+    this.roulette = null;
     this.blasts.length = 0;
 };
 
@@ -92,6 +94,10 @@ GameOverlay.prototype.onMode = function(data)
             this.hole = {x: data.x, y: data.y, radius: data.radius, growth: data.growth, maxRadius: data.maxRadius, at: now};
             break;
 
+        case 'roulette':
+            this.roulette = {name: data.name, at: now};
+            break;
+
         case 'swap':
             if (data.delay > 0) {
                 this.swapAt = now + data.delay;
@@ -110,9 +116,9 @@ GameOverlay.prototype.onMode = function(data)
  * @param {Number} y
  * @param {Number} radius
  */
-GameOverlay.prototype.addBlast = function(x, y, radius)
+GameOverlay.prototype.addBlast = function(x, y, radius, og)
 {
-    this.blasts.push({x: x, y: y, radius: radius, at: Date.now()});
+    this.blasts.push({x: x, y: y, radius: radius, at: Date.now(), og: og ? true : false});
 };
 
 /**
@@ -166,6 +172,36 @@ GameOverlay.prototype.draw = function(step)
 
     this.drawBlasts(ctx, scale, now);
     this.drawSwap(ctx, now);
+    this.drawRoulette(ctx, now);
+};
+
+/**
+ * Roulette: show which mode this round plays
+ */
+GameOverlay.prototype.drawRoulette = function(ctx, now)
+{
+    if (!this.roulette) { return; }
+
+    var width = this.canvas.element.width,
+        age   = now - this.roulette.at,
+        alpha = age < 2500 ? 1 : 1 - (age - 2500) / 800;
+
+    if (alpha <= 0) {
+        this.roulette = null;
+        return;
+    }
+
+    ctx.save();
+    ctx.globalAlpha  = Math.max(0, Math.min(1, alpha));
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle    = this.game.og ? '#ffff00' : '#ffffff';
+    ctx.font         = (this.game.og ? 'bold ' + Math.round(width / 30) + 'px "Courier New", monospace' : '300 ' + Math.round(width / 30) + 'px Lato, sans-serif');
+    ctx.fillText('ROULETTE', width / 2, width * 0.3);
+    ctx.font         = (this.game.og ? 'bold ' + Math.round(width / 14) + 'px "Courier New", monospace' : 'bold ' + Math.round(width / 14) + 'px Lato, sans-serif');
+    ctx.fillStyle    = this.game.og ? '#ffff00' : this.accent;
+    ctx.fillText(this.roulette.name.toUpperCase(), width / 2, width * 0.38);
+    ctx.restore();
 };
 
 /**
@@ -317,10 +353,22 @@ GameOverlay.prototype.drawBlasts = function(ctx, scale, now)
         }
 
         ctx.save();
-        ctx.beginPath();
-        ctx.arc(blast.x * scale, blast.y * scale, blast.radius * scale * (0.4 + progress * 0.8), 0, Math.PI * 2, false);
-        ctx.fillStyle = 'rgba(255, 200, 80, ' + (0.45 * (1 - progress)) + ')';
-        ctx.fill();
+
+        if (blast.og || this.game.og) {
+            // OG look: a minimal yellow square ring instead of a soft explosion
+            var size = Math.round(blast.radius * scale * (0.5 + progress * 0.7));
+
+            ctx.strokeStyle = '#ffff00';
+            ctx.globalAlpha = 1 - progress;
+            ctx.lineWidth   = Math.max(2, Math.round(scale * 0.6));
+            ctx.strokeRect(Math.round(blast.x * scale) - size, Math.round(blast.y * scale) - size, size * 2, size * 2);
+        } else {
+            ctx.beginPath();
+            ctx.arc(blast.x * scale, blast.y * scale, blast.radius * scale * (0.4 + progress * 0.8), 0, Math.PI * 2, false);
+            ctx.fillStyle = 'rgba(255, 200, 80, ' + (0.45 * (1 - progress)) + ')';
+            ctx.fill();
+        }
+
         ctx.restore();
     }
 };
@@ -364,5 +412,5 @@ GameOverlay.prototype.drawSwap = function(ctx, now)
  */
 GameOverlay.prototype.isAnimated = function()
 {
-    return this.zone || this.hole || this.potato || this.swapAt || this.swapped || this.blasts.length;
+    return this.zone || this.hole || this.potato || this.swapAt || this.swapped || this.roulette || this.blasts.length;
 };

@@ -110,3 +110,44 @@
         }
     }
 }
+
+// Awards on the results screen
+
+.recap-view .awards {
+    list-style: none;
+    padding: 0;
+    margin: 10px auto 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+
+    .award {
+        background: rgba(0, 0, 0, 0.55);
+        border-top: 3px solid #ffcf3d;
+        padding: 8px 14px;
+        min-width: 150px;
+        text-align: center;
+
+        span {
+            display: block;
+        }
+
+        .award-title {
+            color: #ffcf3d;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .award-name {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .award-text {
+            font-size: 12px;
+            color: #ccc;
+        }
+    }
+}

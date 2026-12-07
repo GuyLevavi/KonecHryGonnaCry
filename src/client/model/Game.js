@@ -527,6 +527,9 @@ Game.prototype.onDie = function(event)
 {
     if (!this.og) {
         this.animations.push(new Explode(event.detail, this.effect));
+    } else if (event.detail) {
+        // OG look: no explosion, but a short yellow square flash so a death never looks like a glitch
+        this.overlay.addBlast(event.detail.x, event.detail.y, 2.5, true);
     }
 };
 

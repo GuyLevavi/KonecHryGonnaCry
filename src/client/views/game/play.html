@@ -87,6 +87,13 @@
                             <button ng-click="backToRoom()" type="button" class="btn btn-hero btn-back-to-room">
                                 Back to the room
                             </button>
+                            <ul class="awards" ng-if="awards.length">
+                                <li ng-repeat="award in awards track by $index" class="award">
+                                    <span class="award-title">{{ award.title }}</span>
+                                    <span class="award-name" style="color: {{ award.color }}">{{ award.name }}</span>
+                                    <span class="award-text">{{ award.text }}</span>
+                                </li>
+                            </ul>
                             <table class="table table-hover recap">
                                 <tbody>
                                     <tr ng-repeat="avatar in ::avatars track by avatar.id">
