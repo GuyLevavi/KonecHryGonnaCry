@@ -11,7 +11,7 @@ Pick a mode in the room settings (gear icon). Every mode works with the map size
 |---|---|
 | Classic | The original game: survive, score points, first to the victory score wins. |
 | Battle Royale | One life, one round. The map is bigger and a storm zone shrinks in 5 phases. Outside the zone you have 2 seconds before you die. Last curve alive wins. |
-| Hot Potato | A bomb jumps to a random curve. The carrier is faster and passes it on by touching another head. When the fuse runs out, the carrier explodes and clears trails around them. |
+| Hot Potato | A bomb jumps to a random curve after 1.5s, with a 7s fuse. The carrier is faster and passes it on by touching another head. When the fuse runs out, the carrier explodes and clears trails around them. |
 | Black Hole | A hole in the middle grows all round, bends every curve towards it and swallows trails and players. |
 | Body Swap | Every 9 to 15 seconds, after a 2 second warning, all living curves swap places with each other. |
 

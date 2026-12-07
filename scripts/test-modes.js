@@ -82,12 +82,12 @@ test('royale zone plan shrinks every phase and ends at zero', () => {
     assert.equal(zone.done, false);
 });
 
-test('hot potato: appears after 3s, passes on contact, explodes the carrier', () => {
+test('hot potato: appears after 1.5s, passes on contact, explodes the carrier', () => {
     const game = makeGame('potato', 3);
     const [a, b, c] = game.avatars.items;
     game.avatars.items.forEach(av => { av.velocity = 0; av.updateVelocities(); });
     place(a, 20, 20, 0); place(b, 60, 60, 0); place(c, 20, 60, 0);
-    game.update(2900);
+    game.update(1400);
     assert.equal(game.mode.holder, null);
     game.update(200);
     assert.ok(game.mode.holder, 'someone holds the potato');
