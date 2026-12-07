@@ -25,7 +25,22 @@ for (const pattern of ['src/shared/**/*.js', 'src/server/*/**/*.js']) {
     }
 }
 
-const context = vm.createContext({ require: createRequire(join(root, 'bin', 'x.cjs')), console, setTimeout, clearTimeout, setInterval, clearInterval, process });
+// Virtual clock: the loop below runs synchronously, so real timers would never fire and
+// power-up effects (which end with setTimeout) would last the whole round. These timers
+// advance with simulated time instead.
+const clock = { now: 0, timers: [] };
+const vSetTimeout = (fn, ms, ...a) => { const t = { at: clock.now + (ms || 0), fn, a }; clock.timers.push(t); return t; };
+const vClearTimeout = t => { clock.timers = clock.timers.filter(x => x !== t); };
+const tick = step => {
+    clock.now += step;
+    let due;
+    while ((due = clock.timers.filter(t => t.at <= clock.now)).length) {
+        clock.timers = clock.timers.filter(t => t.at > clock.now);
+        // Lobby and network timers have no clients to talk to here: ignore their errors
+        due.sort((a, b) => a.at - b.at).forEach(t => { try { t.fn(...t.a); } catch (e) { /* not simulated */ } });
+    }
+};
+const context = vm.createContext({ require: createRequire(join(root, 'bin', 'x.cjs')), console, setTimeout: vSetTimeout, clearTimeout: vClearTimeout, setInterval: vSetTimeout, clearInterval: vClearTimeout, process, tick });
 vm.runInContext(files.map(f => readFileSync(join(root, f), 'utf8')).join('\n'), context, { filename: 'server-bundle.js' });
 
 const run = vm.runInContext(`(function (mode, players, rounds, arcade, mapSize, quiet) {
@@ -110,9 +125,11 @@ const run = vm.runInContext(`(function (mode, players, rounds, arcade, mapSize, 
             game.update(step);
             game.bonusManager.bonuses.items.length < game.bonusManager.bonusCap && Math.random() < step / game.bonusManager.bonusPopingTime && game.bonusManager.spawnRandom();
             time += step;
+            tick(step);
         }
 
         game.bonusManager.stop();
+        tick(60000);
         stats.roundTimes.push(Math.round(time / 1000));
         game.mode.onStop();
 

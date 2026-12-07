@@ -24,7 +24,7 @@ GameModePotato.prototype.name = 'potato';
  *
  * @type {Number}
  */
-GameModePotato.prototype.fuseTime = 12000;
+GameModePotato.prototype.fuseTime = 7000;
 
 /**
  * Head distance to pass the potato
@@ -68,7 +68,7 @@ GameModePotato.prototype.onRoundNew = function()
  */
 GameModePotato.prototype.onStart = function()
 {
-    this.delay = 3000;
+    this.delay = 1500;
 };
 
 /**
