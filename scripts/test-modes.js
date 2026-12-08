@@ -268,6 +268,140 @@ test('closing walls makes a temporary zone, bubbles pop more bonuses', () => {
     assert.ok(game.bonusManager.bonuses.count() > before);
 });
 
+// Loop Royale helpers: run the game for a while
+const run = (game, ms) => { for (let t = 0; t < ms && game.inRound; t += 16) { game.update(16); } };
+const loopGame = (players) => {
+    const game = makeGame('loop', players || 2);
+    game.setBorderless(true);
+    // Live curves don't draw, so only the trails a test lays down can cause paradoxes
+    game.mode.printDelay = 1e9;
+    return game;
+};
+
+test('loop royale: a loop ends after 20 s, everyone is back and their past selves replay', () => {
+    const game = loopGame(2);
+    const mode = game.mode;
+    const [a, b] = game.avatars.items;
+    const modeEvents = events(game, 'mode');
+    place(a, 30, 30, 0); place(b, 60, 90, Math.PI / 2);
+    a.setAngularVelocity(0.0008);
+    run(game, 10000);
+    const midA = [a.x, a.y];
+    run(game, mode.loopTime - 10000 + 32);
+    assert.equal(mode.loop, 2, 'second loop');
+    assert.equal(game.inRound, true, 'same round');
+    assert.equal(a.alive && b.alive, true, 'everyone back');
+    assert.equal(mode.selves.length, 2, 'one past self per player');
+    const spawnA = [a.x, a.y];
+    run(game, 500);
+    assert.ok(Math.hypot(a.x - spawnA[0], a.y - spawnA[1]) < 0.01, 'frozen at the start of the loop');
+    assert.ok(modeEvents.some(e => e.type === 'loop' && e.loop === 2));
+    run(game, mode.freezeTime - 500 + 16);
+    run(game, 200);
+    assert.ok(Math.hypot(a.x - spawnA[0], a.y - spawnA[1]) > 1, 'moving after the freeze');
+    run(game, 10000 - 216);
+    const selfA = mode.selves.find(s => s.owner === a);
+    assert.ok(selfA.alive, 'past self still going');
+    const now = selfA.samples.find(sample => sample[0] >= mode.time);
+    const at10 = selfA.samples.find(sample => sample[0] >= 10000);
+    assert.ok(Math.hypot(at10[1] - midA[0], at10[2] - midA[1]) < 0.5, 'the recording has a where it was 10 s into loop 1');
+    assert.ok(Math.hypot(selfA.x - now[1], selfA.y - now[2]) < 0.5, 'the past self follows the recording');
+});
+
+test('loop royale: a newer trail in the way is a paradox, and the trail owner scores', () => {
+    const game = loopGame(2);
+    const mode = game.mode;
+    const [a, b] = game.avatars.items;
+    place(a, 30, 30, 0); place(b, 60, 90, Math.PI / 2);
+    run(game, mode.loopTime + 32);
+    run(game, mode.freezeTime + 16);
+    const selfA = mode.selves.find(s => s.owner === a);
+    // Find where a's past self will be in 2 seconds, and put a live trail point of b there
+    const later = selfA.samples.find(sample => sample[0] >= mode.time + 2000);
+    const ends = events(game, 'mode');
+    game.world.addBody(new ctx.AvatarBody(later[1], later[2], b));
+    const before = b.roundScore;
+    run(game, 2500);
+    assert.equal(selfA.alive, false, 'past self crashed');
+    const end = ends.find(e => e.type === 'loop:end' && e.id === selfA.id);
+    assert.equal(end.why, 'paradox');
+    assert.equal(end.by, b.id);
+    assert.equal(b.roundScore, before + 1, 'kill point for b');
+});
+
+test('loop royale: past selves from the same loop never kill each other, older ones do', () => {
+    const game = loopGame(2);
+    const mode = game.mode;
+    const [a] = game.avatars.items;
+    place(a, 30, 30, 0);
+    run(game, mode.loopTime + 32);
+    run(game, mode.freezeTime + 16);
+    const selfA = mode.selves.find(s => s.owner === a);
+    const later = selfA.samples.find(sample => sample[0] >= mode.time + 1000);
+    const sameGen = { x: later[1], y: later[2], radius: 0.6, owner: game.avatars.items[1], gen: 1 };
+    game.world.addBody(new ctx.LoopBody(sameGen));
+    run(game, 1500);
+    assert.equal(selfA.alive, true, 'same loop: no crash');
+    const later2 = selfA.samples.find(sample => sample[0] >= mode.time + 1000);
+    game.world.addBody(new ctx.LoopBody({ x: later2[1], y: later2[2], radius: 0.6, owner: game.avatars.items[1], gen: 2 }));
+    run(game, 1500);
+    assert.equal(selfA.alive, false, 'a later loop: paradox');
+});
+
+test('loop royale: dying ends only your loop, the round goes on until loop 3 ends', () => {
+    const game = loopGame(3);
+    const mode = game.mode;
+    const [a, b, c] = game.avatars.items;
+    place(a, 30, 30, 0); place(b, 60, 90, Math.PI / 2); place(c, 100, 50, Math.PI);
+    run(game, 3000);
+    game.kill(a, null, 0);
+    run(game, 16);
+    assert.equal(game.inRound, true, 'round goes on');
+    assert.equal(mode.loop, 1, 'two players left: loop 1 goes on');
+    game.kill(b, null, 0);
+    run(game, 32);
+    assert.equal(mode.loop, 2, 'one player left: next loop at once');
+    assert.equal(a.alive && b.alive && c.alive, true, 'everyone back');
+    const selfA = mode.selves.find(s => s.owner === a);
+    run(game, mode.freezeTime + 3100);
+    assert.equal(selfA.alive, false, 'a past self dies where its curve died');
+    run(game, 60000);
+    assert.equal(mode.loop, 3);
+    assert.equal(game.inRound, false, 'round over after loop 3');
+});
+
+test('loop royale: 1 point per self alive at the end, plus kills; no core death points', () => {
+    const game = loopGame(2);
+    const mode = game.mode;
+    const [a, b] = game.avatars.items;
+    place(a, 30, 30, 0); place(b, 60, 90, Math.PI / 2);
+    run(game, 2 * (mode.loopTime + mode.freezeTime) + 200);
+    assert.equal(mode.loop, 3);
+    assert.equal(mode.selves.length, 4, 'two past selves each');
+    mode.selves.filter(s => s.owner === b).forEach(s => mode.endSelf(s, 'paradox', { data: a }));
+    game.kill(b, { data: a, isOld: () => true }, 5);
+    assert.equal(b.roundScore, 0, 'dying scores nothing');
+    run(game, mode.loopTime);
+    assert.equal(game.inRound, false);
+    assert.equal(a.score, 3 + 3, '3 selves alive + 3 kills');
+    assert.equal(b.score, 0);
+    assert.equal(game.roundWinner, a);
+});
+
+test('loop royale: bots play full matches without crashing', () => {
+    for (let n = 0; n < 3; n++) {
+        const game = makeGame('loop', 6);
+        for (const av of game.avatars.items) { av.printManager.start(); }
+        let i = 0;
+        while (game.inRound && i < 5000) {
+            if (i % 30 === 0) { for (const av of game.avatars.items) { av.updateAngularVelocity([-1, 0, 1][Math.floor(Math.random() * 3)]); } }
+            game.update(16); i++;
+        }
+        assert.equal(game.inRound, false, 'round finished');
+        assert.ok(game.mode.loop >= 1);
+    }
+});
+
 let failed = 0;
 for (const [name, fn] of tests) {
     try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + e.message); }

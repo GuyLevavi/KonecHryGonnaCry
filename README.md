@@ -27,6 +27,7 @@ Pick a mode in the room settings (gear icon). Every mode works with the map size
 | Hot Potato | A bomb jumps to a random curve after 1.5s, with a 7s fuse. The carrier is faster and passes it on by touching another head. When the fuse runs out, the carrier explodes and clears trails around them. |
 | Black Hole | A hole in the middle grows all round, bends every curve towards it and swallows trails and players. |
 | Body Swap | Every 9 to 15 seconds, after a 2 second warning, all living curves swap places with each other. |
+| Loop Royale | Every round is three 20 second loops of the same map. When a loop ends, the board is wiped and everyone comes back at a new spawn, while your past selves (numbered 1 and 2) replay exactly what you did and draw their old trails. A past self dies if it runs into a trail from a later loop or a live curve: a paradox. At the end of loop 3 you score 1 point per self still alive (up to 3) plus 1 per kill, live or past. A loop ends early when only one player has anything left alive. |
 | Roulette | Every round plays Classic, Hot Potato, Black Hole or Body Swap at random (never the same twice in a row), with a big title card. |
 
 **Map size** goes from x0.5 to x3, and starts at x1.2. Battle Royale adds its own x1.6 on top.

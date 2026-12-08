@@ -190,9 +190,14 @@ Game.prototype.kill = function(avatar, killer, score, reason) {
     }
 
     avatar.die(killer, reason);
-    avatar.addScore(score);
     this.deaths.add(avatar);
     this.deathInFrame = true;
+
+    if (this.mode.customScore) {
+        this.mode.onKill(avatar, killer, reason);
+    } else {
+        avatar.addScore(score);
+    }
 
     if (this.experiments) {
         this.experiments.onKill(avatar, killer && killer.data instanceof Avatar ? killer.data : null, reason || (killer ? killer.killReason : null) || null);
@@ -259,7 +264,7 @@ Game.prototype.isWon = function()
  */
 Game.prototype.checkRoundEnd = function()
 {
-    if (!this.inRound) {
+    if (!this.inRound || !this.mode.canEndRound()) {
         return;
     }
 
@@ -283,7 +288,17 @@ Game.prototype.checkRoundEnd = function()
  */
 Game.prototype.resolveScores = function()
 {
-    var winner;
+    var winner, i;
+
+    if (this.mode.customScore) {
+        this.roundWinner = this.mode.resolveScores();
+
+        for (i = this.avatars.items.length - 1; i >= 0; i--) {
+            this.avatars.items[i].resolveScore();
+        }
+
+        return;
+    }
 
     if (this.avatars.count() === 1) {
         winner = this.avatars.getFirst();
@@ -296,7 +311,7 @@ Game.prototype.resolveScores = function()
         this.roundWinner = winner;
     }
 
-    for (var i = this.avatars.items.length - 1; i >= 0; i--) {
+    for (i = this.avatars.items.length - 1; i >= 0; i--) {
         this.avatars.items[i].resolveScore();
     }
 };

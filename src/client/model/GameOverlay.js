@@ -17,6 +17,7 @@ function GameOverlay(game)
     this.swapAt  = null;
     this.swapped = null;
     this.blasts  = [];
+    this.loop    = new LoopOverlay(game);
 }
 
 /**
@@ -64,6 +65,7 @@ GameOverlay.prototype.clear = function()
     this.hole    = null;
     this.roulette = null;
     this.blasts.length = 0;
+    this.loop.clear();
 };
 
 /**
@@ -84,6 +86,11 @@ GameOverlay.prototype.setZone = function(data)
 GameOverlay.prototype.onMode = function(data)
 {
     var now = Date.now();
+
+    if (data.type.indexOf('loop') === 0) {
+        this.loop.onEvent(data);
+        return;
+    }
 
     switch (data.type) {
         case 'potato':
@@ -173,6 +180,7 @@ GameOverlay.prototype.draw = function(step)
     this.drawBlasts(ctx, scale, now);
     this.drawSwap(ctx, now);
     this.drawRoulette(ctx, now);
+    this.loop.draw(ctx, scale, this.canvas.element.width, now);
 };
 
 /**
@@ -412,5 +420,5 @@ GameOverlay.prototype.drawSwap = function(ctx, now)
  */
 GameOverlay.prototype.isAnimated = function()
 {
-    return this.zone || this.hole || this.potato || this.swapAt || this.swapped || this.roulette || this.blasts.length;
+    return this.zone || this.hole || this.potato || this.swapAt || this.swapped || this.roulette || this.blasts.length || this.loop.isActive();
 };

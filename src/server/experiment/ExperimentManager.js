@@ -253,7 +253,7 @@ ExperimentManager.prototype.absorb = function(avatar, body)
  *
  * @type {Object}
  */
-ExperimentManager.prototype.savableDeaths = {none: true, echo: true, quantum: true, shot: true, revenge: true};
+ExperimentManager.prototype.savableDeaths = {none: true, echo: true, quantum: true, shot: true, revenge: true, loop: true};
 
 /**
  * A curve is about to die: can an experiment save it?
