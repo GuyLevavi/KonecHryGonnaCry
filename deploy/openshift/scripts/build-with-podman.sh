@@ -3,7 +3,7 @@
 # Run from anywhere; uses the bundle root (the folder holding Containerfile and app/).
 #
 #   BASE_IMAGE=quay.example.internal/ubi9/nodejs-22-minimal:latest \
-#   IMAGE=quay.example.internal/games/konec-hry:1.0 \
+#   IMAGE=quay.example.internal/games/konec-hry:1.2 \
 #   ./scripts/build-with-podman.sh
 #
 # Env: BASE_IMAGE (required)  Node.js 20+ base image in your registry
@@ -13,7 +13,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 : "${BASE_IMAGE:?set BASE_IMAGE to the Node.js base image in your Quay}"
-: "${IMAGE:?set IMAGE to the target image, e.g. quay.example.internal/games/konec-hry:1.0}"
+: "${IMAGE:?set IMAGE to the target image, e.g. quay.example.internal/games/konec-hry:1.2}"
 [ -f "$ROOT/app/bin/curvytron.cjs" ] || { echo "No prebuilt app/ in $ROOT. Use the packaged bundle (scripts/package-offline.sh in the repo)." >&2; exit 1; }
 
 podman build --pull=newer --tls-verify="${TLS_VERIFY:-true}" \

@@ -11,7 +11,7 @@ Turn on flakes once if you haven't:
 
 ```sh
 git clone https://github.com/GuyLevavi/KonecHryGonnaCry && cd KonecHryGonnaCry
-nix run .                 # builds, runs all 43 tests, starts the server on :8020
+nix run .                 # builds, runs all 78 tests, starts the server on :8020
 PORT=9000 nix run .       # another port
 nix build                 # just build; the server is ./result/bin/konec-hry
 nix develop               # shell with Node 22, make and zip for hacking
@@ -29,7 +29,7 @@ stale. Nix then prints the right hash ("got: sha256-..."): paste it in.
 node -v                   # needs v22+ (v20 runs a prebuilt zip, but the build wants 22)
 npm ci
 npm run build
-npm test                  # 43 rule tests: modes, power-ups, presets, extras
+npm test                  # 78 rule tests: modes, power-ups, presets, extras, Planet
 npm start                 # http://localhost:8020
 ```
 

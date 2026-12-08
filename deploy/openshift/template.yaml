@@ -1,5 +1,5 @@
 # Same objects as manifests/, as an OpenShift Template for the "oc ... -f" route:
-#   oc process -f template.yaml -p IMAGE=quay.example.internal/games/konec-hry:1.0 | oc apply -f -
+#   oc process -f template.yaml -p IMAGE=quay.example.internal/games/konec-hry:1.2 | oc apply -f -
 apiVersion: template.openshift.io/v1
 kind: Template
 metadata:

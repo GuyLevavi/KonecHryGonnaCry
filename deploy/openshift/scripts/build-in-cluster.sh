@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the Konec Hry image inside OpenShift (binary Docker build), needing only oc.
-# The result lands in the ImageStream konec-hry:1.0 of the current/selected namespace.
+# The result lands in the ImageStream konec-hry:1.2 of the current/selected namespace.
 #
 #   BASE_IMAGE=quay.example.internal/ubi9/nodejs-22-minimal:latest ./scripts/build-in-cluster.sh
 #
@@ -29,5 +29,5 @@ cp -r "$ROOT/Containerfile" "$ROOT/app" "$CTX/"
 oc -n "$NS" start-build konec-hry --from-dir="$CTX" --follow
 
 echo
-echo "Built image-registry.openshift-image-registry.svc:5000/$NS/konec-hry:1.0"
+echo "Built image-registry.openshift-image-registry.svc:5000/$NS/konec-hry:1.2"
 echo "Next: set it in manifests/kustomization.yaml (images:), then: oc -n $NS apply -k manifests/"

@@ -2,7 +2,7 @@
 # Convenience wrapper around "oc apply -k manifests/" that sets the image without
 # editing files, then waits for the rollout and prints the URL.
 #
-#   IMAGE=quay.example.internal/games/konec-hry:1.0 ./scripts/deploy.sh
+#   IMAGE=quay.example.internal/games/konec-hry:1.2 ./scripts/deploy.sh
 #
 # Env: IMAGE (required)  full image reference (name:tag or name@sha256:...)
 #      NS                namespace (default: current oc project)
