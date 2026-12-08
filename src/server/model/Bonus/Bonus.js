@@ -4,11 +4,12 @@
  * @param {Number} x
  * @param {Number} y
  */
-function Bonus(x, y)
+function Bonus(x, y, z)
 {
-    BaseBonus.call(this, x, y);
+    BaseBonus.call(this, x, y, z);
 
     this.body    = new Body(this.x, this.y, this.radius, this);
+    this.body.z  = this.z;
     this.target  = null;
     this.timeout = null;
 }

@@ -30,6 +30,7 @@ function RoomRepository(client)
     this.onConfigMode     = this.onConfigMode.bind(this);
     this.onConfigArcade   = this.onConfigArcade.bind(this);
     this.onConfigOg       = this.onConfigOg.bind(this);
+    this.onConfigPlanet   = this.onConfigPlanet.bind(this);
     this.onConfigExperiments = this.onConfigExperiments.bind(this);
     this.onConfigAll      = this.onConfigAll.bind(this);
     this.onKick           = this.onKick.bind(this);
@@ -62,6 +63,7 @@ RoomRepository.prototype.attachEvents = function()
     this.client.on('room:config:mode', this.onConfigMode);
     this.client.on('room:config:arcade', this.onConfigArcade);
     this.client.on('room:config:og', this.onConfigOg);
+    this.client.on('room:config:planet', this.onConfigPlanet);
     this.client.on('room:config:experiments', this.onConfigExperiments);
     this.client.on('room:config:all', this.onConfigAll);
     this.client.on('room:launch:start', this.forwardEvent);
@@ -93,6 +95,7 @@ RoomRepository.prototype.detachEvents = function()
     this.client.off('room:config:mode', this.onConfigMode);
     this.client.off('room:config:arcade', this.onConfigArcade);
     this.client.off('room:config:og', this.onConfigOg);
+    this.client.off('room:config:planet', this.onConfigPlanet);
     this.client.off('room:config:experiments', this.onConfigExperiments);
     this.client.off('room:config:all', this.onConfigAll);
     this.client.off('room:launch:start', this.forwardEvent);
@@ -211,6 +214,7 @@ RoomRepository.prototype.applyConfig = function(config, data)
     config.setMode(data.mode);
     config.setArcade(data.arcade);
     config.setOg(data.og);
+    config.setPlanet(data.planet);
     config.setExperiments(data.experiments);
 
     for (var variable in data.variables) {
@@ -423,6 +427,17 @@ RoomRepository.prototype.setConfigVariable = function(variable, value, callback)
 RoomRepository.prototype.setConfigOg = function(og, callback)
 {
     this.client.addEvent('room:config:og', {og: og ? true : false}, callback);
+};
+
+/**
+ * Set config world: Planet or flat
+ *
+ * @param {Boolean} planet
+ * @param {Function} callback
+ */
+RoomRepository.prototype.setConfigPlanet = function(planet, callback)
+{
+    this.client.addEvent('room:config:planet', {planet: planet ? true : false}, callback);
 };
 
 /**
@@ -680,6 +695,17 @@ RoomRepository.prototype.onConfigOg = function(e)
 {
     this.room.config.setOg(e.detail.og);
     this.emit('config:og', {og: e.detail.og});
+};
+
+/**
+ * On config world
+ *
+ * @param {Event} e
+ */
+RoomRepository.prototype.onConfigPlanet = function(e)
+{
+    this.room.config.setPlanet(e.detail.planet);
+    this.emit('config:planet', {planet: e.detail.planet});
 };
 
 /**

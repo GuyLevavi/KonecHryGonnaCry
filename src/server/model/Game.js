@@ -7,7 +7,7 @@ function Game(room)
 {
     BaseGame.call(this, room);
 
-    this.world        = new World(this.size);
+    this.world        = this.createWorld();
     this.deaths       = new Collection([], 'id');
     this.controller   = new GameController(this);
     this.bonusStack   = new GameBonusStack(this);
@@ -56,7 +56,7 @@ Game.prototype.update = function(step)
                 avatar.graceTime -= step;
             }
 
-            border = this.world.getBoundIntersect(avatar.body, this.borderless ? 0 : avatar.radius);
+            border = this.planet ? null : this.world.getBoundIntersect(avatar.body, this.borderless ? 0 : avatar.radius);
 
             if (border) {
                 if (this.borderless) {
@@ -116,7 +116,7 @@ Game.prototype.updateZone = function(step, score)
 
         if (!avatar.alive) { continue; }
 
-        if (this.zone.contains(avatar.x, avatar.y)) {
+        if (this.zone.contains(avatar.x, avatar.y, 0, avatar.z)) {
             avatar.stormTime = 0;
         } else {
             avatar.stormTime += step;
@@ -153,10 +153,34 @@ Game.prototype.setZone = function(zone)
  * @param {Number} y
  * @param {Number} radius
  */
-Game.prototype.blast = function(x, y, radius)
+Game.prototype.blast = function(x, y, radius, z)
 {
-    this.world.removeBodiesInCircle(x, y, radius);
-    this.emit('blast', [x, y, radius]);
+    this.world.removeBodiesInCircle(x, y, radius, z);
+    this.emit('blast', this.planet ? [x, y, radius, z || 0] : [x, y, radius]);
+};
+
+/**
+ * Create the collision world for the current size (flat or planet)
+ *
+ * @return {World}
+ */
+Game.prototype.createWorld = function()
+{
+    return this.planet ? new PlanetWorld(this.planet) : new World(this.size);
+};
+
+/**
+ * Distance between two points: straight on a flat map, along the surface on a planet
+ *
+ * @return {Number}
+ */
+Game.prototype.getDistance = function(ax, ay, az, bx, by, bz)
+{
+    if (this.planet) {
+        return this.planet.getDistance(ax, ay, az || 0, bx, by, bz || 0);
+    }
+
+    return Math.sqrt(Math.pow(ax - bx, 2) + Math.pow(ay - by, 2));
 };
 
 /**
@@ -168,13 +192,13 @@ Game.prototype.blast = function(x, y, radius)
  *
  * @return {Boolean}
  */
-Game.prototype.isPositionAllowed = function(x, y, margin)
+Game.prototype.isPositionAllowed = function(x, y, margin, z)
 {
-    if (this.zone && !this.zone.contains(x, y, margin)) {
+    if (this.zone && !this.zone.contains(x, y, margin, z)) {
         return false;
     }
 
-    return this.mode.isPositionAllowed(x, y, margin);
+    return this.mode.isPositionAllowed(x, y, margin, z);
 };
 
 /**
@@ -185,14 +209,31 @@ Game.prototype.isPositionAllowed = function(x, y, margin)
  * @param {Number} score
  */
 Game.prototype.kill = function(avatar, killer, score, reason) {
+    if (this.experiments && this.experiments.preventDeath(avatar, killer, reason)) {
+        return;
+    }
+
+    var credit = this.mode.creditKill(avatar, killer, reason || null);
+
+    if (credit) {
+        killer = credit.killer;
+        reason = credit.reason;
+    }
+
     avatar.die(killer, reason);
-    avatar.addScore(score);
     this.deaths.add(avatar);
     this.deathInFrame = true;
+
+    if (this.mode.customScore) {
+        this.mode.onKill(avatar, killer, reason);
+    } else {
+        avatar.addScore(score);
+    }
 
     if (this.experiments) {
         this.experiments.onKill(avatar, killer && killer.data instanceof Avatar ? killer.data : null, reason || (killer ? killer.killReason : null) || null);
     }
+    this.mode.onDeath(avatar, score, reason || null);
 };
 
 /**
@@ -215,7 +256,10 @@ Game.prototype.removeAvatar = function(avatar)
 Game.prototype.onPoint = function(data)
 {
     if (this.started && this.world.active) {
-        this.world.addBody(new AvatarBody(data.x, data.y, data.avatar));
+        var body = new AvatarBody(data.x, data.y, data.avatar);
+
+        body.z = data.z || 0;
+        this.world.addBody(body);
     }
 };
 
@@ -255,11 +299,15 @@ Game.prototype.isWon = function()
  */
 Game.prototype.checkRoundEnd = function()
 {
-    if (!this.inRound) {
+    if (!this.inRound || !this.mode.canEndRound()) {
         return;
     }
 
     var alive = false;
+
+    if (this.mode.isRoundHeld()) {
+        return;
+    }
 
     for (var i = this.avatars.items.length - 1; i >= 0; i--) {
         if (this.avatars.items[i].alive) {
@@ -279,7 +327,17 @@ Game.prototype.checkRoundEnd = function()
  */
 Game.prototype.resolveScores = function()
 {
-    var winner;
+    var winner, i;
+
+    if (this.mode.customScore) {
+        this.roundWinner = this.mode.resolveScores();
+
+        for (i = this.avatars.items.length - 1; i >= 0; i--) {
+            this.avatars.items[i].resolveScore();
+        }
+
+        return;
+    }
 
     if (this.avatars.count() === 1) {
         winner = this.avatars.getFirst();
@@ -292,7 +350,7 @@ Game.prototype.resolveScores = function()
         this.roundWinner = winner;
     }
 
-    for (var i = this.avatars.items.length - 1; i >= 0; i--) {
+    for (i = this.avatars.items.length - 1; i >= 0; i--) {
         this.avatars.items[i].resolveScore();
     }
 };
@@ -315,7 +373,7 @@ Game.prototype.setSize = function()
     BaseGame.prototype.setSize.call(this);
 
     this.world.clear();
-    this.world = new World(this.size);
+    this.world = this.createWorld();
 
     this.bonusManager.setSize();
 };
@@ -355,8 +413,13 @@ Game.prototype.onRoundNew = function()
         avatar = this.avatars.items[i];
         if (avatar.present) {
             position = this.getSpawnPosition(avatar.radius);
-            avatar.setPosition(position[0], position[1]);
-            avatar.setAngle(this.getSpawnDirection(avatar.x, avatar.y));
+            avatar.setPosition(position[0], position[1], position[2]);
+
+            if (this.planet) {
+                avatar.setHeading(this.planet.getRandomHeading(avatar.x, avatar.y, avatar.z));
+            } else {
+                avatar.setAngle(this.getSpawnDirection(avatar.x, avatar.y));
+            }
             avatar.spawned = true;
         } else {
             this.deaths.add(avatar);
@@ -375,7 +438,7 @@ Game.prototype.getSpawnPosition = function(radius)
 {
     var position = this.world.getRandomPosition(radius, this.spawnMargin);
 
-    for (var tries = 0; tries < 200 && !this.isPositionAllowed(position[0], position[1], radius); tries++) {
+    for (var tries = 0; tries < 200 && !this.isPositionAllowed(position[0], position[1], radius, position[2]); tries++) {
         position = this.world.getRandomPosition(radius, this.spawnMargin);
     }
 

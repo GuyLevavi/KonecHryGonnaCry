@@ -4,9 +4,9 @@
  * @param {Number} x
  * @param {Number} y
  */
-function BonusEnemySlow(x, y)
+function BonusEnemySlow(x, y, z)
 {
-    BonusEnemy.call(this, x, y);
+    BonusEnemy.call(this, x, y, z);
 }
 
 BonusEnemySlow.prototype = Object.create(BonusEnemy.prototype);

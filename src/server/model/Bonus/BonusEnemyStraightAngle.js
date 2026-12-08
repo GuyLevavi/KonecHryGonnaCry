@@ -4,9 +4,9 @@
  * @param {Number} x
  * @param {Number} y
  */
-function BonusEnemyStraightAngle(x, y)
+function BonusEnemyStraightAngle(x, y, z)
 {
-    BonusEnemy.call(this, x, y);
+    BonusEnemy.call(this, x, y, z);
 }
 
 BonusEnemyStraightAngle.prototype = Object.create(BonusEnemy.prototype);

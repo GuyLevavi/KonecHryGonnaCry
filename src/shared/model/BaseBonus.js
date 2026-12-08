@@ -4,12 +4,13 @@
  * @param {Number} x
  * @param {Number} y
  */
-function BaseBonus(x, y)
+function BaseBonus(x, y, z)
 {
     EventEmitter.call(this);
 
     this.x  = x;
     this.y  = y;
+    this.z  = z || 0;
     this.id = null;
 }
 

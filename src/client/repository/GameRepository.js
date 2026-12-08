@@ -205,8 +205,13 @@ GameRepository.prototype.onPosition = function(e)
     if (avatar) {
         avatar.setPositionFromServer(
             this.compressor.decompress(e.detail[1]),
-            this.compressor.decompress(e.detail[2])
+            this.compressor.decompress(e.detail[2]),
+            e.detail.length > 3 ? this.compressor.decompress(e.detail[3]) : undefined
         );
+
+        if (this.game.planetView) {
+            this.game.planetView.track(avatar);
+        }
     }
 };
 
@@ -264,7 +269,8 @@ GameRepository.prototype.onBonusPop = function(e)
         e.detail[0],
         this.compressor.decompress(e.detail[1]),
         this.compressor.decompress(e.detail[2]),
-        e.detail[3]
+        e.detail[3],
+        e.detail.length > 4 ? this.compressor.decompress(e.detail[4]) : 0
     );
 
     this.game.bonusManager.add(bonus);
@@ -422,7 +428,8 @@ GameRepository.prototype.onBlast = function(e)
     this.game.blast(
         this.compressor.decompress(e.detail[0]),
         this.compressor.decompress(e.detail[1]),
-        radius
+        radius,
+        e.detail.length > 3 ? this.compressor.decompress(e.detail[3]) : 0
     );
 
     // Small blasts are Cheese holes: lots of them, so no boom each time

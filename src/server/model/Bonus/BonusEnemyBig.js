@@ -4,9 +4,9 @@
  * @param {Number} x
  * @param {Number} y
  */
-function BonusEnemyBig(x, y)
+function BonusEnemyBig(x, y, z)
 {
-    BonusEnemy.call(this, x, y);
+    BonusEnemy.call(this, x, y, z);
 }
 
 BonusEnemyBig.prototype = Object.create(BonusEnemy.prototype);

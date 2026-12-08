@@ -477,6 +477,33 @@
                 font-size: 15px;
                 color: #666;
             }
+
+            .mode-rules {
+                margin: 10px 0 0;
+
+                .mode-rule {
+                    cursor: pointer;
+                    display: inline-block;
+                    background: #f3f3f3;
+                    text-transform: uppercase;
+                    font-size: 12px;
+                    padding: 4px 10px;
+                    margin: 0 8px 6px 0;
+
+                    &.active {
+                        background: #222;
+                        color: #FFF;
+                    }
+
+                    &.disabled {
+                        cursor: not-allowed;
+                    }
+                }
+
+                small {
+                    color: #888;
+                }
+            }
         }
 
         .royale-rules {
@@ -496,6 +523,12 @@
         .og-toggle {
             margin: 0 0 18px;
 
+            .preset.planet.active,
+            .preset.planet.active:hover {
+                background: #1b6fd1 !important;
+                color: #fff;
+            }
+
             .preset.og.active,
             .preset.og.active:hover {
                 background: #000 !important;
@@ -505,6 +538,7 @@
             }
 
             .preset.arcade,
+            .preset.planet,
             .preset.og {
                 cursor: pointer;
                 display: inline-block;

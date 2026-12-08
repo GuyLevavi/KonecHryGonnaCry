@@ -13,7 +13,8 @@ resources:
 #   (cd deploy/openshift/manifests && kustomize edit set image konec-hry=quay.example.internal/games/konec-hry:1.0)
 # or just edit the two lines below. For an in-cluster build (build/), use
 #   image-registry.openshift-image-registry.svc:5000/<namespace>/konec-hry
+# The default below is the cluster's own registry, project "konec-hry" (what push-image.sh gives you).
 images:
   - name: konec-hry
-    newName: quay.example.internal/games/konec-hry
-    newTag: "1.0"
+    newName: image-registry.openshift-image-registry.svc:5000/konec-hry/konec-hry
+    newTag: "1.2"

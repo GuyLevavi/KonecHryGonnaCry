@@ -26,11 +26,11 @@ spec:
   output:
     to:
       kind: ImageStreamTag
-      name: konec-hry:1.0
+      name: konec-hry:1.2
     # Or push straight to Quay instead:
     # to:
     #   kind: DockerImage
-    #   name: quay.example.internal/games/konec-hry:1.0
+    #   name: quay.example.internal/games/konec-hry:1.2
     # pushSecret:
     #   name: quay-push
   resources:

@@ -49,6 +49,7 @@ function RoomController(room)
         onConfigArcade: function (data) { controller.onConfigArcade(this, data[0], data[1]); },
         onConfigPreset: function (data) { controller.onConfigPreset(this, data[0], data[1]); },
         onConfigOg: function (data) { controller.onConfigOg(this, data[0], data[1]); },
+        onConfigPlanet: function (data) { controller.onConfigPlanet(this, data[0], data[1]); },
         onConfigExperiment: function (data) { controller.onConfigExperiment(this, data[0], data[1]); },
         onLaunch: function (data) { controller.onLaunch(this); }
     };
@@ -237,6 +238,7 @@ RoomController.prototype.setRoomMaster = function(client)
         this.roomMaster.on('room:config:arcade', this.callbacks.onConfigArcade);
         this.roomMaster.on('room:config:preset', this.callbacks.onConfigPreset);
         this.roomMaster.on('room:config:og', this.callbacks.onConfigOg);
+        this.roomMaster.on('room:config:planet', this.callbacks.onConfigPlanet);
         this.roomMaster.on('room:config:experiment', this.callbacks.onConfigExperiment);
         this.roomMaster.on('room:launch', this.callbacks.onLaunch);
         this.socketGroup.addEvent('room:master', {client: client.id});
@@ -259,6 +261,7 @@ RoomController.prototype.removeRoomMaster = function()
         this.roomMaster.removeListener('room:config:arcade', this.callbacks.onConfigArcade);
         this.roomMaster.removeListener('room:config:preset', this.callbacks.onConfigPreset);
         this.roomMaster.removeListener('room:config:og', this.callbacks.onConfigOg);
+        this.roomMaster.removeListener('room:config:planet', this.callbacks.onConfigPlanet);
         this.roomMaster.removeListener('room:config:experiment', this.callbacks.onConfigExperiment);
         this.roomMaster.removeListener('room:launch', this.callbacks.onLaunch);
         this.roomMaster = null;
@@ -707,6 +710,24 @@ RoomController.prototype.onConfigOg = function(client, data, callback)
 
     if (success) {
         this.socketGroup.addEvent('room:config:og', {og: this.room.config.og});
+    }
+};
+
+/**
+ * On config world: Planet or flat
+ *
+ * @param {SocketClient} client
+ * @param {Object} data
+ * @param {Function} callback
+ */
+RoomController.prototype.onConfigPlanet = function(client, data, callback)
+{
+    var success = this.isRoomMaster(client) && !this.room.game && this.room.config.setPlanet(data.planet);
+
+    callback({success: success, planet: this.room.config.planet});
+
+    if (success) {
+        this.socketGroup.addEvent('room:config:planet', {planet: this.room.config.planet});
     }
 };
 

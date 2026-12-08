@@ -65,6 +65,11 @@ BaseRoomConfig.prototype.experimentInfo = {
         group: 'experimental',
         name: 'Jump',
         description: 'Press left and right together (within 80 ms) to jump over trails. 3 jumps per round, and in Battle Royale one more at every storm phase.'
+    },
+    quantum: {
+        group: 'experimental',
+        name: 'Superposition',
+        description: 'Grab the violet double-ring pickup and you split in two. Your branch steers mirrored (left turns it right). If one branch crashes you live on as the other. After 7 seconds the wave function collapses onto one of them at random.'
     }
 };
 
@@ -169,7 +174,7 @@ BaseRoomConfig.prototype.getActiveExperiments = function()
     var active = [];
 
     for (var name in this.experimentInfo) {
-        if (this.experimentInfo.hasOwnProperty(name) && this.isExperimentOn(name)) {
+        if (this.experimentInfo.hasOwnProperty(name) && this.isExperimentOn(name) && this.isExperimentAvailable(name)) {
             active.push(name);
         }
     }

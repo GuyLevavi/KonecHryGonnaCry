@@ -34,6 +34,7 @@ const makeGame = vm.runInContext(`(function (mode, players, options) {
     room.config.setArcade(!!options.arcade);
     if (typeof(options.mapSize) === 'number') { room.config.setVariable('mapSize', options.mapSize); }
     if (typeof(options.holeSize) === 'number') { room.config.setVariable('holeSize', options.holeSize); }
+    for (var rule in (options.rules || {})) { room.config.setVariable(rule, options.rules[rule] ? 1 : 0); }
     for (var i = 0; i < players; i++) { room.addPlayer(new Player({ id: i }, 'P' + i)); }
     var game = new Game(room);
     game.inRound = true;
@@ -92,8 +93,12 @@ test('royale zone plan shrinks every phase and ends at zero', () => {
     assert.equal(zone.done, false);
 });
 
-test('hot potato: appears after 1.5s, passes on contact, explodes the carrier', () => {
-    const game = makeGame('potato', 3);
+const V1_POTATO = { potatoHunt: false, potatoBlast: false };
+const V1_SWAP = { swapPreview: false, swapSpeedUp: false };
+const V1_ROYALE = { royaleFastStorm: false, royaleLoot: false, royaleRedeploy: false };
+
+test('hot potato (v1 rules): appears after 1.5s, passes on contact, explodes the carrier', () => {
+    const game = makeGame('potato', 3, { rules: V1_POTATO });
     const [a, b, c] = game.avatars.items;
     game.avatars.items.forEach(av => { av.velocity = 0; av.updateVelocities(); });
     place(a, 20, 20, 0); place(b, 60, 60, 0); place(c, 20, 60, 0);
@@ -123,6 +128,79 @@ test('hot potato: appears after 1.5s, passes on contact, explodes the carrier', 
     assert.equal(blasts.length, 1);
 });
 
+// Potato game with a holder already chosen, nothing moving
+const potatoGame = (players, rules) => {
+    const game = makeGame('potato', players, { rules });
+    game.avatars.items.forEach(av => { av.velocity = 0; av.updateVelocities(); });
+    game.avatars.items.forEach((av, i) => place(av, 15 + i * 30, 15, 0));
+    game.update(1600);
+    return game;
+};
+
+test('hot potato: the bomb hunts the nearest rival and shows the target', () => {
+    const game = potatoGame(3);
+    const [a, b, c] = game.avatars.items;
+    const modes = events(game, 'mode');
+    game.mode.setHolder(null); game.mode.give(a, 9000, true);
+    place(a, 50, 50, Math.PI / 2); place(b, 80, 50, 0); place(c, 50, 100, 0);
+    game.update(16);
+    assert.equal(game.mode.target, b, 'nearest rival is the target');
+    assert.ok(a.angle < Math.PI / 2, 'carrier turned towards the target');
+    assert.equal(modes.at(-1).target, b.id, 'clients are told who is hunted');
+    const off = potatoGame(3, { potatoHunt: false });
+    const h = off.mode.holder;
+    place(h, 50, 50, 1);
+    off.update(16);
+    assert.equal(h.angle, 1, 'no pull with the rule off');
+});
+
+test('hot potato: each blast shortens the next fuse, down to the minimum', () => {
+    const game = potatoGame(8);
+    const first = game.mode.fuseMax;
+    assert.equal(first, game.mode.huntFuseStart);
+    game.mode.blasts = 2;
+    assert.equal(game.mode.getNewFuse(), first - 2 * game.mode.huntFuseStep);
+    game.mode.blasts = 20;
+    assert.equal(game.mode.getNewFuse(), game.mode.huntFuseMin);
+    assert.equal(potatoGame(3, { potatoHunt: false }).mode.fuseMax, game.mode.fuseTime);
+});
+
+test('hot potato: the blast kills bystanders, credited to the carrier', () => {
+    const game = potatoGame(3);
+    const [a, b, c] = game.avatars.items;
+    const deaths = []; game.avatars.items.forEach(av => av.on('die', d => deaths.push([av, d])));
+    game.mode.setHolder(null); game.mode.give(a, 100, true); game.mode.cooldown = 1e9;
+    place(a, 50, 50, 0); place(b, 58, 50, 0); place(c, 90, 90, 0);
+    game.update(120);
+    assert.ok(!a.alive && !b.alive && c.alive);
+    const blast = deaths.find(([av]) => av === b)[1];
+    assert.equal(blast.reason, 'blast');
+    assert.equal(blast.killer, a);
+    const off = potatoGame(3, { potatoBlast: false });
+    const [x, y] = off.avatars.items;
+    off.mode.setHolder(null); off.mode.give(x, 100, true); off.mode.cooldown = 1e9;
+    place(x, 50, 50, 0); place(y, 58, 50, 0);
+    off.update(120);
+    assert.ok(!x.alive && y.alive, 'only the carrier dies with the rule off');
+});
+
+test('hot potato: no tag-back for 2s', () => {
+    const game = potatoGame(2);
+    const [a, b] = game.avatars.items;
+    game.mode.setHolder(null); game.mode.give(a, 8000, true); game.mode.cooldown = 0;
+    place(a, 50, 50, 0); place(b, 54, 50, 0);
+    game.update(16);
+    assert.equal(game.mode.holder, b, 'passed');
+    game.update(1100);
+    place(a, 50, 50, 0); place(b, 54, 50, 0);
+    game.update(16);
+    assert.equal(game.mode.holder, b, 'cannot pass straight back');
+    game.update(1000);
+    place(a, 50, 50, 0); place(b, 54, 50, 0);
+    game.update(16);
+    assert.equal(game.mode.holder, a, 'can pass back after the immunity');
+});
+
 test('black hole pulls curves and swallows them', () => {
     const game = makeGame('blackhole', 2);
     const [a, b] = game.avatars.items;
@@ -137,7 +215,7 @@ test('black hole pulls curves and swallows them', () => {
 });
 
 test('body swap: warns, then moves every living curve to the place of another one', () => {
-    const game = makeGame('swap', 3);
+    const game = makeGame('swap', 3, { rules: V1_SWAP });
     const modes = events(game, 'mode');
     game.avatars.items.forEach((av, i) => { place(av, 20 + i * 20, 50, i); av.velocity = 0; av.updateVelocities(); });
     const before = game.avatars.items.map(av => [av.x, av.y]);
@@ -149,6 +227,89 @@ test('body swap: warns, then moves every living curve to the place of another on
     after.forEach((pos, i) => assert.notDeepEqual(pos, before[i], 'moved'));
     assert.deepEqual(after.map(p => p.join()).sort(), before.map(p => p.join()).sort(), 'same set of places');
     assert.ok(game.avatars.items.every(av => av.alive), 'grace time protects the swap');
+});
+
+test('body swap: the warning shows the plan, and the swap follows it', () => {
+    const game = makeGame('swap', 4);
+    const modes = events(game, 'mode');
+    game.avatars.items.forEach((av, i) => { place(av, 20 + i * 20, 50, i); av.velocity = 0; av.updateVelocities(); });
+    const before = new Map(game.avatars.items.map(av => [av.id, [av.x, av.y]]));
+    game.update(game.mode.timer - 2900);
+    const warning = modes.at(-1);
+    assert.ok(warning.delay > 2000 && warning.plan.length === 4, '3s warning with a plan');
+    game.update(3000);
+    for (const [who, body] of warning.plan) {
+        assert.deepEqual([game.avatars.getById(who).x, game.avatars.getById(who).y], before.get(body));
+    }
+});
+
+test('body swap: a crash right after a swap is credited to the body\'s last owner', () => {
+    const game = makeGame('swap', 2);
+    const [a, b] = game.avatars.items;
+    const deaths = []; a.on('die', d => deaths.push(d));
+    game.avatars.items.forEach((av, i) => { place(av, 30 + i * 30, 50, 0); av.velocity = 0; av.updateVelocities(); });
+    game.update(game.mode.timer + 10);
+    game.update(500);
+    for (let i = 0; i < 10; i++) { game.world.addBody(new ctx.AvatarBody(a.x - 1 + i * 0.3, a.y, b)); }
+    game.update(16);
+    assert.ok(!a.alive);
+    assert.equal(deaths[0].reason, 'setup');
+    assert.equal(deaths[0].killer, b);
+});
+
+test('body swap: swaps speed up, down to every 5s', () => {
+    const game = makeGame('swap', 2);
+    assert.equal(game.mode.getInterval(), 12000);
+    game.mode.count = 3;
+    assert.equal(game.mode.getInterval(), 7500);
+    game.mode.count = 50;
+    assert.equal(game.mode.getInterval(), 5000);
+    const off = makeGame('swap', 2, { rules: { swapSpeedUp: false } });
+    off.mode.count = 50;
+    assert.ok(off.mode.getInterval() >= 9000);
+});
+
+test('royale: fast storm starts closing after 10s and lasts about 2 minutes', () => {
+    const fast = makeGame('royale', 4).zone;
+    assert.equal(fast.segments[0][6], 10000);
+    const total = fast.segments.reduce((t, s) => t + s[6] + s[7], 0);
+    assert.ok(total > 100000 && total < 130000, 'total ' + total);
+    assert.equal(makeGame('royale', 4, { rules: V1_ROYALE }).zone.segments[0][6], 13000);
+});
+
+test('royale: loot only drops inside the next zone', () => {
+    const game = makeGame('royale', 4);
+    const zone = game.zone;
+    for (let i = 0; i < 30; i++) {
+        const [x, y] = game.bonusManager.getRandomPosition(ctx.BaseBonus.prototype.radius, game.bonusManager.bonusPopingMargin);
+        assert.ok(Math.hypot(x - zone.nextX, y - zone.nextY) <= Math.max(zone.nextRadius, 8) + 0.01, 'inside the next zone');
+    }
+});
+
+test('royale: an early death redeploys once on the zone edge, and holds the round', () => {
+    const game = makeGame('royale', 2);
+    const [a, b] = game.avatars.items;
+    const modes = events(game, 'mode');
+    game.avatars.items.forEach(av => { av.velocity = 0; av.updateVelocities(); });
+    place(a, game.zone.x, game.zone.y, 0); place(b, game.zone.x + 20, game.zone.y, 0);
+    game.kill(b, null, 0);
+    game.checkRoundEnd();
+    assert.ok(game.inRound, 'round held while b is on the way back');
+    game.update(4100);
+    assert.ok(b.alive, 'back');
+    assert.equal(modes.filter(m => m.type === 'redeploy').length, 2, 'announced, then placed');
+    const d = Math.hypot(b.x - game.zone.x, b.y - game.zone.y);
+    assert.ok(d > game.zone.radius * 0.6 && d < game.zone.radius, 'on the zone edge');
+    game.update(2100);
+    assert.ok(b.printManager.active, 'prints again after the ghost time');
+    game.kill(b, null, 0);
+    game.update(5000);
+    assert.ok(!b.alive, 'only once');
+    const late = makeGame('royale', 3);
+    late.update(31000);
+    late.kill(late.avatars.items[0], null, 0);
+    late.update(5000);
+    assert.ok(!late.avatars.items[0].alive, 'not after 30s');
 });
 
 test('bomb clears trails around the catcher', () => {
@@ -266,6 +427,140 @@ test('closing walls makes a temporary zone, bubbles pop more bonuses', () => {
     const before = game.bonusManager.bonuses.count();
     new ctx.BonusGameBubbles(0, 0).applyTo(game.avatars.items[0], game);
     assert.ok(game.bonusManager.bonuses.count() > before);
+});
+
+// Loop Royale helpers: run the game for a while
+const run = (game, ms) => { for (let t = 0; t < ms && game.inRound; t += 16) { game.update(16); } };
+const loopGame = (players) => {
+    const game = makeGame('loop', players || 2);
+    game.setBorderless(true);
+    // Live curves don't draw, so only the trails a test lays down can cause paradoxes
+    game.mode.printDelay = 1e9;
+    return game;
+};
+
+test('loop royale: a loop ends after 20 s, everyone is back and their past selves replay', () => {
+    const game = loopGame(2);
+    const mode = game.mode;
+    const [a, b] = game.avatars.items;
+    const modeEvents = events(game, 'mode');
+    place(a, 30, 30, 0); place(b, 60, 90, Math.PI / 2);
+    a.setAngularVelocity(0.0008);
+    run(game, 10000);
+    const midA = [a.x, a.y];
+    run(game, mode.loopTime - 10000 + 32);
+    assert.equal(mode.loop, 2, 'second loop');
+    assert.equal(game.inRound, true, 'same round');
+    assert.equal(a.alive && b.alive, true, 'everyone back');
+    assert.equal(mode.selves.length, 2, 'one past self per player');
+    const spawnA = [a.x, a.y];
+    run(game, 500);
+    assert.ok(Math.hypot(a.x - spawnA[0], a.y - spawnA[1]) < 0.01, 'frozen at the start of the loop');
+    assert.ok(modeEvents.some(e => e.type === 'loop' && e.loop === 2));
+    run(game, mode.freezeTime - 500 + 16);
+    run(game, 200);
+    assert.ok(Math.hypot(a.x - spawnA[0], a.y - spawnA[1]) > 1, 'moving after the freeze');
+    run(game, 10000 - 216);
+    const selfA = mode.selves.find(s => s.owner === a);
+    assert.ok(selfA.alive, 'past self still going');
+    const now = selfA.samples.find(sample => sample[0] >= mode.time);
+    const at10 = selfA.samples.find(sample => sample[0] >= 10000);
+    assert.ok(Math.hypot(at10[1] - midA[0], at10[2] - midA[1]) < 0.5, 'the recording has a where it was 10 s into loop 1');
+    assert.ok(Math.hypot(selfA.x - now[1], selfA.y - now[2]) < 0.5, 'the past self follows the recording');
+});
+
+test('loop royale: a newer trail in the way is a paradox, and the trail owner scores', () => {
+    const game = loopGame(2);
+    const mode = game.mode;
+    const [a, b] = game.avatars.items;
+    place(a, 30, 30, 0); place(b, 60, 90, Math.PI / 2);
+    run(game, mode.loopTime + 32);
+    run(game, mode.freezeTime + 16);
+    const selfA = mode.selves.find(s => s.owner === a);
+    // Find where a's past self will be in 2 seconds, and put a live trail point of b there
+    const later = selfA.samples.find(sample => sample[0] >= mode.time + 2000);
+    const ends = events(game, 'mode');
+    game.world.addBody(new ctx.AvatarBody(later[1], later[2], b));
+    const before = b.roundScore;
+    run(game, 2500);
+    assert.equal(selfA.alive, false, 'past self crashed');
+    const end = ends.find(e => e.type === 'loop:end' && e.id === selfA.id);
+    assert.equal(end.why, 'paradox');
+    assert.equal(end.by, b.id);
+    assert.equal(b.roundScore, before + 1, 'kill point for b');
+});
+
+test('loop royale: past selves from the same loop never kill each other, older ones do', () => {
+    const game = loopGame(2);
+    const mode = game.mode;
+    const [a] = game.avatars.items;
+    place(a, 30, 30, 0);
+    run(game, mode.loopTime + 32);
+    run(game, mode.freezeTime + 16);
+    const selfA = mode.selves.find(s => s.owner === a);
+    const later = selfA.samples.find(sample => sample[0] >= mode.time + 1000);
+    const sameGen = { x: later[1], y: later[2], radius: 0.6, owner: game.avatars.items[1], gen: 1 };
+    game.world.addBody(new ctx.LoopBody(sameGen));
+    run(game, 1500);
+    assert.equal(selfA.alive, true, 'same loop: no crash');
+    const later2 = selfA.samples.find(sample => sample[0] >= mode.time + 1000);
+    game.world.addBody(new ctx.LoopBody({ x: later2[1], y: later2[2], radius: 0.6, owner: game.avatars.items[1], gen: 2 }));
+    run(game, 1500);
+    assert.equal(selfA.alive, false, 'a later loop: paradox');
+});
+
+test('loop royale: dying ends only your loop, the round goes on until loop 3 ends', () => {
+    const game = loopGame(3);
+    const mode = game.mode;
+    const [a, b, c] = game.avatars.items;
+    place(a, 30, 30, 0); place(b, 60, 90, Math.PI / 2); place(c, 100, 50, Math.PI);
+    run(game, 3000);
+    game.kill(a, null, 0);
+    run(game, 16);
+    assert.equal(game.inRound, true, 'round goes on');
+    assert.equal(mode.loop, 1, 'two players left: loop 1 goes on');
+    game.kill(b, null, 0);
+    run(game, 32);
+    assert.equal(mode.loop, 2, 'one player left: next loop at once');
+    assert.equal(a.alive && b.alive && c.alive, true, 'everyone back');
+    const selfA = mode.selves.find(s => s.owner === a);
+    run(game, mode.freezeTime + 3100);
+    assert.equal(selfA.alive, false, 'a past self dies where its curve died');
+    run(game, 60000);
+    assert.equal(mode.loop, 3);
+    assert.equal(game.inRound, false, 'round over after loop 3');
+});
+
+test('loop royale: 1 point per self alive at the end, plus kills; no core death points', () => {
+    const game = loopGame(2);
+    const mode = game.mode;
+    const [a, b] = game.avatars.items;
+    place(a, 30, 30, 0); place(b, 60, 90, Math.PI / 2);
+    run(game, 2 * (mode.loopTime + mode.freezeTime) + 200);
+    assert.equal(mode.loop, 3);
+    assert.equal(mode.selves.length, 4, 'two past selves each');
+    mode.selves.filter(s => s.owner === b).forEach(s => mode.endSelf(s, 'paradox', { data: a }));
+    game.kill(b, { data: a, isOld: () => true }, 5);
+    assert.equal(b.roundScore, 0, 'dying scores nothing');
+    run(game, mode.loopTime);
+    assert.equal(game.inRound, false);
+    assert.equal(a.score, 3 + 3, '3 selves alive + 3 kills');
+    assert.equal(b.score, 0);
+    assert.equal(game.roundWinner, a);
+});
+
+test('loop royale: bots play full matches without crashing', () => {
+    for (let n = 0; n < 3; n++) {
+        const game = makeGame('loop', 6);
+        for (const av of game.avatars.items) { av.printManager.start(); }
+        let i = 0;
+        while (game.inRound && i < 5000) {
+            if (i % 30 === 0) { for (const av of game.avatars.items) { av.updateAngularVelocity([-1, 0, 1][Math.floor(Math.random() * 3)]); } }
+            game.update(16); i++;
+        }
+        assert.equal(game.inRound, false, 'round finished');
+        assert.ok(game.mode.loop >= 1);
+    }
 });
 
 let failed = 0;

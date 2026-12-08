@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Konec Hry 3D: Planet prototype</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="font/lato/lato.css" rel="stylesheet" type="text/css">
+<style>
+    html, body { margin: 0; height: 100%; background: #111; color: #eee; font-family: Lato, sans-serif; overflow: hidden; }
+    #view { position: fixed; inset: 0; }
+    .panel { position: fixed; background: rgba(20, 20, 24, 0.82); border-radius: 8px; padding: 10px 14px; font-size: 13px; line-height: 1.5; }
+    #hud { top: 12px; left: 12px; min-width: 190px; }
+    #hud h1 { font-size: 16px; margin: 0 0 6px; font-weight: 700; letter-spacing: 0.5px; }
+    #scores div { display: flex; justify-content: space-between; gap: 12px; }
+    #scores .dead { opacity: 0.4; text-decoration: line-through; }
+    #options { top: 12px; right: 12px; }
+    #options label { display: block; cursor: pointer; }
+    #options select { background: #222; color: #eee; border: 1px solid #555; }
+    #help { bottom: 12px; left: 12px; max-width: 520px; color: #bbb; }
+    #help b { color: #fff; }
+    #banner { position: fixed; top: 38%; width: 100%; text-align: center; font-size: 42px; font-weight: 700; text-shadow: 0 2px 12px #000; pointer-events: none; }
+    #inset-label { position: fixed; right: 12px; bottom: 12px; font-size: 12px; color: #aaa; pointer-events: none; }
+    .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 5px; margin-right: 6px; }
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="hud" class="panel">
+    <h1>KONEC HRY 3D &middot; Planet</h1>
+    <div id="storm-info"></div>
+    <div id="scores"></div>
+</div>
+<div id="options" class="panel">
+    <label>Camera
+        <select id="opt-camera">
+            <option value="overview">Overview (shared)</option>
+            <option value="follow">Follow P1</option>
+            <option value="orbit">Slow orbit</option>
+        </select>
+    </label>
+    <label><input type="checkbox" id="opt-xray" checked> X-ray: show far-side trails</label>
+    <label><input type="checkbox" id="opt-inset" checked> Far-side inset view</label>
+    <label><input type="checkbox" id="opt-storm" checked> Battle Royale storm (shrinking cap)</label>
+    <label><input type="checkbox" id="opt-jump" checked> Jump (both keys)</label>
+    <label><input type="checkbox" id="opt-p2"> Second human (A / D)</label>
+    <label>Bots
+        <select id="opt-bots">
+            <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option>
+            <option selected>5</option><option>6</option><option>7</option>
+        </select>
+    </label>
+</div>
+<div id="help" class="panel">
+    <b>P1</b> &larr; / &rarr; &nbsp; <b>P2</b> A / D &nbsp; Press both keys together to <b>jump</b> over trails (3 per round).
+    <b>Space</b> new round, <b>C</b> camera, <b>X</b> x-ray, <b>I</b> inset.
+    The planet has no walls: a straight line circles the globe and comes back to you.
+</div>
+<div id="banner"></div>
+<div id="inset-label">far side</div>
+<script src="js/proto3d.js"></script>
+</body>
+</html>

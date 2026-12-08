@@ -11,6 +11,7 @@ function BaseTrail(avatar)
     this.points = [];
     this.lastX  = null;
     this.lastY  = null;
+    this.lastZ  = null;
 }
 
 BaseTrail.prototype = Object.create(EventEmitter.prototype);
@@ -22,11 +23,13 @@ BaseTrail.prototype.constructor = BaseTrail;
  * @param {Number} x
  * @param {Number} y
  */
-BaseTrail.prototype.addPoint = function(x, y)
+BaseTrail.prototype.addPoint = function(x, y, z)
 {
-    this.points.push([x, y]);
+    z = z || 0;
+    this.points.push([x, y, z]);
     this.lastX = x;
     this.lastY = y;
+    this.lastZ = z;
 };
 
 /**
@@ -37,4 +40,5 @@ BaseTrail.prototype.clear = function()
     this.points.length = 0;
     this.lastX = null;
     this.lastY = null;
+    this.lastZ = null;
 };

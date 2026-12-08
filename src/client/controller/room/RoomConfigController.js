@@ -21,8 +21,10 @@ function RoomConfigController($scope, repository)
     this.setMode      = this.setMode.bind(this);
     this.toggleArcade = this.toggleArcade.bind(this);
     this.toggleOg     = this.toggleOg.bind(this);
+    this.togglePlanet = this.togglePlanet.bind(this);
     this.toggleExperiment = this.toggleExperiment.bind(this);
     this.applyNightPreset = this.applyNightPreset.bind(this);
+    this.toggleRule   = this.toggleRule.bind(this);
 
     // Hydrating scope
     this.$scope.toggleBonus  = this.toggleBonus;
@@ -33,8 +35,10 @@ function RoomConfigController($scope, repository)
     this.$scope.setMode      = this.setMode;
     this.$scope.toggleArcade = this.toggleArcade;
     this.$scope.toggleOg     = this.toggleOg;
+    this.$scope.togglePlanet = this.togglePlanet;
     this.$scope.toggleExperiment = this.toggleExperiment;
     this.$scope.applyNightPreset = this.applyNightPreset;
+    this.$scope.toggleRule   = this.toggleRule;
 
     this.repository.on('config:open', this.digestScope);
     this.repository.on('config:max-score', this.digestScope);
@@ -43,6 +47,7 @@ function RoomConfigController($scope, repository)
     this.repository.on('config:mode', this.digestScope);
     this.repository.on('config:arcade', this.digestScope);
     this.repository.on('config:og', this.digestScope);
+    this.repository.on('config:planet', this.digestScope);
     this.repository.on('config:experiments', this.digestScope);
     this.repository.on('config:all', this.digestScope);
 
@@ -163,6 +168,22 @@ RoomConfigController.prototype.toggleOg = function()
 };
 
 /**
+ * Toggle the world: Planet or flat
+ */
+RoomConfigController.prototype.togglePlanet = function()
+{
+    if (this.repository.amIMaster()) {
+        var config = this.config,
+            controller = this;
+
+        this.repository.setConfigPlanet(!config.planet, function (result) {
+            config.setPlanet(result.planet);
+            controller.digestScope();
+        });
+    }
+};
+
+/**
  * Set variable
  */
 RoomConfigController.prototype.setMode = function(mode)
@@ -227,6 +248,19 @@ RoomConfigController.prototype.toggleArcade = function()
             config.setArcade(result.arcade);
             config.checkPresets();
         });
+    }
+};
+
+/**
+ * Switch a mode rule on or off
+ *
+ * @param {String} rule
+ */
+RoomConfigController.prototype.toggleRule = function(rule)
+{
+    if (this.config.variableExists(rule) && this.repository.amIMaster()) {
+        this.config.setVariable(rule, this.config.isRuleOn(rule) ? 0 : 1);
+        this.setVariable(rule);
     }
 };
 

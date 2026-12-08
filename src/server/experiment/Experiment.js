@@ -90,6 +90,20 @@ Experiment.prototype.absorb = function(avatar, body)
 Experiment.prototype.onMove = function(avatar, move) {};
 
 /**
+ * A curve is about to die (crash, wall, bullet): return true to keep it alive
+ *
+ * @param {Avatar} avatar
+ * @param {Body|null} killer
+ * @param {String} reason
+ *
+ * @return {Boolean}
+ */
+Experiment.prototype.preventDeath = function(avatar, killer, reason)
+{
+    return false;
+};
+
+/**
  * A curve caught a power-up or pickup
  *
  * @param {Avatar} avatar

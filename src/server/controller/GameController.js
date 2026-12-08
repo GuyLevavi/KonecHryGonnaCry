@@ -230,7 +230,7 @@ GameController.prototype.attachSpectator = function(client)
 
     for (i = this.game.avatars.items.length - 1; i >= 0; i--) {
         avatar = this.game.avatars.items[i];
-        events.push(['position', [avatar.id, this.compressor.compress(avatar.x), this.compressor.compress(avatar.y)]]);
+        events.push(['position', this.getPositionData(avatar)]);
 
         for (var property in properties) {
             if (properties.hasOwnProperty(property)) {
@@ -246,12 +246,7 @@ GameController.prototype.attachSpectator = function(client)
     if (this.game.inRound) {
         for (i = this.game.bonusManager.bonuses.items.length - 1; i >= 0; i--) {
             bonus = this.game.bonusManager.bonuses.items[i];
-            events.push(['bonus:pop', [
-                bonus.id,
-                this.compressor.compress(bonus.x),
-                this.compressor.compress(bonus.y),
-                bonus.constructor.name
-            ]]);
+            events.push(['bonus:pop', this.getBonusData(bonus)]);
         }
     } else {
         this.socketGroup.addEvent('round:end', this.game.roundWinner ? this.game.roundWinner.id : null);
@@ -385,11 +380,7 @@ GameController.prototype.onPoint = function(data)
  */
 GameController.prototype.onPosition = function(avatar)
 {
-    this.socketGroup.addEvent('position', [
-        avatar.id,
-        this.compressor.compress(avatar.x),
-        this.compressor.compress(avatar.y)
-    ]);
+    this.socketGroup.addEvent('position', this.getPositionData(avatar));
 };
 
 /**
@@ -427,12 +418,52 @@ GameController.prototype.onDie = function(data)
  */
 GameController.prototype.onBonusPop = function(bonus)
 {
-    this.socketGroup.addEvent('bonus:pop', [
+    this.socketGroup.addEvent('bonus:pop', this.getBonusData(bonus));
+};
+
+/**
+ * Bonus pop payload: [id, x, y, type] and z last on a planet
+ *
+ * @param {Bonus} bonus
+ *
+ * @return {Array}
+ */
+GameController.prototype.getBonusData = function(bonus)
+{
+    var data = [
         bonus.id,
         this.compressor.compress(bonus.x),
         this.compressor.compress(bonus.y),
         bonus.constructor.name
-    ]);
+    ];
+
+    if (this.game.planet) {
+        data.push(this.compressor.compress(bonus.z || 0));
+    }
+
+    return data;
+};
+
+/**
+ * Position payload: [id, x, y] and z on a planet
+ *
+ * @param {Avatar} avatar
+ *
+ * @return {Array}
+ */
+GameController.prototype.getPositionData = function(avatar)
+{
+    var data = [
+        avatar.id,
+        this.compressor.compress(avatar.x),
+        this.compressor.compress(avatar.y)
+    ];
+
+    if (this.game.planet) {
+        data.push(this.compressor.compress(avatar.z));
+    }
+
+    return data;
 };
 
 /**
@@ -594,11 +625,7 @@ GameController.prototype.onExperiment = function(data)
  */
 GameController.prototype.onBlast = function(data)
 {
-    this.socketGroup.addEvent('blast', [
-        this.compressor.compress(data[0]),
-        this.compressor.compress(data[1]),
-        this.compressor.compress(data[2])
-    ]);
+    this.socketGroup.addEvent('blast', data.map(this.compressor.compress, this.compressor));
 };
 
 /**

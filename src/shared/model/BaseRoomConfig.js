@@ -12,13 +12,21 @@ function BaseRoomConfig(room)
     this.mode     = 'classic';
     this.arcade   = false;
     this.og       = false;
+    this.planet   = false;
 
     this.experiments = this.getDefaultExperiments();
 
     this.variables = {
         bonusRate: 0,
         mapSize: this.defaultMapSize,
-        holeSize: 0
+        holeSize: 0,
+        potatoHunt: 1,
+        potatoBlast: 1,
+        swapPreview: 1,
+        swapSpeedUp: 1,
+        royaleFastStorm: 1,
+        royaleLoot: 1,
+        royaleRedeploy: 1
     };
 
     this.bonuses  = {
@@ -87,13 +95,22 @@ BaseRoomConfig.prototype.modes = {
         name: 'Battle Royale',
         description: 'One life, a big map and a shrinking safe zone. Stay inside or the storm gets you.',
         sizeFactor: 1.6,
-        excludedBonuses: ['BonusGameBorderless', 'BonusGameClosingWalls']
+        excludedBonuses: ['BonusGameBorderless', 'BonusGameClosingWalls'],
+        rules: {
+            royaleFastStorm: {name: 'Fast storm', description: 'The zone starts closing after 10s and the whole storm lasts about 2 minutes.'},
+            royaleLoot: {name: 'Loot in next zone', description: 'Power-ups only drop inside the next zone, so the loot is where the storm is heading.'},
+            royaleRedeploy: {name: 'Redeploy', description: 'Die in the first 30s and you come back once, 4s later, on the zone edge.'}
+        }
     },
     potato: {
         name: 'Hot Potato',
-        description: 'One curve carries a ticking bomb and moves faster. Touch heads to pass it on before it blows.',
+        description: 'One curve carries a ticking bomb that drags it towards the nearest rival. Touch heads to pass it on before it blows.',
         sizeFactor: 0.85,
-        excludedBonuses: []
+        excludedBonuses: [],
+        rules: {
+            potatoHunt: {name: 'Bomb hunts', description: 'The carrier is pulled towards the nearest rival, and a tether shows who is hunted. Each blast makes the next fuse shorter.'},
+            potatoBlast: {name: 'Blast hits bystanders', description: 'The explosion kills everyone near the carrier, not just the carrier.'}
+        }
     },
     blackhole: {
         name: 'Black Hole',
@@ -103,9 +120,19 @@ BaseRoomConfig.prototype.modes = {
     },
     swap: {
         name: 'Body Swap',
-        description: 'Every few seconds all living curves swap places. Watch the warning and get ready to steer.',
+        description: 'Every few seconds all living curves swap places. Arrows show who gets which body, so leave yours in a trap.',
         sizeFactor: 1,
-        excludedBonuses: []
+        excludedBonuses: [],
+        rules: {
+            swapPreview: {name: 'Show swap targets', description: 'Arrows show who takes over which body before each swap. Crash within 3s of a swap and the body\'s last owner gets the kill.'},
+            swapSpeedUp: {name: 'Swaps speed up', description: 'Each swap comes 1.5s sooner than the last, down to every 5s.'}
+        }
+    },
+    loop: {
+        name: 'Loop Royale',
+        description: 'Every round is three 20 second loops of the same map. Your past selves replay what you did and draw their old trails. Change the past to kill them: 1 point per self alive at the end, 1 per kill.',
+        sizeFactor: 1.3,
+        excludedBonuses: ['BonusGameClosingWalls']
     },
     roulette: {
         name: 'Roulette',
@@ -121,6 +148,42 @@ BaseRoomConfig.prototype.modes = {
  * @type {Array}
  */
 BaseRoomConfig.prototype.roulettePool = ['classic', 'potato', 'blackhole', 'swap'];
+
+/**
+ * Is a mode rule switched on?
+ *
+ * @param {String} rule
+ *
+ * @return {Boolean}
+ */
+BaseRoomConfig.prototype.isRuleOn = function(rule)
+{
+    return this.variables[rule] > 0;
+};
+
+/**
+ * Switchable rules of the current mode
+ *
+ * @return {Array}
+ */
+BaseRoomConfig.prototype.getModeRules = function()
+{
+    var mode  = this.modes[this.getMode()],
+        rules = mode.rules || {},
+        list  = mode.ruleList;
+
+    if (list) { return list; }
+
+    list = mode.ruleList = [];
+
+    for (var id in rules) {
+        if (rules.hasOwnProperty(id)) {
+            list.push({id: id, name: rules[id].name, description: rules[id].description});
+        }
+    }
+
+    return list;
+};
 
 /**
  * Default mode
@@ -208,6 +271,10 @@ BaseRoomConfig.prototype.isBonusAvailable = function(bonus)
         return false;
     }
 
+    if (this.planet && this.planetExcludedBonuses.indexOf(bonus) >= 0) {
+        return false;
+    }
+
     return this.modes[this.getMode()].excludedBonuses.indexOf(bonus) < 0;
 };
 
@@ -256,6 +323,63 @@ BaseRoomConfig.prototype.setOg = function(og)
     this.og = og ? true : false;
 
     return true;
+};
+
+/**
+ * Power-ups that make no sense on a planet (it has no borders)
+ *
+ * @type {Array}
+ */
+BaseRoomConfig.prototype.planetExcludedBonuses = ['BonusGameBorderless'];
+
+/**
+ * Extras that work on a planet. The others need flat map edges or 2D drawing.
+ *
+ * @type {Array}
+ */
+BaseRoomConfig.prototype.planetExperiments = ['shield', 'killcredit', 'awards', 'jump'];
+
+/**
+ * Set the world: Planet (a 3D sphere) or the flat map
+ *
+ * @param {Boolean} planet
+ *
+ * @return {Boolean}
+ */
+BaseRoomConfig.prototype.setPlanet = function(planet)
+{
+    this.planet = planet ? true : false;
+
+    return true;
+};
+
+/**
+ * Modes that always play flat: Loop Royale replays past selves on the flat map
+ *
+ * @type {Array}
+ */
+BaseRoomConfig.prototype.planetFlatModes = ['loop'];
+
+/**
+ * Is the next game played on a planet?
+ *
+ * @return {Boolean}
+ */
+BaseRoomConfig.prototype.isPlanetActive = function()
+{
+    return this.planet && this.planetFlatModes.indexOf(this.getMode()) < 0;
+};
+
+/**
+ * Does this extra work in the current world?
+ *
+ * @param {String} name
+ *
+ * @return {Boolean}
+ */
+BaseRoomConfig.prototype.isExperimentAvailable = function(name)
+{
+    return !this.isPlanetActive() || this.planetExperiments.indexOf(name) >= 0;
 };
 
 /**
@@ -438,6 +562,7 @@ BaseRoomConfig.prototype.serialize = function()
         mode: this.mode,
         arcade: this.arcade,
         og: this.og,
+        planet: this.planet,
         experiments: this.experiments,
         open: this.open,
         password: this.password

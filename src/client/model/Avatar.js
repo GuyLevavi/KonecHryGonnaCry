@@ -57,7 +57,7 @@ Avatar.prototype.arrowSize = 200;
  */
 Avatar.prototype.update = function(step)
 {
-    if (!this.changed && this.alive) {
+    if (!this.changed && this.alive && !this.planet) {
         this.updateAngle(step);
         this.updatePosition(step);
     }
@@ -73,13 +73,14 @@ Avatar.prototype.update = function(step)
  * @param {Number} x
  * @param {Number} y
  */
-Avatar.prototype.setPositionFromServer = function(x, y)
+Avatar.prototype.setPositionFromServer = function(x, y, z)
 {
-    BaseAvatar.prototype.setPosition.call(this, x, y);
+    BaseAvatar.prototype.setPosition.call(this, x, y, z);
 
     this.changed = true;
 
-    if (this.printing) {
+    // On a planet the 3D view keeps the trail
+    if (this.printing && !this.planet) {
         this.addPoint(x, y);
     }
 };
