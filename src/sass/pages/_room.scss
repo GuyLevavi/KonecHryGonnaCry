@@ -523,6 +523,12 @@
         .og-toggle {
             margin: 0 0 18px;
 
+            .preset.planet.active,
+            .preset.planet.active:hover {
+                background: #1b6fd1 !important;
+                color: #fff;
+            }
+
             .preset.og.active,
             .preset.og.active:hover {
                 background: #000 !important;
@@ -532,6 +538,7 @@
             }
 
             .preset.arcade,
+            .preset.planet,
             .preset.og {
                 cursor: pointer;
                 display: inline-block;

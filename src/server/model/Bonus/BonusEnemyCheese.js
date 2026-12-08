@@ -7,9 +7,9 @@
  * @param {Number} x
  * @param {Number} y
  */
-function BonusEnemyCheese(x, y)
+function BonusEnemyCheese(x, y, z)
 {
-    BonusEnemy.call(this, x, y);
+    BonusEnemy.call(this, x, y, z);
 }
 
 BonusEnemyCheese.prototype = Object.create(BonusEnemy.prototype);
@@ -99,7 +99,7 @@ BonusEnemyCheese.prototype.getHoles = function()
     for (i = 0; i < count; i++) {
         index = Math.floor(Math.random() * bodies.length);
         body  = bodies.splice(index, 1)[0];
-        holes.push([body.x, body.y]);
+        holes.push([body.x, body.y, body.z || 0]);
     }
 
     return holes;
@@ -119,7 +119,7 @@ BonusEnemyCheese.prototype.on = function()
         punch  = function (hole) {
             return function () {
                 if (game.started && game.inRound) {
-                    game.blast(hole[0], hole[1], radius);
+                    game.blast(hole[0], hole[1], radius, hole[2]);
                 }
             };
         };

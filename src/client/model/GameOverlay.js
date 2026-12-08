@@ -95,7 +95,7 @@ GameOverlay.prototype.onMode = function(data)
             break;
 
         case 'hole':
-            this.hole = {x: data.x, y: data.y, radius: data.radius, growth: data.growth, maxRadius: data.maxRadius, at: now};
+            this.hole = {x: data.x, y: data.y, z: data.z, radius: data.radius, growth: data.growth, maxRadius: data.maxRadius, at: now};
             break;
 
         case 'roulette':
@@ -139,7 +139,7 @@ GameOverlay.prototype.onRedeploy = function(data, now)
     avatar.alive   = true;
     avatar.changed = true;
     avatar.trail.clear();
-    avatar.setPosition(data.x, data.y);
+    avatar.setPosition(data.x, data.y, data.z);
     avatar.setAngle(data.angle);
     this.redeploys[avatar.id] = {avatar: avatar, at: null, back: now};
 };
@@ -192,21 +192,28 @@ GameOverlay.prototype.draw = function(step)
 
         if (this.zone.done) {
             this.zone = null;
-        } else {
+        } else if (!this.game.planetView) {
             this.drawZone(ctx, scale);
         }
     }
 
-    if (this.hole) {
-        this.drawHole(ctx, scale);
+    // On a planet the 3D view draws the zone, hole, bomb and blasts itself
+    if (!this.game.planetView) {
+        if (this.hole) {
+            this.drawHole(ctx, scale);
+        }
+
+        if (this.potato) {
+            this.drawPotato(ctx, scale, now);
+        }
+
+        this.drawBlasts(ctx, scale, now);
     }
 
-    if (this.potato) {
-        this.drawPotato(ctx, scale, now);
+    // The swap plan arrows and redeploy markers are flat drawings
+    if (!this.game.planetView) {
+        this.drawSwapPlan(ctx, scale, now);
     }
-
-    this.drawBlasts(ctx, scale, now);
-    this.drawSwapPlan(ctx, scale, now);
     this.drawSwap(ctx, now);
     this.drawRedeploys(ctx, scale, now);
     this.drawRoulette(ctx, now);
@@ -504,13 +511,19 @@ GameOverlay.prototype.drawSwapPlan = function(ctx, scale, now)
  */
 GameOverlay.prototype.drawRedeploys = function(ctx, scale, now)
 {
-    var id, entry, avatar, progress;
+    var flat = !this.game.planetView,
+        line = 0,
+        id, entry, avatar, progress, x, y;
 
     for (id in this.redeploys) {
         if (!this.redeploys.hasOwnProperty(id)) { continue; }
 
         entry  = this.redeploys[id];
         avatar = entry.avatar;
+
+        // On a planet the curve isn't at a flat spot: list the countdowns at the top instead
+        x = flat ? avatar.x * scale : this.canvas.element.width / 2;
+        y = flat ? avatar.y * scale : 40 + 18 * line++;
 
         ctx.save();
         ctx.font         = 'bold 13px Lato, sans-serif';
@@ -519,7 +532,7 @@ GameOverlay.prototype.drawRedeploys = function(ctx, scale, now)
         ctx.fillStyle    = avatar.color;
 
         if (entry.at && entry.at > now) {
-            ctx.fillText('BACK IN ' + Math.ceil((entry.at - now) / 1000), avatar.x * scale, avatar.y * scale - 10);
+            ctx.fillText((flat ? '' : avatar.name.toUpperCase() + ' ') + 'BACK IN ' + Math.ceil((entry.at - now) / 1000), x, y - 10);
         } else if (entry.back) {
             progress = (now - entry.back) / 2000;
 
@@ -529,10 +542,13 @@ GameOverlay.prototype.drawRedeploys = function(ctx, scale, now)
                 ctx.globalAlpha = 1 - progress;
                 ctx.strokeStyle = avatar.color;
                 ctx.lineWidth   = 3;
-                ctx.beginPath();
-                ctx.arc(avatar.x * scale, avatar.y * scale, Math.max(10, (avatar.radius + 2) * scale) * (1 + progress * 2), 0, Math.PI * 2, false);
-                ctx.stroke();
-                ctx.fillText('REDEPLOY', avatar.x * scale, avatar.y * scale - 12);
+                if (flat) {
+                    ctx.beginPath();
+                    ctx.arc(x, y, Math.max(10, (avatar.radius + 2) * scale) * (1 + progress * 2), 0, Math.PI * 2, false);
+                    ctx.stroke();
+                }
+
+                ctx.fillText((flat ? '' : avatar.name.toUpperCase() + ' ') + 'REDEPLOY', x, y - 12);
             }
         } else {
             delete this.redeploys[id];

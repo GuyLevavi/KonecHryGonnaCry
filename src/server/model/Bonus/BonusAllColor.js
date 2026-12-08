@@ -4,9 +4,9 @@
  * @param {Number} x
  * @param {Number} y
  */
-function BonusAllColor(x, y)
+function BonusAllColor(x, y, z)
 {
-    BonusAll.call(this, x, y);
+    BonusAll.call(this, x, y, z);
 
     this.getColor = this.getColor.bind(this);
 }

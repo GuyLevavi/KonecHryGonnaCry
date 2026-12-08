@@ -12,6 +12,7 @@ function BaseGame(room)
     this.frame        = null;
     this.avatars      = this.room.players.map(function () { return this.getAvatar(); });
     this.size         = this.getSize(this.avatars.count());
+    this.planet       = room.config.planet ? new Planet(this.size) : null;
     this.rendered     = null;
     this.maxScore     = room.config.getMaxScore();
     this.fps          = new FPSLogger();
@@ -26,6 +27,10 @@ function BaseGame(room)
     this.endRound = this.endRound.bind(this);
     this.end      = this.end.bind(this);
     this.onFrame  = this.onFrame.bind(this);
+
+    for (var i = this.avatars.items.length - 1; i >= 0; i--) {
+        this.avatars.items[i].planet = this.planet;
+    }
 }
 
 BaseGame.prototype = Object.create(EventEmitter.prototype);
@@ -218,6 +223,10 @@ BaseGame.prototype.onFrame = function(step)
 BaseGame.prototype.setSize = function()
 {
     this.size = this.getSize(this.getPresentAvatars().count());
+
+    if (this.planet) {
+        this.planet.setSize(this.size);
+    }
 };
 
 /**

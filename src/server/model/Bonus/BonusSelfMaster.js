@@ -4,9 +4,9 @@
  * @param {Number} x
  * @param {Number} y
  */
-function BonusSelfMaster(x, y)
+function BonusSelfMaster(x, y, z)
 {
-    BonusSelf.call(this, x, y);
+    BonusSelf.call(this, x, y, z);
 }
 
 BonusSelfMaster.prototype = Object.create(BonusSelf.prototype);

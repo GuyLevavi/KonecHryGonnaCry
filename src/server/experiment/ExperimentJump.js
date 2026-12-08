@@ -71,6 +71,7 @@ ExperimentJump.prototype.jump = function(avatar)
         printManager.distance = avatar.velocity * this.duration / 1000;
         printManager.lastX    = avatar.x;
         printManager.lastY    = avatar.y;
+        printManager.lastZ    = avatar.z;
     }
 
     this.emit({type: 'jump', avatar: avatar.id, duration: this.duration, left: this.left[avatar.id]});

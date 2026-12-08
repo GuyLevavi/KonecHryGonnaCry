@@ -212,17 +212,24 @@ GameModeSwap.prototype.swap = function()
 
     this.plan = null;
 
-    states = plan.map(function (pair) { return [pair[1].x, pair[1].y, pair[1].angle, pair[1]]; });
+    states = plan.map(function (pair) { return [pair[1].x, pair[1].y, pair[1].angle, pair[1], pair[1].z, pair[1].heading.slice(0)]; });
 
     for (i = 0; i < plan.length; i++) {
         avatar = plan[i][0];
         state  = states[i];
 
         avatar.graceTime = this.grace;
-        avatar.setPosition(state[0], state[1]);
-        avatar.setAngle(state[2]);
+        avatar.setPosition(state[0], state[1], state[4]);
+
+        if (this.game.planet) {
+            avatar.setHeading(state[5]);
+        } else {
+            avatar.setAngle(state[2]);
+        }
+
         avatar.printManager.lastX = state[0];
         avatar.printManager.lastY = state[1];
+        avatar.printManager.lastZ = state[4];
 
         this.origins[avatar.id] = {owner: state[3], at: this.clock};
     }

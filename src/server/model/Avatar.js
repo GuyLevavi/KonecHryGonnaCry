@@ -120,7 +120,7 @@ Avatar.prototype.isTimeToDraw = function()
         return true;
     }
 
-    return this.getDistance(this.trail.lastX, this.trail.lastY, this.x, this.y) > this.radius;
+    return this.getDistance(this.trail.lastX, this.trail.lastY, this.x, this.y, this.trail.lastZ, this.z) > this.radius;
 };
 
 /**
@@ -129,12 +129,13 @@ Avatar.prototype.isTimeToDraw = function()
  * @param {Number} x
  * @param {Number} y
  */
-Avatar.prototype.setPosition = function(x, y)
+Avatar.prototype.setPosition = function(x, y, z)
 {
-    BaseAvatar.prototype.setPosition.call(this, x, y);
+    BaseAvatar.prototype.setPosition.call(this, x, y, z);
 
     this.body.x   = this.x;
     this.body.y   = this.y;
+    this.body.z   = this.z;
     this.body.num = this.bodyCount;
 
     this.emit('position', this);
@@ -250,7 +251,7 @@ Avatar.prototype.setColor = function(color)
 Avatar.prototype.addPoint = function(x, y, important)
 {
     BaseAvatar.prototype.addPoint.call(this, x, y);
-    this.emit('point', {avatar: this, x: x, y: y, important: important});
+    this.emit('point', {avatar: this, x: x, y: y, z: this.z, important: important});
 };
 
 /**

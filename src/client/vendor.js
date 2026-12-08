@@ -12,12 +12,14 @@ import 'angular-bootstrap-colorpicker/js/bootstrap-colorpicker-module.js';
 // SoundJS exposes window.createjs (needs the this.createjs fix in vite.config.js)
 import 'createjs-soundjs/lib/soundjs-0.6.2.min.js';
 
+import * as THREE from 'three';
 import EventEmitter from 'tom32i-event-emitter.js';
 import { GamepadListener, GamepadHandler } from 'gamepad.js';
 import { Asset, SpriteAsset, SoundAsset } from 'tom32i-asset-loader.js';
 import { InputListener, Mapper, KeyboardMapper, GamepadMapper, TouchMapper } from '../vendor/key-mapper.js';
 
 Object.assign(window, {
+    THREE,
     EventEmitter,
     GamepadListener,
     GamepadHandler,

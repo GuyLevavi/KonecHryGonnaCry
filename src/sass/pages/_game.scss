@@ -481,6 +481,72 @@
                 display: block;
                 pointer-events: none;
             }
+
+            .game-planet {
+                z-index: 65;
+                position: absolute;
+                top: 0;
+                left: 0;
+                display: block;
+            }
+
+            &.planet {
+                background: #15151b;
+
+                .game-background,
+                .game-ghost,
+                .game-bonus,
+                .game-front,
+                .game-effect {
+                    display: none;
+                }
+            }
+
+            .planet-controls {
+                position: absolute;
+                left: 8px;
+                bottom: 8px;
+                z-index: 80;
+
+                button {
+                    background: rgba(20, 20, 26, 0.8);
+                    color: #aaa;
+                    border: 1px solid #444;
+                    border-radius: 4px;
+                    font-size: 12px;
+                    padding: 3px 8px;
+                    margin-right: 6px;
+                    cursor: pointer;
+
+                    &.active {
+                        color: #fff;
+                        border-color: #1b6fd1;
+                        background: rgba(27, 111, 209, 0.45);
+                    }
+                }
+            }
+
+            .planet-inset-label {
+                position: absolute;
+                right: 10px;
+                bottom: 4px;
+                z-index: 80;
+                font-size: 11px;
+                color: #888;
+                pointer-events: none;
+            }
+
+            .planet-error {
+                position: absolute;
+                top: 40%;
+                left: 10%;
+                right: 10%;
+                z-index: 90;
+                padding: 16px;
+                background: rgba(0, 0, 0, 0.85);
+                color: #fff;
+                text-align: center;
+            }
         }
 
         #end {

@@ -68,7 +68,7 @@ GameModeRoyale.prototype.onRoundNew = function()
 GameModeRoyale.prototype.onStart = function()
 {
     this.clock = 0;
-    this.game.setZone(Zone.createRoyale(this.game.size, this.isRuleOn('royaleFastStorm')));
+    this.game.setZone(this.game.planet ? PlanetZone.createRoyale(this.game.planet, this.isRuleOn('royaleFastStorm')) : Zone.createRoyale(this.game.size, this.isRuleOn('royaleFastStorm')));
 };
 
 /**
@@ -136,7 +136,9 @@ GameModeRoyale.prototype.redeploy = function(entry)
     var avatar = entry.avatar,
         zone   = this.game.zone,
         margin = avatar.radius + 2,
-        angle, distance, x, y, tries;
+        planet = this.game.planet,
+        z      = 0,
+        angle, distance, x, y, point, heading, tries;
 
     if (!zone || !avatar.present || this.game.getAliveAvatars().count() < 1) {
         this.pending.splice(this.pending.indexOf(entry), 1);
@@ -145,6 +147,16 @@ GameModeRoyale.prototype.redeploy = function(entry)
     }
 
     for (tries = 0; tries < 30; tries++) {
+        if (planet) {
+            point = planet.getPointAround([zone.x, zone.y, zone.z], Math.max(0, Math.min(zone.radius * 0.85 - margin, Math.PI * planet.radius * 0.95)));
+            x = point[0];
+            y = point[1];
+            z = point[2];
+
+            if (this.isClear(x, y, avatar.radius * 4, z)) { break; }
+            continue;
+        }
+
         angle    = Math.random() * Math.PI * 2;
         distance = Math.max(0, zone.radius * 0.85 - margin);
         x        = Math.min(Math.max(zone.x + Math.cos(angle) * distance, margin), this.game.size - margin);
@@ -157,13 +169,24 @@ GameModeRoyale.prototype.redeploy = function(entry)
     avatar.addScore(-entry.score);
     avatar.alive     = true;
     avatar.graceTime = this.redeployGhost;
-    avatar.setPosition(x, y);
-    avatar.setAngle(Math.atan2(zone.y - y, zone.x - x));
+    avatar.setPosition(x, y, z);
+
+    if (planet) {
+        heading = planet.getRandomHeading(x, y, z);
+        planet.turn([x, y, z], heading, planet.getBearing([x, y, z], heading, [zone.x, zone.y, zone.z]));
+        avatar.setHeading(heading);
+    } else {
+        avatar.setAngle(Math.atan2(zone.y - y, zone.x - x));
+    }
+
+    avatar.printManager.lastX = x;
+    avatar.printManager.lastY = y;
+    avatar.printManager.lastZ = z;
 
     entry.stage = 'ghost';
     entry.time  = this.redeployGhost;
 
-    this.game.emit('mode', {type: 'redeploy', avatar: avatar.id, delay: 0, x: x, y: y, angle: avatar.angle});
+    this.game.emit('mode', {type: 'redeploy', avatar: avatar.id, delay: 0, x: x, y: y, z: z, angle: avatar.angle});
 };
 
 /**
@@ -171,9 +194,13 @@ GameModeRoyale.prototype.redeploy = function(entry)
  *
  * @return {Boolean}
  */
-GameModeRoyale.prototype.isClear = function(x, y, radius)
+GameModeRoyale.prototype.isClear = function(x, y, radius, z)
 {
-    return !this.game.world.getBody(new Body(x, y, radius, null));
+    var body = new Body(x, y, radius, null);
+
+    body.z = z || 0;
+
+    return !this.game.world.getBody(body);
 };
 
 /**
@@ -195,24 +222,24 @@ GameModeRoyale.prototype.isRoundHeld = function()
 /**
  * Spread the spawns out, and drop the loot in the next zone
  */
-GameModeRoyale.prototype.isPositionAllowed = function(x, y, margin)
+GameModeRoyale.prototype.isPositionAllowed = function(x, y, margin, z)
 {
     var zone = this.game.zone,
         avatar, i;
 
     if (zone && this.isRuleOn('royaleLoot') && this.game.inRound && this.game.started) {
-        return this.getDistance(x, y, zone.nextX, zone.nextY) + (margin || 0) <= Math.max(zone.nextRadius, 8);
+        return this.getDistance(x, y, zone.nextX, zone.nextY, z, zone.nextZ) + (margin || 0) <= Math.max(zone.nextRadius, 8);
     }
 
     for (i = this.game.avatars.items.length - 1; i >= 0; i--) {
         avatar = this.game.avatars.items[i];
 
-        if (avatar.present && avatar.spawned && this.getDistance(x, y, avatar.x, avatar.y) < this.spawnDistance) {
+        if (avatar.present && avatar.spawned && this.game.getDistance(x, y, z, avatar.x, avatar.y, avatar.z) < this.spawnDistance) {
             return false;
         }
     }
 
-    return !zone || zone.contains(x, y, margin);
+    return !zone || zone.contains(x, y, margin, z);
 };
 
 /**

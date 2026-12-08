@@ -116,3 +116,27 @@ Set `PORT=9000` to use another port (it overrides `config.json`).
 
 * [Configuration reference](doc/configuration.md)
 * [Setup Nginx proxy](doc/nginx-proxy.md)
+
+## Planet (3D world)
+
+Turn on **Planet (3D)** under World in the room settings (off by default). The game is then played on a 3D globe with the same area as the flat map:
+
+* No walls: a straight line goes all the way round and comes back to you, roughly every 12 to 15 seconds.
+* Every mode works. Battle Royale's storm is a shrinking cap, Black Hole sits on the north pole, Body Swap and Hot Potato work as usual.
+* All power-ups work except Borderless (there are no borders). Closing Walls closes a cap around a random point.
+* Extras that work on a planet: Jump, Underdog shield, Kill credit and Awards. The others are greyed out and switched off while Planet is on.
+* The camera keeps the whole globe in view and turns towards the local players, the safe zone and the black hole. Buttons under the view toggle **X-ray** (faint trails on the far side), **Far side** (a small view of the back of the globe) and, with one local player, **Follow me**.
+* It needs WebGL. Without it the room shows a message instead of the game.
+
+`npm run simulate -- royale 8 1 --planet` runs bot matches on a planet, and `node scripts/test-planet.js` checks the planet rules.
+
+## 3D Planet prototype (standalone sketch)
+
+A standalone, client-only sketch of a "true 3D" mode: curves drive on a planet with no walls, the storm is a shrinking cap, and the shared camera keeps the safe zone in view. It never loads in the real game.
+
+```sh
+npm run build        # also builds the prototype
+npm start            # then open http://localhost:8020/proto3d.html
+```
+
+P1 uses the arrow keys, P2 uses A / D, both keys together jump. Options in the top-right corner toggle the camera, x-ray, far-side inset, storm, jump and bots. Design notes live in the project's "Konec Hry 3D: design deep dive" doc.

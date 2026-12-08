@@ -9,6 +9,7 @@ function PrintManager(avatar)
     this.active   = false;
     this.lastX    = 0;
     this.lastY    = 0;
+    this.lastZ    = 0;
     this.distance = 0;
     this.holeFactor = 1;
 
@@ -75,6 +76,7 @@ PrintManager.prototype.start = function()
         this.active = true;
         this.lastX  = this.avatar.x;
         this.lastY  = this.avatar.y;
+        this.lastZ  = this.avatar.z;
         this.setPrinting(true);
     }
 };
@@ -97,10 +99,11 @@ PrintManager.prototype.stop = function()
 PrintManager.prototype.test = function()
 {
     if (this.active) {
-        this.distance -= this.getDistance(this.lastX, this.lastY, this.avatar.x, this.avatar.y);
+        this.distance -= this.getDistance(this.lastX, this.lastY, this.avatar.x, this.avatar.y, this.lastZ, this.avatar.z);
 
         this.lastX = this.avatar.x;
         this.lastY = this.avatar.y;
+        this.lastZ = this.avatar.z;
 
         if (this.distance <= 0) {
             this.togglePrinting();
@@ -119,9 +122,11 @@ PrintManager.prototype.test = function()
  *
  * @return {Number}
  */
-PrintManager.prototype.getDistance = function(fromX, fromY, toX, toY)
+PrintManager.prototype.getDistance = function(fromX, fromY, toX, toY, fromZ, toZ)
 {
-    return Math.sqrt(Math.pow(fromX - toX, 2) + Math.pow(fromY - toY, 2));
+    var dz = (fromZ || 0) - (toZ || 0);
+
+    return Math.sqrt(Math.pow(fromX - toX, 2) + Math.pow(fromY - toY, 2) + dz * dz);
 };
 
 /**
@@ -133,4 +138,5 @@ PrintManager.prototype.clear = function()
     this.distance = 0;
     this.lastX    = 0;
     this.lastY    = 0;
+    this.lastZ    = 0;
 };

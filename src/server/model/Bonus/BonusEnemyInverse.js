@@ -4,9 +4,9 @@
  * @param {Number} x
  * @param {Number} y
  */
-function BonusEnemyInverse(x, y)
+function BonusEnemyInverse(x, y, z)
 {
-    BonusEnemy.call(this, x, y);
+    BonusEnemy.call(this, x, y, z);
 }
 
 BonusEnemyInverse.prototype = Object.create(BonusEnemy.prototype);

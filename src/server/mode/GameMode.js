@@ -131,11 +131,17 @@ GameMode.prototype.blame = function(avatar)
  * @param {Number} y
  * @param {Number} turn
  */
-GameMode.prototype.steerTowards = function(avatar, x, y, turn)
+GameMode.prototype.steerTowards = function(avatar, x, y, turn, z)
 {
-    var diff = Math.atan2(y - avatar.y, x - avatar.x) - avatar.angle;
+    var diff;
 
-    diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+    if (this.game && this.game.planet) {
+        diff = this.game.planet.getBearing([avatar.x, avatar.y, avatar.z], avatar.heading, [x, y, z || 0]);
+    } else {
+        diff = Math.atan2(y - avatar.y, x - avatar.x) - avatar.angle;
+        diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+    }
+
     avatar.setAngle(avatar.angle + (diff > 0 ? 1 : -1) * Math.min(Math.abs(diff), turn));
 };
 
@@ -204,8 +210,12 @@ GameMode.prototype.getRandomAlive = function(except)
  *
  * @return {Number}
  */
-GameMode.prototype.getDistance = function(fromX, fromY, toX, toY)
+GameMode.prototype.getDistance = function(fromX, fromY, toX, toY, fromZ, toZ)
 {
+    if (this.game && this.game.planet) {
+        return this.game.planet.getDistance(fromX, fromY, fromZ || 0, toX, toY, toZ || 0);
+    }
+
     return Math.sqrt(Math.pow(fromX - toX, 2) + Math.pow(fromY - toY, 2));
 };
 

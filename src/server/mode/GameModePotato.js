@@ -195,7 +195,7 @@ GameModePotato.prototype.update = function(step, score)
         for (i = this.game.avatars.items.length - 1; i >= 0; i--) {
             avatar = this.game.avatars.items[i];
 
-            if (this.canReceive(avatar) && this.getDistance(avatar.x, avatar.y, this.holder.x, this.holder.y) < distance + avatar.radius) {
+            if (this.canReceive(avatar) && this.getDistance(avatar.x, avatar.y, this.holder.x, this.holder.y, avatar.z, this.holder.z) < distance + avatar.radius) {
                 this.give(avatar, Math.max(this.fuse, this.passFuseMin));
                 return;
             }
@@ -235,7 +235,7 @@ GameModePotato.prototype.hunt = function(step)
         avatar = this.game.avatars.items[i];
 
         if (this.canReceive(avatar)) {
-            distance = this.getDistance(avatar.x, avatar.y, holder.x, holder.y);
+            distance = this.getDistance(avatar.x, avatar.y, holder.x, holder.y, avatar.z, holder.z);
 
             if (distance < best) {
                 best   = distance;
@@ -253,7 +253,7 @@ GameModePotato.prototype.hunt = function(step)
 
     progress = this.fuseMax > 0 ? 1 - Math.max(0, this.fuse) / this.fuseMax : 0;
 
-    this.steerTowards(holder, target.x, target.y, (this.huntPullMin + (this.huntPullMax - this.huntPullMin) * progress) * step);
+    this.steerTowards(holder, target.x, target.y, (this.huntPullMin + (this.huntPullMax - this.huntPullMin) * progress) * step, target.z);
 };
 
 /**
@@ -271,14 +271,14 @@ GameModePotato.prototype.explode = function(score)
     this.setHolder(null);
     this.lastHolder = null;
     this.blasts++;
-    this.game.blast(holder.x, holder.y, radius);
+    this.game.blast(holder.x, holder.y, radius, holder.z);
     this.game.kill(holder, null, score, 'potato');
 
     if (big) {
         for (i = this.game.avatars.items.length - 1; i >= 0; i--) {
             avatar = this.game.avatars.items[i];
 
-            if (avatar.alive && this.getDistance(avatar.x, avatar.y, holder.x, holder.y) < radius + avatar.radius) {
+            if (avatar.alive && this.getDistance(avatar.x, avatar.y, holder.x, holder.y, avatar.z, holder.z) < radius + avatar.radius) {
                 this.game.kill(avatar, this.blame(holder), score, 'blast');
             }
         }

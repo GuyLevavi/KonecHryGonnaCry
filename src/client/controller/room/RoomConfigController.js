@@ -21,6 +21,7 @@ function RoomConfigController($scope, repository)
     this.setMode      = this.setMode.bind(this);
     this.toggleArcade = this.toggleArcade.bind(this);
     this.toggleOg     = this.toggleOg.bind(this);
+    this.togglePlanet = this.togglePlanet.bind(this);
     this.toggleExperiment = this.toggleExperiment.bind(this);
     this.applyNightPreset = this.applyNightPreset.bind(this);
     this.toggleRule   = this.toggleRule.bind(this);
@@ -34,6 +35,7 @@ function RoomConfigController($scope, repository)
     this.$scope.setMode      = this.setMode;
     this.$scope.toggleArcade = this.toggleArcade;
     this.$scope.toggleOg     = this.toggleOg;
+    this.$scope.togglePlanet = this.togglePlanet;
     this.$scope.toggleExperiment = this.toggleExperiment;
     this.$scope.applyNightPreset = this.applyNightPreset;
     this.$scope.toggleRule   = this.toggleRule;
@@ -45,6 +47,7 @@ function RoomConfigController($scope, repository)
     this.repository.on('config:mode', this.digestScope);
     this.repository.on('config:arcade', this.digestScope);
     this.repository.on('config:og', this.digestScope);
+    this.repository.on('config:planet', this.digestScope);
     this.repository.on('config:experiments', this.digestScope);
     this.repository.on('config:all', this.digestScope);
 
@@ -159,6 +162,22 @@ RoomConfigController.prototype.toggleOg = function()
 
         this.repository.setConfigOg(!config.og, function (result) {
             config.setOg(result.og);
+            controller.digestScope();
+        });
+    }
+};
+
+/**
+ * Toggle the world: Planet or flat
+ */
+RoomConfigController.prototype.togglePlanet = function()
+{
+    if (this.repository.amIMaster()) {
+        var config = this.config,
+            controller = this;
+
+        this.repository.setConfigPlanet(!config.planet, function (result) {
+            config.setPlanet(result.planet);
             controller.digestScope();
         });
     }

@@ -1,7 +1,7 @@
 // Headless game simulation for balancing and smoke tests.
 //
 // Runs the real server game code with simple bot drivers, no network and no browser.
-// Usage: node scripts/simulate.js [mode] [players] [rounds] [--arcade] [--map=<-1..1>] [--v1] [--quiet]
+// Usage: node scripts/simulate.js [mode] [players] [rounds] [--arcade] [--planet] [--map=<-1..1>] [--v1] [--quiet]
 // --v1 switches off every mode rule (the v1 rules of Hot Potato, Body Swap and Battle Royale).
 // Example: node scripts/simulate.js royale 24 1 --arcade
 import { readFileSync, globSync } from 'node:fs';
@@ -44,11 +44,12 @@ const tick = step => {
 const context = vm.createContext({ require: createRequire(join(root, 'bin', 'x.cjs')), console, setTimeout: vSetTimeout, clearTimeout: vClearTimeout, setInterval: vSetTimeout, clearInterval: vClearTimeout, process, tick });
 vm.runInContext(files.map(f => readFileSync(join(root, f), 'utf8')).join('\n'), context, { filename: 'server-bundle.js' });
 
-const run = vm.runInContext(`(function (mode, players, rounds, arcade, mapSize, quiet, v1) {
+const run = vm.runInContext(`(function (mode, players, rounds, arcade, mapSize, quiet, v1, planet) {
     var room = new Room('simulation');
     room.controller = { clients: new Collection() };
     room.config.setMode(mode);
     room.config.setArcade(arcade);
+    room.config.setPlanet(planet);
     room.config.setVariable('bonusRate', 1);
     if (mapSize !== null) { room.config.setVariable('mapSize', mapSize); }
     if (v1) { room.config.getModeRules().forEach(function (rule) { room.config.setVariable(rule.id, 0); }); }
@@ -78,7 +79,25 @@ const run = vm.runInContext(`(function (mode, players, rounds, arcade, mapSize, 
     var probe = new Body(0, 0, 0.8, null);
 
     // Follow the arc a curve would draw holding one key, and see how far it gets
+    function planetClearance(avatar, move, holdFor) {
+        var p = [avatar.x, avatar.y, avatar.z], h = avatar.heading.slice(0),
+            speed = avatar.velocity / 1000, turn = move * avatar.angularVelocityBase * (avatar.inverse ? -1 : 1),
+            step = 60, t;
+
+        for (t = step; t <= 2400; t += step) {
+            if (t <= holdFor) { game.planet.turn(p, h, turn * step); }
+            p = game.planet.advance(p, h, speed * step);
+            if (t < 150) { continue; }
+            probe.x = p[0]; probe.y = p[1]; probe.z = p[2];
+            if (game.zone && !game.zone.contains(p[0], p[1], 0, p[2])) { return t * 0.7; }
+            if (game.world.getBody(probe)) { return t; }
+            if (game.mode.name === 'blackhole' && game.planet.getDistance(p[0], p[1], p[2], game.mode.x, game.mode.y, game.mode.z) < game.mode.radius + 3) { return t; }
+        }
+        return t;
+    }
+
     function clearance(avatar, move, holdFor) {
+        if (game.planet) { return planetClearance(avatar, move, holdFor); }
         var x = avatar.x, y = avatar.y, angle = avatar.angle,
             speed = avatar.velocity / 1000, turn = move * avatar.angularVelocityBase * (avatar.inverse ? -1 : 1),
             step = 60, t;
@@ -175,6 +194,7 @@ const run = vm.runInContext(`(function (mode, players, rounds, arcade, mapSize, 
 
     return {
         mode: room.config.getMode(),
+        world: game.planet ? 'planet (radius ' + game.planet.radius.toFixed(1) + ')' : 'flat',
         size: game.size,
         log: log,
         stats: stats,
@@ -182,6 +202,6 @@ const run = vm.runInContext(`(function (mode, players, rounds, arcade, mapSize, 
     };
 })`, context);
 
-const result = run(mode, +players, +rounds, flags.includes('--arcade'), mapFlag ? parseFloat(mapFlag.split('=')[1]) : null, quiet, flags.includes('--v1'));
+const result = run(mode, +players, +rounds, flags.includes('--arcade'), mapFlag ? parseFloat(mapFlag.split('=')[1]) : null, quiet, flags.includes('--v1'), flags.includes('--planet'));
 console.log(JSON.stringify(result, null, 2));
 process.exit(0);

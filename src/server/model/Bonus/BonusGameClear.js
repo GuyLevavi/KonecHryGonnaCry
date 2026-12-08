@@ -4,9 +4,9 @@
  * @param {Number} x
  * @param {Number} y
  */
-function BonusGameClear(x, y)
+function BonusGameClear(x, y, z)
 {
-    BonusGame.call(this, x, y);
+    BonusGame.call(this, x, y, z);
 }
 
 BonusGameClear.prototype = Object.create(BonusGame.prototype);
