@@ -20,7 +20,7 @@
               src = ./.;
               filter = path: type:
                 let base = baseNameOf path; in
-                !(builtins.elem base [ "node_modules" "dist" "bin" "result" ".git" ]);
+                !(builtins.elem base [ "node_modules" "npm-cache" "dist" "bin" "result" ".git" ]);
             };
             inherit nodejs;
             npmDepsHash = "sha256-d0H05+TGEmrQEMg/f1UCYzpBxSWZ2r57q9wSGgmg3ac=";
