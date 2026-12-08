@@ -4,9 +4,9 @@
  * @param {Number} x
  * @param {Number} y
  */
-function BonusEnemy(x, y)
+function BonusEnemy(x, y, z)
 {
-    Bonus.call(this, x, y);
+    Bonus.call(this, x, y, z);
 
     this.off = this.off.bind(this);
 }

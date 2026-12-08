@@ -140,6 +140,10 @@ RoomConfig.prototype.getHoleSizeLabel = function()
  */
 RoomConfig.prototype.isBonusVisible = function(bonus)
 {
+    if (this.planet && this.planetExcludedBonuses.indexOf(bonus) >= 0) {
+        return false;
+    }
+
     return this.arcade || !this.isArcadeBonus(bonus);
 };
 

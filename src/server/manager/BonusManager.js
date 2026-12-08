@@ -7,7 +7,7 @@ function BonusManager(game, bonuses, rate)
 {
     BaseBonusManager.call(this, game);
 
-    this.world           = new World(this.game.size, 1);
+    this.world           = this.createWorld();
     this.popingTimeout   = null;
     this.bonusTypes      = bonuses;
     this.bonusPopingTime = this.bonusPopingTime - ((this.bonusPopingTime/2) * rate);
@@ -82,7 +82,7 @@ BonusManager.prototype.spawnRandom = function()
 
     if (!position) { return false; }
 
-    return this.add(new (bonusType)(position[0], position[1]));
+    return this.add(new (bonusType)(position[0], position[1], position[2]));
 };
 
 /**
@@ -95,6 +95,10 @@ BonusManager.prototype.spawnRandom = function()
  */
 BonusManager.prototype.getRandomPosition = function(radius, border)
 {
+    if (this.game.planet) {
+        return this.getRandomPlanetPosition(radius, border);
+    }
+
     var margin = radius + border * this.game.world.size,
         body   = new Body(
             this.game.world.getRandomPoint(margin),
@@ -222,5 +226,43 @@ BonusManager.prototype.getRandomBonusType = function()
 BonusManager.prototype.setSize = function()
 {
     this.world.clear();
-    this.world = new World(this.game.size, 1);
+    this.world = this.createWorld();
+};
+
+/**
+ * Bonus collision world (flat or planet)
+ *
+ * @return {World}
+ */
+BonusManager.prototype.createWorld = function()
+{
+    return this.game.planet ? new PlanetWorld(this.game.planet) : new World(this.game.size, 1);
+};
+
+/**
+ * A free random position on the planet
+ *
+ * @param {Number} radius
+ * @param {Number} border
+ *
+ * @return {Array|null} [x, y, z]
+ */
+BonusManager.prototype.getRandomPlanetPosition = function(radius, border)
+{
+    var margin = radius + border * this.game.size,
+        body   = new Body(0, 0, margin),
+        point;
+
+    for (var tries = 0; tries <= 300; tries++) {
+        point  = this.game.planet.getRandomPoint();
+        body.x = point[0];
+        body.y = point[1];
+        body.z = point[2];
+
+        if (this.game.world.testBody(body) && this.world.testBody(body) && this.game.isPositionAllowed(body.x, body.y, margin, body.z)) {
+            return point;
+        }
+    }
+
+    return null;
 };

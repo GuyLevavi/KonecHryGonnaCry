@@ -15,6 +15,7 @@ function Game(room)
         this.backgroundColor = this.ogBackgroundColor;
     }
     this.experiments = new ExperimentOverlay(this);
+    this.planetView  = this.planet && PlanetView.isSupported() ? new PlanetView(this) : null;
 
     this.onResize = this.onResize.bind(this);
     this.onDie    = this.onDie.bind(this);
@@ -98,6 +99,13 @@ Game.prototype.loadDOM = function()
 
     this.bonusManager.loadDOM();
     this.overlay.loadDOM();
+
+    if (this.planetView) {
+        this.planetView.loadDOM(this.render);
+    } else if (this.planet) {
+        this.showPlanetError();
+    }
+
     this.onResize();
 };
 
@@ -177,6 +185,22 @@ Game.prototype.clearTrails = function()
 {
     this.clearGhosts();
     this.clearBackground();
+
+    if (this.planetView) {
+        this.planetView.clear();
+    }
+};
+
+/**
+ * Planet world without WebGL: say so instead of drawing nonsense
+ */
+Game.prototype.showPlanetError = function()
+{
+    var message = document.createElement('div');
+
+    message.className   = 'planet-error';
+    message.textContent = 'This room plays on a Planet, which needs WebGL. Turn on hardware acceleration in this browser, or ask the room master to switch Planet off.';
+    this.render.appendChild(message);
 };
 
 /**
@@ -189,6 +213,11 @@ Game.prototype.end = function()
         this.overlay.hole = null;
         this.experiments.clear();
         this.overlay.draw(0);
+
+        if (this.planetView) {
+            this.planetView.destroy();
+        }
+
         window.removeEventListener('error', this.stop);
         window.removeEventListener('resize', this.onResize);
 
@@ -217,6 +246,11 @@ Game.prototype.repaint = function()
     this.clearBackground();
     this.effect.clear();
     this.canvas.clear();
+
+    if (this.planetView) {
+        this.planetView.clear();
+    }
+
     this.draw();
 };
 
@@ -228,6 +262,12 @@ Game.prototype.repaint = function()
  */
 Game.prototype.draw = function(step)
 {
+    if (this.planetView) {
+        this.overlay.draw(step);
+        this.planetView.draw(step);
+        return;
+    }
+
     for (var animation, a = this.animations.length - 1; a >= 0; a--) {
         animation = this.animations[a];
         animation.draw();
@@ -294,8 +334,13 @@ Game.prototype.eraseCircle = function(x, y, radius)
  * @param {Number} y
  * @param {Number} radius
  */
-Game.prototype.blast = function(x, y, radius)
+Game.prototype.blast = function(x, y, radius, z)
 {
+    if (this.planetView) {
+        this.planetView.blast(x, y, z || 0, radius);
+        return;
+    }
+
     this.eraseCircle(x, y, radius);
     this.overlay.addBlast(x, y, radius);
 };
@@ -525,7 +570,9 @@ Game.prototype.clearBackground = function()
  */
 Game.prototype.onDie = function(event)
 {
-    if (!this.og) {
+    if (this.planetView) {
+        this.planetView.onDie(event.detail);
+    } else if (!this.og) {
         this.animations.push(new Explode(event.detail, this.effect));
     } else if (event.detail) {
         // OG look: no explosion, but a short yellow square flash so a death never looks like a glitch
@@ -562,6 +609,10 @@ Game.prototype.onResize = function()
     this.background.element.style.height = width + 'px';
     this.bonusManager.setDimension(width, scale);
     this.overlay.setDimension(width, scale);
+
+    if (this.planetView) {
+        this.planetView.setDimension(width);
+    }
 
     for (var i = this.avatars.items.length - 1; i >= 0; i--) {
         avatar = this.avatars.items[i];

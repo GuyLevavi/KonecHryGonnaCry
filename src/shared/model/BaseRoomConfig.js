@@ -12,6 +12,7 @@ function BaseRoomConfig(room)
     this.mode     = 'classic';
     this.arcade   = false;
     this.og       = false;
+    this.planet   = false;
 
     this.experiments = this.getDefaultExperiments();
 
@@ -208,6 +209,10 @@ BaseRoomConfig.prototype.isBonusAvailable = function(bonus)
         return false;
     }
 
+    if (this.planet && this.planetExcludedBonuses.indexOf(bonus) >= 0) {
+        return false;
+    }
+
     return this.modes[this.getMode()].excludedBonuses.indexOf(bonus) < 0;
 };
 
@@ -256,6 +261,46 @@ BaseRoomConfig.prototype.setOg = function(og)
     this.og = og ? true : false;
 
     return true;
+};
+
+/**
+ * Power-ups that make no sense on a planet (it has no borders)
+ *
+ * @type {Array}
+ */
+BaseRoomConfig.prototype.planetExcludedBonuses = ['BonusGameBorderless'];
+
+/**
+ * Extras that work on a planet. The others need flat map edges or 2D drawing.
+ *
+ * @type {Array}
+ */
+BaseRoomConfig.prototype.planetExperiments = ['shield', 'killcredit', 'awards', 'jump'];
+
+/**
+ * Set the world: Planet (a 3D sphere) or the flat map
+ *
+ * @param {Boolean} planet
+ *
+ * @return {Boolean}
+ */
+BaseRoomConfig.prototype.setPlanet = function(planet)
+{
+    this.planet = planet ? true : false;
+
+    return true;
+};
+
+/**
+ * Does this extra work in the current world?
+ *
+ * @param {String} name
+ *
+ * @return {Boolean}
+ */
+BaseRoomConfig.prototype.isExperimentAvailable = function(name)
+{
+    return !this.planet || this.planetExperiments.indexOf(name) >= 0;
 };
 
 /**
@@ -438,6 +483,7 @@ BaseRoomConfig.prototype.serialize = function()
         mode: this.mode,
         arcade: this.arcade,
         og: this.og,
+        planet: this.planet,
         experiments: this.experiments,
         open: this.open,
         password: this.password

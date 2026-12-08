@@ -16,6 +16,10 @@
         gap: 10px;
     }
 
+    .experiment.unavailable {
+        opacity: 0.45;
+    }
+
     .experiment {
         cursor: pointer;
         flex: 1 1 200px;

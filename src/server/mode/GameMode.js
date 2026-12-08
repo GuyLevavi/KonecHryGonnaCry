@@ -131,8 +131,12 @@ GameMode.prototype.getRandomAlive = function(except)
  *
  * @return {Number}
  */
-GameMode.prototype.getDistance = function(fromX, fromY, toX, toY)
+GameMode.prototype.getDistance = function(fromX, fromY, toX, toY, fromZ, toZ)
 {
+    if (this.game && this.game.planet) {
+        return this.game.planet.getDistance(fromX, fromY, fromZ || 0, toX, toY, toZ || 0);
+    }
+
     return Math.sqrt(Math.pow(fromX - toX, 2) + Math.pow(fromY - toY, 2));
 };
 

@@ -7,9 +7,9 @@
  * @param {String} type
  * @param {Number} radius
  */
-function MapBonus(id, x, y, type)
+function MapBonus(id, x, y, type, z)
 {
-    BaseBonus.call(this, x, y);
+    BaseBonus.call(this, x, y, z);
 
     this.id         = id;
     this.asset      = this.assets[type];

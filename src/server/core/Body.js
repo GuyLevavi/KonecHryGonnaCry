@@ -10,6 +10,7 @@ function Body (x, y, radius, data)
 {
     this.x       = x;
     this.y       = y;
+    this.z       = 0;
     this.radius  = radius;
     this.data    = data;
     this.islands = new Collection();

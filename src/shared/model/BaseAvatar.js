@@ -13,6 +13,9 @@ function BaseAvatar(player)
     this.player          = player;
     this.x               = 0;
     this.y               = 0;
+    this.z               = 0;
+    this.heading         = [1, 0, 0];
+    this.planet          = null;
     this.trail           = new Trail(this);
     this.bonusStack      = new BonusStack(this);
     this.angle           = 0;
@@ -141,10 +144,24 @@ BaseAvatar.prototype.equal = function(avatar)
  * @param {Float} x
  * @param {Float} y
  */
-BaseAvatar.prototype.setPosition = function(x, y)
+BaseAvatar.prototype.setPosition = function(x, y, z)
 {
     this.x = x;
     this.y = y;
+
+    if (typeof(z) === 'number') {
+        this.z = z;
+    }
+};
+
+/**
+ * Set heading (Planet world): unit vector tangent to the surface
+ *
+ * @param {Array} heading
+ */
+BaseAvatar.prototype.setHeading = function(heading)
+{
+    this.heading = [heading[0], heading[1], heading[2]];
 };
 
 /**
@@ -155,7 +172,7 @@ BaseAvatar.prototype.setPosition = function(x, y)
  */
 BaseAvatar.prototype.addPoint = function(x, y)
 {
-    this.trail.addPoint(x, y);
+    this.trail.addPoint(x, y, this.z);
 };
 
 /**
@@ -191,6 +208,11 @@ BaseAvatar.prototype.setAngularVelocity = function(angularVelocity)
 BaseAvatar.prototype.setAngle = function(angle)
 {
     if (this.angle !== angle) {
+        if (this.planet) {
+            // On a planet the angle is only a turn counter: turning rotates the heading vector
+            this.planet.turn([this.x, this.y, this.z], this.heading, angle - this.angle);
+        }
+
         this.angle = angle;
         this.updateVelocities();
     }
@@ -227,6 +249,13 @@ BaseAvatar.prototype.updateAngle = function(step)
  */
 BaseAvatar.prototype.updatePosition = function(step)
 {
+    if (this.planet) {
+        var p = this.planet.advance([this.x, this.y, this.z], this.heading, this.velocity / 1000 * step);
+
+        this.setPosition(p[0], p[1], p[2]);
+        return;
+    }
+
     this.setPosition(
         this.x + this.velocityX * step,
         this.y + this.velocityY * step
@@ -326,9 +355,11 @@ BaseAvatar.prototype.setInvincible = function(invincible)
  *
  * @return {Number}
  */
-BaseAvatar.prototype.getDistance = function(fromX, fromY, toX, toY)
+BaseAvatar.prototype.getDistance = function(fromX, fromY, toX, toY, fromZ, toZ)
 {
-    return Math.sqrt(Math.pow(fromX - toX, 2) + Math.pow(fromY - toY, 2));
+    var dz = (fromZ || 0) - (toZ || 0);
+
+    return Math.sqrt(Math.pow(fromX - toX, 2) + Math.pow(fromY - toY, 2) + dz * dz);
 };
 
 /**
@@ -421,6 +452,7 @@ BaseAvatar.prototype.clear = function()
 
     this.x                   = this.radius;
     this.y                   = this.radius;
+    this.z                   = 0;
     this.angle               = 0;
     this.velocityX           = 0;
     this.velocityY           = 0;
