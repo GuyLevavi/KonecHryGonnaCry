@@ -107,6 +107,12 @@ BaseRoomConfig.prototype.modes = {
         sizeFactor: 1,
         excludedBonuses: []
     },
+    loop: {
+        name: 'Loop Royale',
+        description: 'Every round is three 20 second loops of the same map. Your past selves replay what you did and draw their old trails. Change the past to kill them: 1 point per self alive at the end, 1 per kill.',
+        sizeFactor: 1.3,
+        excludedBonuses: ['BonusGameClosingWalls']
+    },
     roulette: {
         name: 'Roulette',
         description: 'A surprise every round: Classic, Hot Potato, Black Hole or Body Swap, picked at random and announced before the countdown ends.',

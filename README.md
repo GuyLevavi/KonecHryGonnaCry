@@ -27,6 +27,7 @@ Pick a mode in the room settings (gear icon). Every mode works with the map size
 | Hot Potato | A bomb jumps to a random curve after 1.5s, with a 7s fuse. The carrier is faster and passes it on by touching another head. When the fuse runs out, the carrier explodes and clears trails around them. |
 | Black Hole | A hole in the middle grows all round, bends every curve towards it and swallows trails and players. |
 | Body Swap | Every 9 to 15 seconds, after a 2 second warning, all living curves swap places with each other. |
+| Loop Royale | Every round is three 20 second loops of the same map. When a loop ends, the board is wiped and everyone comes back at a new spawn, while your past selves (numbered 1 and 2) replay exactly what you did and draw their old trails. A past self dies if it runs into a trail from a later loop or a live curve: a paradox. At the end of loop 3 you score 1 point per self still alive (up to 3) plus 1 per kill, live or past. A loop ends early when only one player has anything left alive. |
 | Roulette | Every round plays Classic, Hot Potato, Black Hole or Body Swap at random (never the same twice in a row), with a big title card. |
 
 **Map size** goes from x0.5 to x3, and starts at x1.2. Battle Royale adds its own x1.6 on top.
@@ -62,6 +63,7 @@ Pick a mode in the room settings (gear icon). Every mode works with the map size
 * Lethal bullets: with AK-47, bullets also kill heads and credit the shooter.
 * Time Echoes: every 11 seconds (with a warning) each curve's timeline splits. An echo branches off and replays your last 5 seconds of steering. Its trail is drawn lighter, uses the room's hole size, and kills everyone, you included. The first split comes at 8 s on maps x1.2 and up, 12 s on smaller ones.
 * Jump: press left and right at the same moment (within 80 ms) to hop over trails; rolling from one key to the other does not jump. You get 3 jumps per round, shown as dots under your curve, and one more at every storm phase in Battle Royale.
+* Superposition: grab the violet double-ring pickup and your curve splits in two. The branch steers with your keys mirrored (left turns it right) and its trail kills. If either branch crashes into a trail, a wall or a bullet, you carry on as the other one. After 7 seconds (1.5 s of flicker first) the wave function collapses onto one branch at random. Storm, hot potato and black hole deaths are never saved.
 
 Experiment pickups follow the **Bonus quantity** slider like power-ups do. With OG mode on, pickups, portals, walls and shields are drawn flat and square, and deaths get a small yellow square flash instead of an explosion.
 
