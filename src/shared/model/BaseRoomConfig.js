@@ -128,6 +128,12 @@ BaseRoomConfig.prototype.modes = {
             swapSpeedUp: {name: 'Swaps speed up', description: 'Each swap comes 1.5s sooner than the last, down to every 5s.'}
         }
     },
+    loop: {
+        name: 'Loop Royale',
+        description: 'Every round is three 20 second loops of the same map. Your past selves replay what you did and draw their old trails. Change the past to kill them: 1 point per self alive at the end, 1 per kill.',
+        sizeFactor: 1.3,
+        excludedBonuses: ['BonusGameClosingWalls']
+    },
     roulette: {
         name: 'Roulette',
         description: 'A surprise every round: Classic, Hot Potato, Black Hole or Body Swap, picked at random and announced before the countdown ends.',
@@ -348,6 +354,23 @@ BaseRoomConfig.prototype.setPlanet = function(planet)
 };
 
 /**
+ * Modes that always play flat: Loop Royale replays past selves on the flat map
+ *
+ * @type {Array}
+ */
+BaseRoomConfig.prototype.planetFlatModes = ['loop'];
+
+/**
+ * Is the next game played on a planet?
+ *
+ * @return {Boolean}
+ */
+BaseRoomConfig.prototype.isPlanetActive = function()
+{
+    return this.planet && this.planetFlatModes.indexOf(this.getMode()) < 0;
+};
+
+/**
  * Does this extra work in the current world?
  *
  * @param {String} name
@@ -356,7 +379,7 @@ BaseRoomConfig.prototype.setPlanet = function(planet)
  */
 BaseRoomConfig.prototype.isExperimentAvailable = function(name)
 {
-    return !this.planet || this.planetExperiments.indexOf(name) >= 0;
+    return !this.isPlanetActive() || this.planetExperiments.indexOf(name) >= 0;
 };
 
 /**

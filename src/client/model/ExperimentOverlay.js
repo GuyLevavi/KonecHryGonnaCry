@@ -1,6 +1,6 @@
 /**
  * Experiment overlay: draws the experimental options (portals, pickups, bullets,
- * time echoes, jumps). It draws on the game overlay canvas, right after the
+ * time echoes, jumps, quantum branches). It draws on the game overlay canvas, right after the
  * game mode overlay, and draws echo trails on the background like real trails.
  *
  * @param {Game} game
@@ -12,6 +12,7 @@ function ExperimentOverlay(game)
     this.pickups = {};
     this.bullets = {};
     this.echoes  = {};
+    this.branches = {};
     this.guns    = {};
     this.jumps   = {};
     this.left    = {};
@@ -35,6 +36,7 @@ ExperimentOverlay.prototype.clear = function()
     this.pickups = {};
     this.bullets = {};
     this.echoes  = {};
+    this.branches = {};
     this.guns    = {};
     this.jumps   = {};
     this.left    = {};
@@ -55,7 +57,7 @@ ExperimentOverlay.prototype.clear = function()
  */
 ExperimentOverlay.prototype.onEvent = function(data)
 {
-    var now = Date.now(), echo, avatar;
+    var now = Date.now(), echo, avatar, branch;
 
     switch (data.type) {
         case 'reset':
@@ -132,6 +134,50 @@ ExperimentOverlay.prototype.onEvent = function(data)
 
         case 'jumps':
             this.jumpsPerRound = data.jumps;
+            break;
+
+        case 'q:split':
+            avatar = this.game.avatars.getById(data.owner);
+            this.branches[data.id] = {owner: data.owner, color: avatar ? avatar.color : '#ffffff', width: avatar ? avatar.width : 1.2, x: data.x, y: data.y, last: null, at: now, end: now + data.time, warnAt: null};
+            this.flashes.push({x: data.x, y: data.y, color: this.quantumColor, at: now});
+            break;
+
+        case 'q:p':
+            branch = this.branches[data.id];
+            if (branch) {
+                if (data.p && branch.last) {
+                    this.drawBranchTrail(branch, branch.last, [data.x, data.y]);
+                }
+                branch.last = data.p ? [data.x, data.y] : null;
+                branch.x    = data.x;
+                branch.y    = data.y;
+            }
+            break;
+
+        case 'q:time':
+            branch = this.branches[data.id];
+            if (branch) {
+                branch.end    = now + data.time;
+                branch.warnAt = null;
+            }
+            break;
+
+        case 'q:warn':
+            branch = this.branches[data.id];
+            if (branch) {
+                branch.warnAt = now;
+                branch.end    = now + data.delay;
+            }
+            break;
+
+        case 'q:end':
+            branch = this.branches[data.id];
+            delete this.branches[data.id];
+            if (data.why === 'save' || data.why === 'collapse:branch') {
+                this.flashes.push({x: data.x, y: data.y, color: this.quantumColor, at: now});
+            } else if (data.why === 'collapse:stay' || data.why === 'crash') {
+                this.flashes.push({x: data.x, y: data.y, color: branch ? branch.color : this.quantumColor, at: now, small: true});
+            }
             break;
 
         case 'jump':
@@ -243,6 +289,116 @@ ExperimentOverlay.prototype.drawEchoTrail = function(echo, from, to)
 };
 
 /**
+ * Colour of everything quantum
+ *
+ * @type {String}
+ */
+ExperimentOverlay.prototype.quantumColor = '#b18cff';
+
+/**
+ * Draw a quantum branch trail segment on the background: the owner's colour with a violet core
+ *
+ * @param {Object} branch
+ * @param {Array} from
+ * @param {Array} to
+ */
+ExperimentOverlay.prototype.drawBranchTrail = function(branch, from, to)
+{
+    var background = this.game.background,
+        ctx        = background.context;
+
+    ctx.save();
+    ctx.globalAlpha = 0.9;
+    background.drawLineScaled([from, to], branch.width, branch.color, 'round');
+    ctx.globalAlpha = 0.7;
+    background.drawLineScaled([from, to], branch.width * 0.3, this.quantumColor, 'round');
+    ctx.restore();
+};
+
+/**
+ * Draw quantum branches: a tether to the owner, the branch head, and the time left
+ */
+ExperimentOverlay.prototype.drawBranches = function(ctx, scale, now)
+{
+    var branch, owner, id, r, x, y, ox, oy, left, total, flicker;
+
+    for (id in this.branches) {
+        if (!this.branches.hasOwnProperty(id)) { continue; }
+
+        branch = this.branches[id];
+        owner  = this.game.avatars.getById(branch.owner);
+        r      = Math.max(5, branch.width * scale * 0.6);
+        x      = branch.x * scale;
+        y      = branch.y * scale;
+        total  = Math.max(1, branch.end - branch.at);
+        left   = Math.max(0, Math.min(1, (branch.end - now) / total));
+        flicker = branch.warnAt ? 0.5 + 0.5 * Math.sin(now / 45) : 1;
+
+        ctx.save();
+
+        // Tether between the two branches of the same curve
+        if (owner && owner.alive) {
+            ox = owner.x * scale;
+            oy = owner.y * scale;
+            ctx.globalAlpha = 0.35 * flicker;
+            ctx.strokeStyle = this.quantumColor;
+            ctx.lineWidth   = 1.5;
+            ctx.setLineDash([4, 6]);
+            ctx.beginPath();
+            ctx.moveTo(ox, oy);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            if (branch.warnAt) {
+                ctx.globalAlpha = flicker;
+                ctx.lineWidth   = 2;
+                ctx.beginPath();
+                ctx.arc(ox, oy, r + 5, 0, Math.PI * 2, false);
+                ctx.stroke();
+            }
+        }
+
+        // Branch head
+        ctx.globalAlpha = flicker;
+        ctx.fillStyle   = branch.color;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2, false);
+        ctx.fill();
+
+        // Ring that empties as the superposition runs out
+        ctx.strokeStyle = this.quantumColor;
+        ctx.lineWidth   = 2;
+        ctx.beginPath();
+        ctx.arc(x, y, r + 5, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2, false);
+        ctx.stroke();
+
+        ctx.restore();
+    }
+};
+
+/**
+ * Superposition pickup icon: two overlapping rings, one solid and one dashed
+ */
+ExperimentOverlay.prototype.drawQuantumIcon = function(ctx, size, now)
+{
+    var spread = size * 0.22 * (1 + 0.25 * Math.sin(now / 200));
+
+    ctx.save();
+    ctx.lineWidth   = Math.max(2, size * 0.14);
+    ctx.strokeStyle = this.quantumColor;
+    ctx.beginPath();
+    ctx.arc(-spread, 0, size * 0.4, 0, Math.PI * 2, false);
+    ctx.stroke();
+    ctx.setLineDash([size * 0.15, size * 0.12]);
+    ctx.strokeStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(spread, 0, size * 0.4, 0, Math.PI * 2, false);
+    ctx.stroke();
+    ctx.restore();
+};
+
+/**
  * Is a curve in the air? Returns the jump progress (0 to 1) or false.
  *
  * @param {Avatar} avatar
@@ -296,6 +452,7 @@ ExperimentOverlay.prototype.draw = function(canvas)
     this.drawWalls(ctx, scale, now);
     this.drawBullets(ctx, scale, now);
     this.drawEchoes(ctx, scale, now);
+    this.drawBranches(ctx, scale, now);
     this.drawAvatars(ctx, scale, now);
     this.drawRiders(ctx, scale, now);
     this.drawFlashes(ctx, scale, now);
@@ -557,11 +714,13 @@ ExperimentOverlay.prototype.drawPickup = function(ctx, scale, now, pickup)
     ctx.fillStyle   = 'rgba(20, 20, 20, 0.85)';
     ctx.fill();
     ctx.lineWidth   = 2;
-    ctx.strokeStyle = pickup.kind === 'ak47' ? '#ffcf3d' : '#3fa9ff';
+    ctx.strokeStyle = pickup.kind === 'ak47' ? '#ffcf3d' : (pickup.kind === 'quantum' ? this.quantumColor : '#3fa9ff');
     ctx.stroke();
 
     if (pickup.kind === 'ak47') {
         this.drawGunIcon(ctx, size);
+    } else if (pickup.kind === 'quantum') {
+        this.drawQuantumIcon(ctx, size, now);
     } else {
         this.drawPortalGunIcon(ctx, size);
     }
@@ -581,14 +740,14 @@ ExperimentOverlay.prototype.drawOgPickup = function(ctx, scale, pickup)
     ctx.save();
     ctx.fillStyle = '#000000';
     ctx.fillRect(x - size, y - size, size * 2, size * 2);
-    ctx.strokeStyle = pickup.kind === 'ak47' ? '#ffff00' : '#00ffff';
+    ctx.strokeStyle = pickup.kind === 'ak47' ? '#ffff00' : (pickup.kind === 'quantum' ? '#ff00ff' : '#00ffff');
     ctx.lineWidth   = 2;
     ctx.strokeRect(x - size, y - size, size * 2, size * 2);
     ctx.fillStyle    = ctx.strokeStyle;
     ctx.font         = 'bold ' + Math.round(size * 1.3) + 'px "Courier New", Courier, monospace';
     ctx.textAlign    = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(pickup.kind === 'ak47' ? 'G' : 'P', x, y + 1);
+    ctx.fillText(pickup.kind === 'ak47' ? 'G' : (pickup.kind === 'quantum' ? 'Q' : 'P'), x, y + 1);
     ctx.restore();
 };
 

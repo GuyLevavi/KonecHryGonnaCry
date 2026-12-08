@@ -31,6 +31,8 @@ GameMode.create = function(game, mode)
             return new GameModeSwap(game);
         case 'roulette':
             return new GameModeRoulette(game);
+        case 'loop':
+            return new GameModeLoop(game);
         default:
             return new GameMode(game);
     }
@@ -157,6 +159,42 @@ GameMode.prototype.steerTowards = function(avatar, x, y, turn, z)
 GameMode.prototype.isPositionAllowed = function(x, y, margin)
 {
     return true;
+};
+
+/**
+ * Does the mode keep its own score? (then deaths score nothing and resolveScores decides)
+ *
+ * @type {Boolean}
+ */
+GameMode.prototype.customScore = false;
+
+/**
+ * Can the round end because one curve is left? Modes with several lives say no.
+ *
+ * @return {Boolean}
+ */
+GameMode.prototype.canEndRound = function()
+{
+    return true;
+};
+
+/**
+ * A curve died (only called when customScore is on)
+ *
+ * @param {Avatar} avatar
+ * @param {Body|null} killer
+ * @param {String} reason
+ */
+GameMode.prototype.onKill = function(avatar, killer, reason) {};
+
+/**
+ * Round scores (only called when customScore is on)
+ *
+ * @return {Avatar|null} The round winner
+ */
+GameMode.prototype.resolveScores = function()
+{
+    return null;
 };
 
 /**

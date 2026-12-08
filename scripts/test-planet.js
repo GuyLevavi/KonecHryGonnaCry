@@ -190,6 +190,53 @@ test('closing walls on a planet makes a temporary cap', () => {
     assert.equal(game.zone, null);
 });
 
+test('hot potato on a planet: the bomb hunts along the surface and the blast is 3D', () => {
+    const game = makeGame('potato', 3);
+    const [a, b, c] = game.avatars.items;
+    [a, b, c].forEach(still);
+    put(game, a, [0, 0, 1], [1, 0, 0]);
+    put(game, b, [0, 1, 1], [1, 0, 0]);
+    put(game, c, [0, 0, -1], [1, 0, 0]);
+    game.mode.delay = 0;
+    game.mode.give(a, 6000, true);
+    const target = () => game.planet.getBearing([a.x, a.y, a.z], a.heading, [b.x, b.y, b.z]);
+    const before = Math.abs(target());
+    for (let i = 0; i < 40; i++) { game.mode.update(16, 0); }
+    assert.equal(game.mode.target, b, 'nearest rival along the surface');
+    assert.ok(Math.abs(target()) < before, 'carrier turns towards the target');
+    const blasts = events(game, 'blast');
+    put(game, b, [0.03, 0, 1], [1, 0, 0]);
+    game.mode.cooldown = 1e9;
+    game.mode.fuse = 1;
+    game.mode.update(16, 0);
+    assert.ok(!a.alive && !b.alive && c.alive, 'carrier and bystander die, the far side lives');
+    assert.equal(blasts[0].length, 4, 'blast carries z');
+});
+
+test('royale redeploy on a planet comes back on the surface, inside the storm, facing its centre', () => {
+    const game = makeGame('royale', 2);
+    const [a, b] = game.avatars.items;
+    [a, b].forEach(still);
+    game.zone.segments[0][3] = 60; game.zone.compute();
+    const center = [game.zone.x, game.zone.y, game.zone.z];
+    put(game, a, center, [0, 1, 0]);
+    game.kill(b, null, 0);
+    game.update(4100);
+    assert.ok(b.alive, 'back');
+    assert.ok(Math.abs(len(b) - game.planet.radius) < 1e-6, 'on the surface');
+    assert.ok(game.zone.contains(b.x, b.y, 0, b.z), 'inside the storm');
+    assert.ok(Math.abs(game.planet.getBearing([b.x, b.y, b.z], b.heading, center)) < 0.01, 'facing the centre');
+    const fast = makeGame('royale', 2);
+    assert.ok(fast.zone.segments[0][8] === ctx.Zone.royaleFastPhases[0][0], 'fast storm rule on a planet');
+});
+
+test('Loop Royale always plays flat, even with Planet on', () => {
+    const game = makeGame('loop', 2, { experiments: ['portals'] });
+    assert.equal(game.planet, null);
+    assert.ok(game.room.config.planet, 'the room keeps the Planet setting for the other modes');
+    assert.ok(game.room.config.getActiveExperiments().includes('portals'), 'flat extras stay available');
+});
+
 let failed = 0;
 for (const [name, fn] of tests) {
     try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + e.message); }

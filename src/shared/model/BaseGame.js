@@ -12,7 +12,7 @@ function BaseGame(room)
     this.frame        = null;
     this.avatars      = this.room.players.map(function () { return this.getAvatar(); });
     this.size         = this.getSize(this.avatars.count());
-    this.planet       = room.config.planet ? new Planet(this.size) : null;
+    this.planet       = room.config.isPlanetActive() ? new Planet(this.size) : null;
     this.rendered     = null;
     this.maxScore     = room.config.getMaxScore();
     this.fps          = new FPSLogger();

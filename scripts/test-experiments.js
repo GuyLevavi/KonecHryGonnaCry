@@ -215,8 +215,101 @@ test('time echoes: warn, split, and the echo trail kills', () => {
     assert.equal(deaths[0].reason, 'echo');
 });
 
+test('superposition: pickup splits, branch steers mirrored and draws a lethal trail', () => {
+    const game = makeGame(['quantum'], 2);
+    const quantum = game.experiments.get('quantum');
+    const list = events(game);
+    const [a, b] = game.avatars.items;
+    place(a, 20, 60, 0); place(b, 80, 80, Math.PI, true);
+    a.printManager.start();
+    const pickup = game.experiments.spawnPickup(quantum);
+    pickup.x = a.x; pickup.y = a.y;
+    game.update(16);
+    const branch = quantum.getBranch(a);
+    assert.ok(branch, 'split on pickup');
+    assert.ok(list.some(e => e.type === 'q:split' && e.owner === a.id));
+    const before = branch.angle;
+    a.setAngularVelocity(0.002);
+    for (let t = 0; t < 400; t += 16) { game.update(16); }
+    assert.ok(a.angle > 0, 'owner turned one way');
+    assert.ok(branch.angle < before, 'branch turned the other way');
+    a.setAngularVelocity(0);
+    for (let t = 0; t < 1500; t += 16) { game.update(16); }
+    assert.ok(list.some(e => e.type === 'q:p' && e.p === 1), 'branch draws a trail');
+    // Drop b on a branch trail point
+    const deaths = []; b.on('die', d => deaths.push(d));
+    place(b, branch.lastX, branch.lastY, 0, true);
+    b.graceTime = 0;
+    game.update(1);
+    assert.equal(b.alive, false, 'branch trail is lethal');
+    assert.equal(deaths[0].reason, 'quantum');
+    assert.equal(deaths[0].killer, a, 'kill credit goes to the owner');
+});
+
+test('superposition: a crash collapses onto the surviving branch', () => {
+    const game = makeGame(['quantum'], 2);
+    const quantum = game.experiments.get('quantum');
+    const list = events(game);
+    const [a, b] = game.avatars.items;
+    place(a, 30, 50, 0); place(b, 80, 80, Math.PI, true);
+    quantum.split(a);
+    for (let t = 0; t < 800; t += 16) { game.update(16); }
+    const branch = quantum.getBranch(a);
+    assert.ok(branch, 'still split');
+    const bx = branch.x, by = branch.y;
+    // Send the owner into the wall
+    place(a, 0.3, 50, Math.PI);
+    a.graceTime = 0;
+    game.update(16);
+    assert.equal(a.alive, true, 'saved by the branch');
+    assert.ok(Math.abs(a.x - bx) < 1 && Math.abs(a.y - by) < 1, 'became the branch');
+    assert.equal(quantum.getBranch(a), null, 'superposition is over');
+    assert.ok(list.some(e => e.type === 'q:end' && e.why === 'save'));
+    // No branch now: the next crash kills
+    place(a, 0.3, 50, Math.PI);
+    a.graceTime = 0;
+    game.update(16);
+    assert.equal(a.alive, false, 'second crash kills');
+});
+
+test('superposition: storm and other mode deaths are not saved', () => {
+    const game = makeGame(['quantum'], 2);
+    const quantum = game.experiments.get('quantum');
+    const [a] = game.avatars.items;
+    place(a, 50, 50, 0);
+    quantum.split(a);
+    for (let t = 0; t < 800; t += 16) { game.update(16); }
+    game.kill(a, null, 0, 'storm');
+    assert.equal(a.alive, false);
+});
+
+test('superposition: the branch can crash on its own, and the timer collapses it', () => {
+    const game = makeGame(['quantum'], 2);
+    const quantum = game.experiments.get('quantum');
+    const list = events(game);
+    const [a, b] = game.avatars.items;
+    // No random power-ups or pickups: one could speed the curve up or refresh the timer
+    game.bonusManager.stop(); game.bonusManager.clear();
+    game.experiments.pickups.length = 0; game.experiments.pickupTimer = Infinity;
+    place(a, 30, 50, 0); place(b, 80, 80, Math.PI, true);
+    const branch = quantum.split(a);
+    branch.angle = Math.PI / 2;
+    branch.x = 50; branch.y = game.world.size - 3;
+    for (let t = 0; t < 1000; t += 16) { game.update(16); }
+    assert.ok(list.some(e => e.type === 'q:end' && e.why === 'crash'), 'branch crashed on the wall');
+    assert.equal(a.alive, true, 'owner lives on');
+    place(a, 20, 44, 0);
+    // Slow, so both branches stay on the map until the timer runs out
+    a.setVelocity(4);
+    quantum.split(a);
+    for (let t = 0; t < quantum.duration + 100 && a.alive; t += 16) { game.update(16); }
+    assert.ok(list.some(e => e.type === 'q:warn'), 'warned before the collapse');
+    assert.ok(list.some(e => e.type === 'q:end' && /^collapse/.test(e.why)), 'collapsed on time');
+    assert.equal(quantum.getBranch(a), null);
+});
+
 test('everything on, eight bots, long match: no crash', () => {
-    const game = makeGame(['portals', 'ak47', 'ak47kills', 'echoes', 'jump', 'revenge', 'shield', 'killcredit', 'awards', 'airdrops', 'slipstream'], 8, 'royale');
+    const game = makeGame(['portals', 'ak47', 'ak47kills', 'echoes', 'jump', 'revenge', 'shield', 'killcredit', 'awards', 'airdrops', 'slipstream', 'quantum'], 8, 'royale');
     for (const av of game.avatars.items) { av.printManager.start(); }
     for (let t = 0, i = 0; t < 90000 && game.inRound; t += 16, i++) {
         if (i % 40 === 0) {
