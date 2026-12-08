@@ -161,15 +161,33 @@ Zone.unserialize = function(data)
 };
 
 /**
+ * Battle royale phases: [wait, shrink] in ms. The classic plan runs about 190s.
+ *
+ * @type {Array}
+ */
+Zone.royalePhases   = [[13000, 20000], [20000, 16000], [18000, 14000], [15000, 12000], [12000, 10000]];
+Zone.royaleCollapse = [10000, 30000];
+
+/**
+ * Fast storm: first shrink after 10s, about 110s in total
+ *
+ * @type {Array}
+ */
+Zone.royaleFastPhases   = [[10000, 12000], [9000, 11000], [8000, 10000], [7000, 9000], [6000, 8000]];
+Zone.royaleFastCollapse = [5000, 15000];
+
+/**
  * Battle royale plan: five shrinking, drifting phases, then a final collapse to nothing.
  *
  * @param {Number} size Map size
+ * @param {Boolean} fast Fast storm rule
  *
  * @return {Zone}
  */
-Zone.createRoyale = function(size)
+Zone.createRoyale = function(size, fast)
 {
-    var phases   = [[13000, 20000], [20000, 16000], [18000, 14000], [15000, 12000], [12000, 10000]],
+    var phases   = fast ? Zone.royaleFastPhases : Zone.royalePhases,
+        last     = fast ? Zone.royaleFastCollapse : Zone.royaleCollapse,
         factor   = 0.62,
         x        = size / 2,
         y        = size / 2,
@@ -191,7 +209,7 @@ Zone.createRoyale = function(size)
         radius = nextRadius;
     }
 
-    segments.push([x, y, radius, x, y, 0, 10000, 30000]);
+    segments.push([x, y, radius, x, y, 0, last[0], last[1]]);
 
     return new Zone(segments, 2000, false);
 };

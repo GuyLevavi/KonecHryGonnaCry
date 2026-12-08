@@ -18,6 +18,12 @@
             </span>
         </div>
         <p class="mode-description">{{ config.getModeInfo().description }}</p>
+        <div class="mode-rules" ng-if="config.getModeRules().length">
+            <span ng-repeat="rule in config.getModeRules() track by rule.id" ng-click="toggleRule(rule.id)" class="mode-rule" id="rule-{{ ::rule.id }}" ng-class="{ 'active': config.isRuleOn(rule.id), 'disabled': !master }" title="{{ ::rule.description }}">
+                {{ ::rule.name }}: {{ config.isRuleOn(rule.id) ? 'on' : 'off' }}
+            </span>
+            <small>Hover a rule to see what it does. Turn them all off for the v1 rules.</small>
+        </div>
     </div>
 </div>
 <div class="row">

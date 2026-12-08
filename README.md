@@ -23,11 +23,13 @@ Pick a mode in the room settings (gear icon). Every mode works with the map size
 | Mode | What happens |
 |---|---|
 | Classic | The original game: survive, score points, first to the victory score wins. |
-| Battle Royale | One life, one round. The map is bigger and a storm zone shrinks in 5 phases (the first shrink starts after 13 s). Outside the zone you have 2 seconds before you die. Last curve alive wins. |
-| Hot Potato | A bomb jumps to a random curve after 1.5s, with a 7s fuse. The carrier is faster and passes it on by touching another head. When the fuse runs out, the carrier explodes and clears trails around them. |
+| Battle Royale | One life, one round. The map is bigger and a storm zone shrinks in 5 phases. Outside the zone you have 2 seconds before you die. Last curve alive wins. **Fast storm:** the first shrink starts after 10 s and the storm lasts about 2 minutes (13 s and about 3 minutes with it off). **Loot in next zone:** power-ups only drop inside the next zone. **Redeploy:** die in the first 30 s and you come back once, 4 s later, on the zone edge, with 2 s of no trail. |
+| Hot Potato | A bomb jumps to a random curve after 1.5 s. The carrier is faster and passes it on by touching another head (no instant tag-back for 2 s). When the fuse runs out, the carrier explodes and clears trails around them. **Bomb hunts:** the carrier is pulled towards the nearest rival, a tether shows who is hunted, the first fuse is 9 s and each blast takes 1.5 s off the next one (down to 4 s). **Blast hits bystanders:** everyone within 12 units of the explosion dies too, credited to the carrier. With both off: a flat 7 s fuse and a carrier-only blast. |
 | Black Hole | A hole in the middle grows all round, bends every curve towards it and swallows trails and players. |
-| Body Swap | Every 9 to 15 seconds, after a 2 second warning, all living curves swap places with each other. |
+| Body Swap | All living curves swap places with each other after a warning. **Show swap targets:** 3 s before the swap, arrows show who takes over which body (yours is marked YOU), so you can steer the body you're leaving into a trap. A crash within 3 s of a swap is credited to the body's last owner ("set up by"). **Swaps speed up:** the first swap comes after 12 s, then each one 1.5 s sooner, down to every 5 s. With both off: every 9 to 15 s with a 2 s warning and no preview. |
 | Roulette | Every round plays Classic, Hot Potato, Black Hole or Body Swap at random (never the same twice in a row), with a big title card. |
+
+Each mode's extra rules are switches under the mode picker in the room settings, all on by default. Hover one to see what it does.
 
 **Map size** goes from x0.5 to x3, and starts at x1.2. Battle Royale adds its own x1.6 on top.
 

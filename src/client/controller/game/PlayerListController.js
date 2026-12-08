@@ -21,6 +21,7 @@ function PlayerListController($scope, $element, client)
     this.onRoundNew   = this.onRoundNew.bind(this);
     this.onRoundEnd   = this.onRoundEnd.bind(this);
     this.onDie        = this.onDie.bind(this);
+    this.onMode       = this.onMode.bind(this);
     this.detachEvents = this.detachEvents.bind(this);
 
     this.$scope.$on('$destroy', this.detachEvents);
@@ -42,6 +43,7 @@ PlayerListController.prototype.attachEvents = function()
     this.client.on('round:new', this.onRoundNew);
     this.client.on('round:end', this.onRoundEnd);
     this.client.on('die', this.onDie);
+    this.client.on('mode', this.onMode);
 };
 
 /**
@@ -55,6 +57,7 @@ PlayerListController.prototype.detachEvents = function()
     this.client.off('round:new', this.onRoundNew);
     this.client.off('round:end', this.onRoundEnd);
     this.client.off('die', this.onDie);
+    this.client.off('mode', this.onMode);
 };
 
 /**
@@ -143,6 +146,20 @@ PlayerListController.prototype.onDie = function(e)
 
     if (avatar) {
         this.getElements(avatar).root.classList.add('dead');
+    }
+};
+
+/**
+ * On mode event: a redeployed curve is alive again
+ *
+ * @param {Event} e
+ */
+PlayerListController.prototype.onMode = function(e)
+{
+    var avatar = e.detail.type === 'redeploy' && e.detail.delay === 0 ? this.game.avatars.getById(e.detail.avatar) : null;
+
+    if (avatar) {
+        this.getElements(avatar).root.classList.remove('dead');
     }
 };
 

@@ -185,6 +185,13 @@ Game.prototype.isPositionAllowed = function(x, y, margin)
  * @param {Number} score
  */
 Game.prototype.kill = function(avatar, killer, score, reason) {
+    var credit = this.mode.creditKill(avatar, killer, reason || null);
+
+    if (credit) {
+        killer = credit.killer;
+        reason = credit.reason;
+    }
+
     avatar.die(killer, reason);
     avatar.addScore(score);
     this.deaths.add(avatar);
@@ -193,6 +200,7 @@ Game.prototype.kill = function(avatar, killer, score, reason) {
     if (this.experiments) {
         this.experiments.onKill(avatar, killer && killer.data instanceof Avatar ? killer.data : null, reason || (killer ? killer.killReason : null) || null);
     }
+    this.mode.onDeath(avatar, score, reason || null);
 };
 
 /**
@@ -260,6 +268,10 @@ Game.prototype.checkRoundEnd = function()
     }
 
     var alive = false;
+
+    if (this.mode.isRoundHeld()) {
+        return;
+    }
 
     for (var i = this.avatars.items.length - 1; i >= 0; i--) {
         if (this.avatars.items[i].alive) {

@@ -67,6 +67,79 @@ GameMode.prototype.onStop = function() {};
 GameMode.prototype.update = function(step, score) {};
 
 /**
+ * Who gets the credit for a death? null: the killer and reason stay as they are.
+ *
+ * @param {Avatar} avatar
+ * @param {Body|null} killer
+ * @param {String|null} reason
+ *
+ * @return {Object|null} {killer: Body-like, reason: String}
+ */
+GameMode.prototype.creditKill = function(avatar, killer, reason)
+{
+    return null;
+};
+
+/**
+ * Called right after a curve died
+ *
+ * @param {Avatar} avatar
+ * @param {Number} score Score the curve got for this death
+ * @param {String|null} reason
+ */
+GameMode.prototype.onDeath = function(avatar, score, reason) {};
+
+/**
+ * Keep the round going even if one curve or less is alive (e.g. a respawn is on its way)
+ *
+ * @return {Boolean}
+ */
+GameMode.prototype.isRoundHeld = function()
+{
+    return false;
+};
+
+/**
+ * Is a mode rule on? (room setting, see BaseRoomConfig modes[].rules)
+ *
+ * @param {String} rule
+ *
+ * @return {Boolean}
+ */
+GameMode.prototype.isRuleOn = function(rule)
+{
+    return this.game.room.config.isRuleOn(rule);
+};
+
+/**
+ * Something that can be passed to Avatar.die as the killer: credits the kill to an avatar
+ *
+ * @param {Avatar} avatar
+ *
+ * @return {Object}
+ */
+GameMode.prototype.blame = function(avatar)
+{
+    return {data: avatar, isOld: function () { return false; }};
+};
+
+/**
+ * Turn an avatar towards a point, by at most `turn` radians
+ *
+ * @param {Avatar} avatar
+ * @param {Number} x
+ * @param {Number} y
+ * @param {Number} turn
+ */
+GameMode.prototype.steerTowards = function(avatar, x, y, turn)
+{
+    var diff = Math.atan2(y - avatar.y, x - avatar.x) - avatar.angle;
+
+    diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+    avatar.setAngle(avatar.angle + (diff > 0 ? 1 : -1) * Math.min(Math.abs(diff), turn));
+};
+
+/**
  * Is this position fine for a spawn or a bonus?
  *
  * @param {Number} x
