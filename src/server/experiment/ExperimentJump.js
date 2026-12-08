@@ -109,6 +109,28 @@ ExperimentJump.prototype.update = function(step)
 };
 
 /**
+ * Battle Royale: one more jump for every living curve at each new storm phase
+ *
+ * @param {Zone} zone
+ * @param {Number} index
+ */
+ExperimentJump.prototype.onZonePhase = function(zone, index)
+{
+    var avatar, i;
+
+    if (index < 1 || !this.game.mode || this.game.mode.name !== 'royale') { return; }
+
+    for (i = this.game.avatars.items.length - 1; i >= 0; i--) {
+        avatar = this.game.avatars.items[i];
+
+        if (avatar.alive && typeof(this.left[avatar.id]) === 'number') {
+            this.left[avatar.id]++;
+            this.emit({type: 'jump', avatar: avatar.id, duration: 0, left: this.left[avatar.id]});
+        }
+    }
+};
+
+/**
  * State for spectators
  *
  * @return {Array}

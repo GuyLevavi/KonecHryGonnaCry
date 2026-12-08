@@ -25,6 +25,7 @@ function Game(room)
     for (i = this.avatars.items.length - 1; i >= 0; i--) {
         avatar = this.avatars.items[i];
         avatar.clear();
+        avatar.printManager.holeFactor = room.config.getHoleSizeFactor();
         avatar.on('point', this.onPoint);
     }
 }
@@ -68,7 +69,7 @@ Game.prototype.update = function(step)
                 if (!avatar.invincible && !(avatar.graceTime > 0)) {
                     killer = this.world.getBody(avatar.body);
 
-                    if (killer) {
+                    if (killer && !this.experiments.absorb(avatar, killer)) {
                         this.kill(avatar, killer, score, killer.killReason);
                     }
                 }
@@ -192,6 +193,10 @@ Game.prototype.kill = function(avatar, killer, score, reason) {
     avatar.addScore(score);
     this.deaths.add(avatar);
     this.deathInFrame = true;
+
+    if (this.experiments) {
+        this.experiments.onKill(avatar, killer && killer.data instanceof Avatar ? killer.data : null, reason || (killer ? killer.killReason : null) || null);
+    }
 };
 
 /**
@@ -458,6 +463,10 @@ Game.prototype.setBorderless = function(borderless)
  */
 Game.prototype.end = function()
 {
+    if (this.started && this.experiments) {
+        this.experiments.onEnd();
+    }
+
     if (BaseGame.prototype.end.call(this)) {
         this.avatars.clear();
         this.world.clear();

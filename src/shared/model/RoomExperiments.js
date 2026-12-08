@@ -1,5 +1,5 @@
 /**
- * Experimental options: weird extras that work with every game mode.
+ * Extras (party extras and experimental options) that work with every game mode.
  *
  * Added to BaseRoomConfig as a mixin, so the room config itself only stores
  * the flags (this.experiments) and serializes them.
@@ -11,27 +11,77 @@
  * @type {Object}
  */
 BaseRoomConfig.prototype.experimentInfo = {
+    revenge: {
+        group: 'party',
+        name: 'Revenge riders',
+        description: 'Dead curves ride the arena edge with their turn keys. Press both keys together to drop a short wall pointing inward (one at a time, every 7 seconds). A revenge kill scores a point.'
+    },
+    shield: {
+        group: 'party',
+        name: 'Underdog shield',
+        description: 'From the second round on, the last-place player (the bottom third with 6 or more) starts with a ring that absorbs one crash into a trail.'
+    },
+    killcredit: {
+        group: 'party',
+        name: 'Kill credit',
+        description: '+1 point to whoever\'s trail, wall or bullet killed you. Your own trail gives nothing. Rewards cutting people off instead of hiding.'
+    },
+    awards: {
+        group: 'party',
+        name: 'Awards',
+        description: 'Silly titles on the results screen: Butcher, Cockroach, Kamikaze, Hoarder, Avenger and Underdog.'
+    },
+    airdrops: {
+        group: 'party',
+        name: 'Airdrops',
+        description: 'Battle Royale and Closing Walls: at each storm phase a target appears inside the next safe zone, and 3 seconds later a strong pickup lands there.'
+    },
+    slipstream: {
+        group: 'party',
+        name: 'Slipstream',
+        description: 'Driving close along any trail speeds you up, up to +30%. Hugging walls becomes a risk worth taking.'
+    },
     portals: {
+        group: 'experimental',
         name: 'Portals',
-        description: 'Linked portal pairs on the map: go in one, come out the other. Grab a Portal Gun to drop a new pair right in front of you.'
+        description: 'Linked portal pairs on the map: go in one, come out the other. Grab a Portal Gun to drop a new pair right in front of you (the exit shows up 1 second early).'
     },
     ak47: {
+        group: 'experimental',
         name: 'AK-47',
-        description: 'Grab the gun pickup and fire for 4 seconds. Bullets punch holes in trails and kill any head they hit.'
+        description: 'A rare gun pickup: fire for 4 seconds. Bullets punch holes in trails. Turn on "Lethal bullets" to make them kill heads too.'
+    },
+    ak47kills: {
+        group: 'experimental',
+        name: 'Lethal bullets',
+        description: 'With AK-47 on: bullets also kill any head they hit, and the shooter gets the kill.'
     },
     echoes: {
+        group: 'experimental',
         name: 'Time Echoes',
-        description: 'Every few seconds your timeline splits: an echo of you replays your last 5 seconds of steering from where you are now. Its trail kills, you included.'
+        description: 'Every few seconds your timeline splits: an echo of you replays your last 5 seconds of steering from where you are now. Its trail is drawn lighter and kills, you included.'
     },
     jump: {
+        group: 'experimental',
         name: 'Jump',
-        description: 'Press left and right at the same moment to jump over trails. 3 jumps per round.'
+        description: 'Press left and right together (within 80 ms) to jump over trails. 3 jumps per round, and in Battle Royale one more at every storm phase.'
     },
     quantum: {
+        group: 'experimental',
         name: 'Superposition',
-        description: 'Grab the quantum pickup and you split in two. Your branch steers mirrored (left turns it right). If one branch crashes you live on as the other. After 7 seconds the wave function collapses onto one of them at random.'
+        description: 'Grab the violet double-ring pickup and you split in two. Your branch steers mirrored (left turns it right). If one branch crashes you live on as the other. After 7 seconds the wave function collapses onto one of them at random.'
     }
 };
+
+/**
+ * Experiment groups, in display order
+ *
+ * @type {Array}
+ */
+BaseRoomConfig.prototype.experimentGroups = [
+    {id: 'party', name: 'Party extras', subtitle: 'keep everyone in the game'},
+    {id: 'experimental', name: 'Experimental', subtitle: 'weird and unbalanced'}
+];
 
 /**
  * Default experiment flags (all off)
@@ -146,6 +196,7 @@ BaseRoomConfig.prototype.getExperimentList = function()
             if (this.experimentInfo.hasOwnProperty(name)) {
                 this.experimentList.push({
                     id: name,
+                    group: this.experimentInfo[name].group || 'experimental',
                     name: this.experimentInfo[name].name,
                     description: this.experimentInfo[name].description
                 });
@@ -154,4 +205,26 @@ BaseRoomConfig.prototype.getExperimentList = function()
     }
 
     return this.experimentList;
+};
+
+/**
+ * Experiments of one group, for the settings view
+ *
+ * @param {String} group
+ *
+ * @return {Array}
+ */
+BaseRoomConfig.prototype.getExperimentGroup = function(group)
+{
+    if (!this.experimentGroupLists) {
+        this.experimentGroupLists = {};
+    }
+
+    if (!this.experimentGroupLists[group]) {
+        this.experimentGroupLists[group] = this.getExperimentList().filter(function (experiment) {
+            return experiment.group === group;
+        });
+    }
+
+    return this.experimentGroupLists[group];
 };

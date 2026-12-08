@@ -1,4 +1,4 @@
-// Rule checks for the experimental options (portals, AK-47, time echoes, jump, superposition), run on the real server code.
+// Rule checks for the experimental options (portals, AK-47, time echoes, jump), run on the real server code.
 // Usage: node scripts/test-experiments.js
 import { readFileSync, globSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -16,11 +16,19 @@ for (const pattern of ['src/shared/**/*.js', 'src/server/*/**/*.js']) {
 }
 const ctx = vm.createContext({ require: createRequire(join(root, 'bin', 'x.cjs')), console, setTimeout, clearTimeout, setInterval, clearInterval, process });
 vm.runInContext(files.map(f => readFileSync(join(root, f), 'utf8')).join('\n'), ctx);
+// New rooms start on the "LAN night" preset: the rule tests start from a blank config instead
+vm.runInContext(`function resetConfig(config) {
+    config.experiments = config.getDefaultExperiments();
+    config.setArcade(false);
+    config.setOg(false);
+    for (var bonus in config.bonuses) { config.bonuses[bonus] = true; }
+}`, ctx);
 
 // A game in the middle of a round with the given experiments on
 const makeGame = vm.runInContext(`(function (experiments, players, mode) {
     var room = new Room('test');
     room.controller = { clients: new Collection() };
+    resetConfig(room.config);
     room.config.setMode(mode || 'classic');
     for (var i = 0; i < experiments.length; i++) { room.config.setExperiment(experiments[i], true); }
     for (i = 0; i < players; i++) { room.addPlayer(new Player({ id: i }, 'P' + i)); }
@@ -45,12 +53,14 @@ const freeze = (game) => { for (const av of game.avatars.items) { place(av, 5 + 
 
 test('room config: experiments are off by default, toggle, serialize and reload', () => {
     const room = new ctx.Room('cfg');
+    ctx.resetConfig(room.config);
     assert.equal(room.config.getActiveExperiments().length, 0);
     assert.equal(room.config.setExperiment('portals', true), true);
     assert.equal(room.config.setExperiment('nope', true), false);
     const data = JSON.parse(JSON.stringify(room.config.serialize()));
     assert.equal(data.experiments.portals, true);
     const other = new ctx.Room('cfg2');
+    ctx.resetConfig(other.config);
     other.config.setExperiments(data.experiments);
     assert.equal(other.config.getActiveExperiments().join(), 'portals');
     assert.equal(new ctx.Game(room).experiments.experiments.length, 1);
@@ -91,7 +101,12 @@ test('portals: the Portal Gun opens a pair in front of the curve, and it closes 
     portals.onPickup(a);
     assert.equal(portals.pairs.length, 2);
     const gun = portals.pairs[1];
-    assert.ok(Math.abs(gun.a[0] - 59) < 0.01 && Math.abs(gun.a[1] - 50) < 0.01, 'entrance 9 units ahead');
+    assert.ok(Math.abs(gun.a[0] - 68) < 0.01 && Math.abs(gun.a[1] - 50) < 0.01, 'entrance 18 units ahead');
+    assert.ok(gun.arm > 0, 'the exit shows up before it works');
+    const probe = { x: gun.a[0] - 1, y: gun.a[1], angle: 0 };
+    assert.equal(portals.tryTeleport(probe, 0.6), false, 'not armed yet');
+    portals.update(portals.armTime);
+    assert.equal(portals.tryTeleport(probe, 0.6), true, 'armed after a second');
     for (let t = 0; t < portals.gunLifetime + 200; t += 100) { portals.update(100); }
     assert.equal(portals.pairs.length, 1, 'gun pair closed, fixed pair stays');
 });
@@ -100,7 +115,8 @@ test('pickups spawn on the map and are caught by touching them', () => {
     const game = makeGame(['ak47'], 2);
     const list = events(game);
     freeze(game);
-    for (let t = 0; t < 6000; t += 100) { game.update(100); }
+    // The gun is rare (weight 0.4): wait long enough for one
+    for (let t = 0; t < 120000 && !game.experiments.pickups.length; t += 100) { game.update(100); }
     const pickup = game.experiments.pickups[0];
     assert.ok(pickup && pickup.kind === 'ak47', 'a gun pickup spawned');
     const [a] = game.avatars.items;
@@ -124,8 +140,19 @@ test('AK-47: bullets punch holes in trails', () => {
     assert.ok(game.world.getBody(new ctx.Body(60, 30, 0.3)), 'rest of the trail is still there');
 });
 
-test('AK-47: a bullet kills the head it hits and credits the shooter', () => {
+test('AK-47: by default bullets fly past heads and only cut trails', () => {
     const game = makeGame(['ak47'], 3);
+    freeze(game);
+    const [a, b] = game.avatars.items;
+    place(a, 40, 50, 0, true);
+    place(b, 55, 50, Math.PI / 2, true);
+    game.experiments.get('ak47').onPickup(a);
+    for (let t = 0; t < 800; t += 16) { game.update(16); }
+    assert.equal(b.alive, true, 'not lethal without "Lethal bullets"');
+});
+
+test('AK-47: with Lethal bullets, a bullet kills the head it hits and credits the shooter', () => {
+    const game = makeGame(['ak47', 'ak47kills'], 3);
     const guns = game.experiments.get('ak47');
     freeze(game);
     const [a, b, c] = game.avatars.items;
@@ -279,7 +306,7 @@ test('superposition: the branch can crash on its own, and the timer collapses it
 });
 
 test('everything on, eight bots, long match: no crash', () => {
-    const game = makeGame(['portals', 'ak47', 'echoes', 'jump', 'quantum'], 8, 'royale');
+    const game = makeGame(['portals', 'ak47', 'ak47kills', 'echoes', 'jump', 'revenge', 'shield', 'killcredit', 'awards', 'airdrops', 'slipstream', 'quantum'], 8, 'royale');
     for (const av of game.avatars.items) { av.printManager.start(); }
     for (let t = 0, i = 0; t < 90000 && game.inRound; t += 16, i++) {
         if (i % 40 === 0) {
@@ -288,7 +315,7 @@ test('everything on, eight bots, long match: no crash', () => {
                 if (Math.random() < 0.05) { game.experiments.jump(av); }
             }
         }
-        if (i % 300 === 0) { game.experiments.spawnPickup(game.experiments.getPickupTypes()[(i / 300) % 3]); }
+        if (i % 300 === 0) { const types = game.experiments.getPickupTypes(); game.experiments.spawnPickup(types[i % types.length]); }
         game.update(16);
         if (game.getAliveAvatars().count() <= 1) { break; }
     }

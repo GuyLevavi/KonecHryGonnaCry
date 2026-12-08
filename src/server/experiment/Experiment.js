@@ -1,5 +1,5 @@
 /**
- * Experiment: one weird extra (portals, guns, echoes, jump), run by the ExperimentManager.
+ * Experiment: one extra (portals, guns, echoes, jump, revenge riders...), run by the ExperimentManager.
  *
  * @param {ExperimentManager} manager
  */
@@ -22,6 +22,13 @@ Experiment.prototype.name = 'experiment';
  * @type {String|null}
  */
 Experiment.prototype.pickup = null;
+
+/**
+ * Pickup weight: 1 is normal, under 1 is rarer
+ *
+ * @type {Number}
+ */
+Experiment.prototype.pickupWeight = 1;
 
 /**
  * New round: reset everything
@@ -51,6 +58,70 @@ Experiment.prototype.update = function(step) {};
  * @param {Avatar} avatar
  */
 Experiment.prototype.onPickup = function(avatar) {};
+
+/**
+ * A curve died
+ *
+ * @param {Avatar} victim
+ * @param {Avatar|null} killer
+ * @param {String|null} reason
+ */
+Experiment.prototype.onKill = function(victim, killer, reason) {};
+
+/**
+ * Can this experiment save a curve from crashing into a body?
+ *
+ * @param {Avatar} avatar
+ * @param {Body} body
+ *
+ * @return {Boolean}
+ */
+Experiment.prototype.absorb = function(avatar, body)
+{
+    return false;
+};
+
+/**
+ * Steering input (also from dead players)
+ *
+ * @param {Avatar} avatar
+ * @param {Number} move
+ */
+Experiment.prototype.onMove = function(avatar, move) {};
+
+/**
+ * A curve is about to die (crash, wall, bullet): return true to keep it alive
+ *
+ * @param {Avatar} avatar
+ * @param {Body|null} killer
+ * @param {String} reason
+ *
+ * @return {Boolean}
+ */
+Experiment.prototype.preventDeath = function(avatar, killer, reason)
+{
+    return false;
+};
+
+/**
+ * A curve caught a power-up or pickup
+ *
+ * @param {Avatar} avatar
+ */
+Experiment.prototype.onBonus = function(avatar) {};
+
+/**
+ * The storm (zone) entered a new phase
+ *
+ * @param {Zone} zone
+ * @param {Number} index
+ */
+Experiment.prototype.onZonePhase = function(zone, index) {};
+
+/**
+ * The game is over
+ */
+Experiment.prototype.onEnd = function() {};
 
 /**
  * Events to send to a spectator joining mid-round

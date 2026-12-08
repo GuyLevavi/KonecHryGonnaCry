@@ -24,7 +24,8 @@ function KillLogController($scope, $interpolate, client)
         hole: $interpolate('<span style="color: {{ ::deadPlayer.color }}">{{ ::deadPlayer.name }}</span> fell into the black hole'),
         shot: $interpolate('<span style="color: {{ ::deadPlayer.color }}">{{ ::deadPlayer.name }}</span> was shot by <span style="color: {{ ::killerPlayer.color }}">{{ ::killerPlayer.name }}</span>'),
         echo: $interpolate('<span style="color: {{ ::deadPlayer.color }}">{{ ::deadPlayer.name }}</span> crashed into the past of <span style="color: {{ ::killerPlayer.color }}">{{ ::killerPlayer.name }}</span>'),
-        quantum: $interpolate('<span style="color: {{ ::deadPlayer.color }}">{{ ::deadPlayer.name }}</span> crashed into a quantum branch of <span style="color: {{ ::killerPlayer.color }}">{{ ::killerPlayer.name }}</span>')
+        quantum: $interpolate('<span style="color: {{ ::deadPlayer.color }}">{{ ::deadPlayer.name }}</span> crashed into a quantum branch of <span style="color: {{ ::killerPlayer.color }}">{{ ::killerPlayer.name }}</span>'),
+        revenge: $interpolate('<span style="color: {{ ::deadPlayer.color }}">{{ ::deadPlayer.name }}</span> hit the revenge wall of <span style="color: {{ ::killerPlayer.color }}">{{ ::killerPlayer.name }}</span>')
     };
 
     this.clear = this.clear.bind(this);
@@ -57,7 +58,8 @@ KillLogController.prototype.onDie = function(e)
  * @param {string} message
  */
 KillLogController.prototype.display = function(message) {
-    var content = '<span class="message-icon icon-dead"></span>' + this.templates[message.type](message),
+    var template = this.templates[message.type] || (message.killerPlayer ? this.templates.crash : this.templates.wall),
+        content  = '<span class="message-icon icon-dead"></span>' + template(message),
         item    = this.element.children[0];
 
     item.innerHTML = content;

@@ -20,7 +20,9 @@ function RoomConfigController($scope, repository)
     this.setVariable  = this.setVariable.bind(this);
     this.setMode      = this.setMode.bind(this);
     this.toggleArcade = this.toggleArcade.bind(this);
+    this.toggleOg     = this.toggleOg.bind(this);
     this.toggleExperiment = this.toggleExperiment.bind(this);
+    this.applyNightPreset = this.applyNightPreset.bind(this);
 
     // Hydrating scope
     this.$scope.toggleBonus  = this.toggleBonus;
@@ -30,7 +32,9 @@ function RoomConfigController($scope, repository)
     this.$scope.setVariable  = this.setVariable;
     this.$scope.setMode      = this.setMode;
     this.$scope.toggleArcade = this.toggleArcade;
+    this.$scope.toggleOg     = this.toggleOg;
     this.$scope.toggleExperiment = this.toggleExperiment;
+    this.$scope.applyNightPreset = this.applyNightPreset;
 
     this.repository.on('config:open', this.digestScope);
     this.repository.on('config:max-score', this.digestScope);
@@ -38,7 +42,9 @@ function RoomConfigController($scope, repository)
     this.repository.on('config:bonus', this.digestScope);
     this.repository.on('config:mode', this.digestScope);
     this.repository.on('config:arcade', this.digestScope);
+    this.repository.on('config:og', this.digestScope);
     this.repository.on('config:experiments', this.digestScope);
+    this.repository.on('config:all', this.digestScope);
 
     this.$scope.$parent.$watch('room', this.onJoined);
 }
@@ -141,6 +147,22 @@ RoomConfigController.prototype.setMaxScore = function(maxScore)
 };
 
 /**
+ * Toggle the OG look
+ */
+RoomConfigController.prototype.toggleOg = function()
+{
+    if (this.repository.amIMaster()) {
+        var config = this.config,
+            controller = this;
+
+        this.repository.setConfigOg(!config.og, function (result) {
+            config.setOg(result.og);
+            controller.digestScope();
+        });
+    }
+};
+
+/**
  * Set variable
  */
 RoomConfigController.prototype.setMode = function(mode)
@@ -167,6 +189,27 @@ RoomConfigController.prototype.toggleExperiment = function(name)
         this.repository.setConfigExperiment(name, !config.isExperimentOn(name), function (result) {
             if (result.experiments) {
                 config.setExperiments(result.experiments);
+            }
+        });
+    }
+};
+
+/**
+ * Apply a night preset
+ *
+ * @param {String} name
+ */
+RoomConfigController.prototype.applyNightPreset = function(name)
+{
+    if (this.repository.amIMaster() && this.config.nightPresetExists(name)) {
+        var config     = this.config,
+            repository = this.repository,
+            controller = this;
+
+        this.repository.setConfigPreset(name, function (result) {
+            if (result.config) {
+                repository.applyConfig(config, result.config);
+                controller.digestScope();
             }
         });
     }

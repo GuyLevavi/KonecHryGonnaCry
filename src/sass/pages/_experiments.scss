@@ -56,3 +56,98 @@
         }
     }
 }
+
+.room .experiments-party h2 small {
+    color: #2aa876;
+}
+
+// Night presets (LAN night, OG night, Party, Royale night)
+
+.room .night-presets {
+    margin: 0 0 10px;
+
+    h2 small {
+        font-size: 13px;
+        color: #888;
+        margin-left: 8px;
+    }
+
+    .night-preset-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .night-preset {
+        cursor: pointer;
+        display: inline-block;
+        background: #f3f3f3;
+        text-transform: uppercase;
+        font-size: 15px;
+        font-weight: bold;
+        padding: 8px 16px;
+        border-bottom: 3px solid transparent;
+
+        &:hover {
+            background: #e6e6e6;
+        }
+
+        &.active {
+            background: #222;
+            color: #fff;
+            border-bottom-color: #ff2d6f;
+        }
+
+        &.custom {
+            cursor: default;
+            background: #fff;
+            color: #888;
+            border: 1px dashed #bbb;
+        }
+
+        &.disabled {
+            cursor: not-allowed;
+        }
+    }
+}
+
+// Awards on the results screen
+
+.recap-view .awards {
+    list-style: none;
+    padding: 0;
+    margin: 10px auto 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+
+    .award {
+        background: rgba(0, 0, 0, 0.55);
+        border-top: 3px solid #ffcf3d;
+        padding: 8px 14px;
+        min-width: 150px;
+        text-align: center;
+
+        span {
+            display: block;
+        }
+
+        .award-title {
+            color: #ffcf3d;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .award-name {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .award-text {
+            font-size: 12px;
+            color: #ccc;
+        }
+    }
+}

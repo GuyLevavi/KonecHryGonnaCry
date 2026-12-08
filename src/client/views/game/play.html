@@ -13,7 +13,7 @@
             </span>
 
             <div class="game-players" ng-controller="PlayerListController">
-                <div ng-repeat="avatar in ::avatars track by avatar.id" id="avatar-{{ ::avatar.id }}" class="player">
+                <div ng-repeat="avatar in ::avatars track by avatar.id" id="avatar-{{ ::avatar.id }}" class="player" style="--og-color: {{ ::avatar.player.color }};">
                     <span class="line-color-preview" style="background-color: {{ ::avatar.player.color }};"></span>
                     <span class="arrow" style="border-left-color: {{ ::avatar.player.color }};" ng-if="avatar.local"></span>
                     <span class="round-points" id="avatar-round-score-{{ ::avatar.id }}"></span>
@@ -87,6 +87,13 @@
                             <button ng-click="backToRoom()" type="button" class="btn btn-hero btn-back-to-room">
                                 Back to the room
                             </button>
+                            <ul class="awards" ng-if="awards.length">
+                                <li ng-repeat="award in awards track by $index" class="award">
+                                    <span class="award-title">{{ award.title }}</span>
+                                    <span class="award-name" style="color: {{ award.color }}">{{ award.name }}</span>
+                                    <span class="award-text">{{ award.text }}</span>
+                                </li>
+                            </ul>
                             <table class="table table-hover recap">
                                 <tbody>
                                     <tr ng-repeat="avatar in ::avatars track by avatar.id">
@@ -105,6 +112,7 @@
             </div>
             <div id="render" class="game-render">
                 <canvas id="background" class="game-background"></canvas>
+                <canvas id="ghost" class="game-ghost"></canvas>
                 <canvas id="bonus" class="game-bonus"></canvas>
                 <canvas id="game" class="game-front"></canvas>
                 <canvas id="effect" class="game-effect"></canvas>

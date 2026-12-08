@@ -169,7 +169,7 @@ Zone.unserialize = function(data)
  */
 Zone.createRoyale = function(size)
 {
-    var phases   = [[25000, 20000], [20000, 16000], [18000, 14000], [15000, 12000], [12000, 10000]],
+    var phases   = [[13000, 20000], [20000, 16000], [18000, 14000], [15000, 12000], [12000, 10000]],
         factor   = 0.62,
         x        = size / 2,
         y        = size / 2,

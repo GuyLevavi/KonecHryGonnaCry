@@ -74,12 +74,21 @@ ExperimentPortals.prototype.onRoundNew = function()
 {
     this.pairs.length = 0;
     this.cooldowns    = {};
+    this.reopen       = 0;
 };
 
 /**
  * Round start: open the fixed pair
  */
 ExperimentPortals.prototype.onStart = function()
+{
+    this.openFixed();
+};
+
+/**
+ * Open the round's fixed pair, far apart
+ */
+ExperimentPortals.prototype.openFixed = function()
 {
     var size = this.game.world.size,
         a, b, tries;
@@ -95,6 +104,13 @@ ExperimentPortals.prototype.onStart = function()
 };
 
 /**
+ * Portal Gun: time before a new pair works (ms)
+ *
+ * @type {Number}
+ */
+ExperimentPortals.prototype.armTime = 1000;
+
+/**
  * Open a pair
  *
  * @param {Array} a
@@ -103,11 +119,11 @@ ExperimentPortals.prototype.onStart = function()
  *
  * @return {Object}
  */
-ExperimentPortals.prototype.open = function(a, b, lifetime)
+ExperimentPortals.prototype.open = function(a, b, lifetime, arm)
 {
     var id     = ++this.pairId,
         colors = this.colors[(id - 1) % this.colors.length],
-        pair   = {id: id, a: a, b: b, colors: colors, life: lifetime || 0};
+        pair   = {id: id, a: a, b: b, colors: colors, life: lifetime || 0, arm: arm || 0};
 
     while (this.pairs.length >= this.maxPairs) {
         this.close(this.getOldestTemporary() || this.pairs[0]);
@@ -160,12 +176,34 @@ ExperimentPortals.prototype.update = function(step)
     for (i = this.pairs.length - 1; i >= 0; i--) {
         pair = this.pairs[i];
 
+        if (pair.arm > 0) {
+            pair.arm -= step;
+        }
+
         if (pair.life > 0) {
             pair.life -= step;
 
             if (pair.life <= 0) {
                 this.close(pair);
+                continue;
             }
+        }
+
+        // The storm moves on: a portal left outside the safe zone closes (the fixed pair moves inside)
+        if (this.game.zone && (!this.game.zone.contains(pair.a[0], pair.a[1], this.radius) || !this.game.zone.contains(pair.b[0], pair.b[1], this.radius))) {
+            this.close(pair);
+
+            if (!pair.life) {
+                this.reopen = 1500;
+            }
+        }
+    }
+
+    if (this.reopen > 0) {
+        this.reopen -= step;
+
+        if (this.reopen <= 0 && this.game.zone && this.game.zone.radius > this.radius * 8) {
+            this.openFixed();
         }
     }
 
@@ -203,6 +241,10 @@ ExperimentPortals.prototype.tryTeleport = function(entity, radius)
 
     for (i = this.pairs.length - 1; i >= 0; i--) {
         pair = this.pairs[i];
+
+        if (pair.arm > 0) {
+            continue;
+        }
 
         if (this.touches(entity, pair.a, radius)) {
             to = pair.b;
@@ -262,14 +304,15 @@ ExperimentPortals.prototype.touches = function(entity, portal, radius)
 ExperimentPortals.prototype.onPickup = function(avatar)
 {
     var size     = this.game.world.size,
-        distance = 9,
+        distance = 18,
         margin   = this.radius + 2,
         ax       = Math.min(size - margin, Math.max(margin, avatar.x + Math.cos(avatar.angle) * distance)),
         ay       = Math.min(size - margin, Math.max(margin, avatar.y + Math.sin(avatar.angle) * distance)),
         exit     = this.manager.getFreePosition(this.radius, 10);
 
     this.game.blast(exit[0], exit[1], this.radius + 1.5);
-    this.open([ax, ay], exit, this.gunLifetime);
+    // The pair shows up right away but only works after armTime, so everyone sees where the exit is
+    this.open([ax, ay], exit, this.gunLifetime, this.armTime);
 };
 
 /**
@@ -288,7 +331,8 @@ ExperimentPortals.prototype.serialize = function(pair)
         b: [this.round(pair.b[0]), this.round(pair.b[1])],
         colors: pair.colors,
         radius: this.radius,
-        life: Math.round(pair.life)
+        life: Math.round(pair.life),
+        arm: Math.max(0, Math.round(pair.arm || 0))
     };
 };
 

@@ -3,6 +3,19 @@ Konec Hry
 
 **Gonna cry?** A LAN multiplayer curve game for a room full of friends, built on [Curvytron](https://github.com/Curvytron/curvytron) (MIT). It runs fully offline: no CDNs, no external fonts.
 
+## Presets
+
+The room settings (gear icon) start with four one-click **presets**. A preset sets the mode, look, power-ups and extras together, and you can still change anything after. Any change shows "Custom".
+
+| Preset | What you get |
+|---|---|
+| LAN night (default for new rooms) | Classic, Extended Arcade without Bomb and Cheese, Jump as the one escape, revenge riders, underdog shield, awards, airdrops. |
+| OG night | OG look, Classic, no power-ups, no extras. |
+| Party | Mode Roulette, Extended Arcade, Jump and Portals, revenge riders, kill credit, awards. |
+| Royale night | Battle Royale, Jump (one back per storm phase), a rare AK-47 that only cuts trails, airdrops, revenge riders, awards. No Bomb or Cheese. |
+
+The curated presets follow the gameplay review's rule: at most two new ways to escape a trap per preset, so the squeeze stays tense.
+
 ## Game modes
 
 Pick a mode in the room settings (gear icon). Every mode works with the map size slider and the power-up list.
@@ -10,31 +23,54 @@ Pick a mode in the room settings (gear icon). Every mode works with the map size
 | Mode | What happens |
 |---|---|
 | Classic | The original game: survive, score points, first to the victory score wins. |
-| Battle Royale | One life, one round. The map is bigger and a storm zone shrinks in 5 phases. Outside the zone you have 2 seconds before you die. Last curve alive wins. |
-| Hot Potato | A bomb jumps to a random curve. The carrier is faster and passes it on by touching another head. When the fuse runs out, the carrier explodes and clears trails around them. |
+| Battle Royale | One life, one round. The map is bigger and a storm zone shrinks in 5 phases (the first shrink starts after 13 s). Outside the zone you have 2 seconds before you die. Last curve alive wins. |
+| Hot Potato | A bomb jumps to a random curve after 1.5s, with a 7s fuse. The carrier is faster and passes it on by touching another head. When the fuse runs out, the carrier explodes and clears trails around them. |
 | Black Hole | A hole in the middle grows all round, bends every curve towards it and swallows trails and players. |
 | Body Swap | Every 9 to 15 seconds, after a 2 second warning, all living curves swap places with each other. |
+| Roulette | Every round plays Classic, Hot Potato, Black Hole or Body Swap at random (never the same twice in a row), with a big title card. |
 
-**Map size** goes from x0.5 to x3. Battle Royale adds its own x1.6 on top.
+**Map size** goes from x0.5 to x3, and starts at x1.2. Battle Royale adds its own x1.6 on top.
+
+**Hole size** sets how big the gaps in the trails are. The default is x0.7 of the old Curvytron holes, so they are harder to slip through. All the way left turns holes off, all the way right is x1.6.
+
+**OG mode** (Look section) makes the game look like the 1995 Achtung, die Kurve: a black arena with a yellow frame, chunky low-res trails, yellow square heads, no explosions and a monospace scoreboard in the player colors. It only changes the look, so it works with every mode.
+
+**Colors** are a fixed list of 17 named colors. The first six are the original Achtung players with their original colors: Fred, Greenlee, Pinkney, Bluebell, Willem and Greydon. Then come Cyanide, Lemmy, Navy Seal, Lavendork, Whitney, Brownie, Salmonella, Goldie Hawn, Minty Python, Limey and Purplexed. They were picked to be as different from each other as possible on a dark background. Two players in a room can't have the same color, and a new player gets the free color that stands out most from the ones already taken.
 
 **Extended Arcade** (toggle in the Bonus section) adds six power-ups, each of which can be turned off on its own:
 
 * Bomb: clears all trails near you.
-* Hide: opponents' heads and trails become invisible for 4s.
-* Cheese: opponents' trails get full of holes for 6s.
-* Drunk: opponents' steering wobbles for 5s.
+* Hide: for 4s, opponents' fresh trail fades out right behind their heads. It is still deadly, and it fades back in about 2s later (or when Hide ends).
+* Cheese (chaos): punches 8 to 30 holes, big enough to drive through, all over your opponents' trails. They can escape through them too.
+* Drunk: for 5s, opponents' steering reacts about 0.3s late and they sway slowly from side to side.
 * Closing Walls: a temporary zone closes in on everyone.
 * Bubbles: five more power-ups pop onto the map.
 
-**Experimental** (bottom of the room settings) has weird, unbalanced extras. They work with every mode and each one can be turned on or off on its own:
+**Party extras** keep everyone in the game. Each one is a toggle and works with every mode:
 
-* Portals: one linked pair of portals stays open all round. Curves and bullets go in one and come out of the other, still heading the same way. The Portal Gun pickup drops a 15-second pair right in front of you.
-* AK-47: grab the gun pickup and fire straight ahead for 4 seconds. Bullets punch holes in trails and kill any head they hit.
-* Time Echoes: every 11 seconds (with a warning) each curve's timeline splits. An echo branches off and replays your last 5 seconds of steering. Its trail kills everyone, you included.
-* Jump: press left and right at the same moment (within 80 ms) to hop over trails; rolling from one key to the other does not jump. You get 3 jumps per round, shown as dots under your curve.
+* Revenge riders: when you die, you ride the arena edge with your turn keys. Press both keys together to drop a short wall pointing inward (one at a time, every 7 seconds, it grows in over 0.6 s so people can react). A kill on your wall scores you a point. This is the answer to waiting 3 minutes after dying first in Battle Royale.
+* Underdog shield: from the second round, the last-place player (bottom third with 6 or more) starts with a ring that absorbs one crash into a trail.
+* Kill credit: +1 point to whoever's trail, wall or bullet killed you. Your own trail gives nothing.
+* Awards: titles on the results screen (Butcher, Cockroach, Kamikaze, Hoarder, Avenger, Wall Hugger).
+* Airdrops: at each storm phase (Battle Royale, Closing Walls) a target appears in the next safe zone, and 3 s later a Master power-up (or the AK-47, if it's on) lands there.
+* Slipstream: driving close along any trail speeds you up to +30%.
+
+**Experimental** has weird, unbalanced extras, again each one a toggle:
+
+* Portals: one linked pair of portals stays open all round. Curves and bullets go in one and come out of the other, still heading the same way. The Portal Gun pickup drops a 15-second pair 18 units in front of you; it shows up 1 second before it works. Portals that end up outside the storm close (the fixed pair reopens inside).
+* AK-47: a rare gun pickup. Fire straight ahead for 4 seconds. Bullets punch holes in trails.
+* Lethal bullets: with AK-47, bullets also kill heads and credit the shooter.
+* Time Echoes: every 11 seconds (with a warning) each curve's timeline splits. An echo branches off and replays your last 5 seconds of steering. Its trail is drawn lighter, uses the room's hole size, and kills everyone, you included. The first split comes at 8 s on maps x1.2 and up, 12 s on smaller ones.
+* Jump: press left and right at the same moment (within 80 ms) to hop over trails; rolling from one key to the other does not jump. You get 3 jumps per round, shown as dots under your curve, and one more at every storm phase in Battle Royale.
 * Superposition: grab the violet double-ring pickup and your curve splits in two. The branch steers with your keys mirrored (left turns it right) and its trail kills. If either branch crashes into a trail, a wall or a bullet, you carry on as the other one. After 7 seconds (1.5 s of flicker first) the wave function collapses onto one branch at random. Storm, hot potato and black hole deaths are never saved.
 
+Experiment pickups follow the **Bonus quantity** slider like power-ups do. With OG mode on, pickups, portals, walls and shields are drawn flat and square, and deaths get a small yellow square flash instead of an explosion.
+
 ## Running it
+
+On Linux with Nix (flakes on), in a clone: `nix run .` to play, `nix build` (runs every test while building), `nix develop` for a dev shell. See [doc/linux.md](doc/linux.md) for Nix and plain Node, LAN play and testing.
+
+From source (needs internet for `npm install`):
 
 ```sh
 npm install
@@ -42,9 +78,20 @@ npm run build
 npm start            # then open http://<your-ip>:8020 on every machine
 ```
 
+Set `PORT=9000` to use another port (it overrides `config.json`).
+
+## Offline / airgapped packages
+
+`scripts/package-offline.sh` builds the game and writes two zips to `dist/`. You need internet only while it runs. The zips don't need it at all.
+
+| Package | What it is | How to run |
+|---|---|---|
+| `konec-hry-<ver>.zip` | Prebuilt game with production `node_modules`, plus `start.sh` / `start.cmd` | Node.js 20+ on the host, then `./start.sh` or double-click `start.cmd`. See [deploy/local/README.txt](deploy/local/README.txt). |
+| `konec-hry-openshift-<ver>.zip` | The same prebuilt game, plus a Containerfile (`BASE_IMAGE` arg for your internal Quay's Node image), kustomize manifests, an OpenShift Template and build scripts | `podman build` / in-cluster build, then `oc apply -k manifests/` or `oc process -f template.yaml ... \| oc apply -f -`. See [deploy/openshift/README.md](deploy/openshift/README.md). |
+
 ## Tests and bots
 
-* `npm test` runs the rule tests for every mode and power-up.
+* `npm test` runs the rule tests for every mode, power-up, preset and extra (43 tests).
 * `npm run simulate -- royale 8 1` plays headless bot matches with the real server code. Arguments: `[mode] [players] [rounds] [--arcade] [--map=-1..1] [--quiet]`.
 
 ---

@@ -20,6 +20,13 @@ ExperimentGuns.prototype.name   = 'ak47';
 ExperimentGuns.prototype.pickup = 'ak47';
 
 /**
+ * The gun is rarer than other pickups
+ *
+ * @type {Number}
+ */
+ExperimentGuns.prototype.pickupWeight = 0.4;
+
+/**
  * Firing time per pickup (ms)
  *
  * @type {Number}
@@ -234,6 +241,11 @@ ExperimentGuns.prototype.hitHead = function(bullet)
         if (!avatar.alive || (avatar === bullet.owner && bullet.age < 400)) { continue; }
 
         if (this.manager.getDistance(avatar.x, avatar.y, bullet.x, bullet.y) < avatar.radius + this.bulletRadius + 0.25) {
+            // Tame by default: bullets only cut trails, unless "Lethal bullets" is on
+            if (!this.manager.isOn('ak47kills')) {
+                return false;
+            }
+
             if (!avatar.invincible) {
                 this.manager.kill(avatar, bullet.owner, 'shot');
             }

@@ -1,0 +1,10 @@
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: konec-hry
+  labels:
+    app.kubernetes.io/name: konec-hry
+    app.kubernetes.io/part-of: konec-hry
+spec:
+  lookupPolicy:
+    local: true

@@ -44,6 +44,27 @@ ExperimentEchoes.prototype.interval = 11000;
 ExperimentEchoes.prototype.firstSplit = 8000;
 
 /**
+ * Time before the first split on maps smaller than x1.2 (ms)
+ *
+ * @type {Number}
+ */
+ExperimentEchoes.prototype.firstSplitSmall = 12000;
+
+/**
+ * Length of an echo's hole: the same as the owner's holes, so the room's "Hole size" applies
+ *
+ * @param {Object} echo
+ *
+ * @return {Number}
+ */
+ExperimentEchoes.prototype.getHoleLength = function(echo)
+{
+    var printManager = echo.owner.printManager;
+
+    return printManager.holeDistance * printManager.holeFactor * (0.8 + Math.random() * 0.5);
+};
+
+/**
  * Warning before a split (ms)
  *
  * @type {Number}
@@ -86,7 +107,10 @@ ExperimentEchoes.prototype.onRoundNew = function()
  */
 ExperimentEchoes.prototype.onStart = function()
 {
-    this.timer  = this.firstSplit;
+    // Small maps fill up fast: give them a bit longer before the first split
+    var config = this.game.room ? this.game.room.config : null;
+
+    this.timer  = config && config.getMapSizeFactor() < 1.2 ? this.firstSplitSmall : this.firstSplit;
     this.warned = false;
 };
 
@@ -245,7 +269,13 @@ ExperimentEchoes.prototype.updateEchoes = function(step)
 
             if (echo.printLeft <= 0) {
                 echo.printing  = !echo.printing;
-                echo.printLeft = echo.printing ? 45 + Math.random() * 30 : 4 + Math.random() * 1.5;
+                echo.printLeft = echo.printing ? 45 + Math.random() * 30 : this.getHoleLength(echo);
+
+                // "No holes" in the room: echoes don't get any either
+                if (!echo.printing && !(echo.printLeft > 0)) {
+                    echo.printing  = true;
+                    echo.printLeft = 45 + Math.random() * 30;
+                }
             }
 
             this.mark(echo, false);
