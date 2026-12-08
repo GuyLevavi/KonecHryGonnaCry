@@ -5,8 +5,13 @@
 #   scripts/package-offline.sh            -> dist/konec-hry-<ver>.zip            local Node.js bundle
 #                                            dist/konec-hry-openshift-<ver>.zip  OpenShift bundle (Containerfile + manifests)
 #
+#   optional                              dist/konec-hry-image-<ver>.tar.gz  container image (docker/podman save)
+#
 # Env: VERSION=1.0     version label (default: git describe, else package.json version)
 #      SKIP_BUILD=1    reuse the existing bin/ and web/ build output
+#      NODE_LINUX=...  path to an official node-v22.x-linux-x64.tar.xz: bundled as node/ (start.sh uses it)
+#      NODE_WIN=...    path to an official win-x64 node.exe: bundled as node/node.exe (start.cmd uses it)
+#      IMAGE_BASE=...  build the OpenShift image on this Node.js 20+ base and save it as a tarball
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -46,11 +51,30 @@ chmod +x "$LOCAL/start.sh"
 # Windows files get CRLF line endings.
 for f in start.cmd README.txt; do sed 's/\r$//; s/$/\r/' "deploy/local/$f" > "$LOCAL/$f"; done
 
+# Bundled Node.js, so the host needs nothing installed.
+if [ -n "${NODE_LINUX:-}" ]; then
+  mkdir -p "$LOCAL/node"
+  tar -xJf "$NODE_LINUX" -C "$LOCAL/node" --strip-components=1
+  rm -rf "$LOCAL/node/include" "$LOCAL/node/share"
+fi
+if [ -n "${NODE_WIN:-}" ]; then
+  mkdir -p "$LOCAL/node"
+  cp "$NODE_WIN" "$LOCAL/node/node.exe"
+fi
+
 # --- OpenShift bundle -----------------------------------------------------------
 mkdir -p "$OCP"
 cp -r deploy/openshift/. "$OCP/"
 cp -r "$APP" "$OCP/app"
 chmod +x "$OCP"/scripts/*.sh
+
+# --- container image tarball (optional) ------------------------------------------
+if [ -n "${IMAGE_BASE:-}" ]; then
+  ENGINE="$(command -v podman || command -v docker)"
+  "$ENGINE" build --build-arg BASE_IMAGE="$IMAGE_BASE" -f "$OCP/Containerfile" -t "localhost/konec-hry:$VERSION" "$OCP"
+  "$ENGINE" save "localhost/konec-hry:$VERSION" | gzip > "$DIST/konec-hry-image-$VERSION.tar.gz"
+  echo "Wrote dist/konec-hry-image-$VERSION.tar.gz ($(du -h "$DIST/konec-hry-image-$VERSION.tar.gz" | cut -f1))"
+fi
 
 # --- archives -------------------------------------------------------------------
 cd "$DIST"

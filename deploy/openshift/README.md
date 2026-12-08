@@ -1,121 +1,159 @@
-# Konec Hry on OpenShift (airgapped)
+# Konec Hry on OpenShift (airgapped), step by step
 
-This folder runs Konec Hry as a single pod behind a Route on a disconnected
-OpenShift cluster. The image is built from the **prebuilt** bundle, so the
-build needs no npm registry and no internet. All it needs is a Node.js base
-image that your internal Quay already mirrors.
+This runs Konec Hry as one pod behind a Route on a disconnected OpenShift
+cluster. Nothing here needs the internet, an npm registry or Red Hat's
+registries. You carry two files into the airgap:
 
-## 0. Get the bundle
+| File | What it is |
+|---|---|
+| `konec-hry-openshift-<ver>.zip` | This folder: manifests, Template, scripts, plus `app/` (the prebuilt game) |
+| `konec-hry-image-<ver>.tar.gz` | The ready-made container image (`podman load` / `docker load`) |
 
-On a machine with internet (once), in the repo:
+If you only have the zip, you can still build the image inside the airgap
+(section 5).
+
+```
+Containerfile   how the image is built (only needed for section 5)
+app/            the prebuilt game (only in the zip)
+manifests/      Deployment, Service, Route + kustomization.yaml   (oc apply -k manifests/)
+template.yaml   the same objects as an OpenShift Template          (oc process -f ... | oc apply -f -)
+build/          ImageStream + BuildConfig for an in-cluster build (section 5)
+scripts/        push-image.sh, deploy.sh, build-with-podman.sh, build-in-cluster.sh
+```
+
+## 0. What you need
+
+- The `oc` command line tool, on a machine inside the airgap that can reach
+  the cluster's API (`https://api.<cluster>:6443`).
+- An OpenShift user that can create a project. Step 2 needs a cluster admin
+  **once**, unless you push to your own registry instead.
+- `podman` (or `docker`) on that same machine, to load and push the image.
+
+## 1. Log in and create a project
 
 ```sh
-scripts/package-offline.sh          # -> dist/konec-hry-openshift-<ver>.zip
+oc login https://api.<cluster>:6443 -u <user>     # or paste the "Copy login command" token from the web console
+oc new-project konec-hry
+unzip konec-hry-openshift-<ver>.zip && cd konec-hry-openshift-<ver>
 ```
 
-Carry the zip into the airgap and unzip it. It holds this folder plus `app/`
-(the built game with production `node_modules`). Every command below runs from
-the unzipped folder.
+Every command below runs from that unzipped folder.
 
+## 2. Put the image where the cluster can pull it
+
+**Option A: the cluster's own registry (simplest, no Quay needed).**
+The built-in registry needs a public route so podman can push to it. A
+cluster admin turns it on once:
+
+```sh
+oc patch configs.imageregistry.operator.openshift.io/cluster --type merge -p '{"spec":{"defaultRoute":true}}'
 ```
-Containerfile        ARG BASE_IMAGE -> COPY app /app -> USER 1001, CMD node bin/curvytron.cjs
-app/                 prebuilt game (only in the zip)
-manifests/           Deployment, Service, Route + kustomization.yaml   (oc apply -k manifests/)
-template.yaml        same objects as an OpenShift Template            (oc process -f ... | oc apply -f -)
-build/               ImageStream + BuildConfig for an in-cluster build (optional)
-scripts/             build-with-podman.sh, build-in-cluster.sh, deploy.sh
+
+Then, as your normal user, in project `konec-hry`:
+
+```sh
+./scripts/push-image.sh ../konec-hry-image-<ver>.tar.gz
 ```
 
-## 1. Build the image
+It loads the tarball, logs podman in with your `oc` token, and pushes to
+`<registry route>/konec-hry/konec-hry:<ver>`. The pod pulls it as
+`image-registry.openshift-image-registry.svc:5000/konec-hry/konec-hry:<ver>`,
+which is already the default in `manifests/kustomization.yaml`.
 
-The base image is always a parameter. Use any Node.js **20+** image with
-`/bin/sh`, `chown` and `chmod`, for example your Quay mirror of
-`ubi9/nodejs-22-minimal` (or `ubi9/nodejs-24-minimal`).
-
-**Option A: podman, push to Quay** (works even if Docker builds are disabled)
+**Option B: an internal Quay or mirror registry you already have.**
 
 ```sh
 podman login quay.example.internal
-BASE_IMAGE=quay.example.internal/ubi9/nodejs-22-minimal:latest \
-IMAGE=quay.example.internal/games/konec-hry:1.0 \
-./scripts/build-with-podman.sh
+REGISTRY=quay.example.internal/games ./scripts/push-image.sh ../konec-hry-image-<ver>.tar.gz
 ```
 
-Plain podman works too:
-`podman build --build-arg BASE_IMAGE=... -t quay.example.internal/games/konec-hry:1.0 . && podman push ...`
-
-**Option B: in-cluster build with only `oc`** (needs the Docker build strategy)
-
-```sh
-oc new-project konec-hry        # or: oc project <existing>
-BASE_IMAGE=quay.example.internal/ubi9/nodejs-22-minimal:latest \
-PULL_SECRET=quay-pull \
-./scripts/build-in-cluster.sh   # -> imagestream konec-hry:1.0 in this namespace
-```
-
-`PULL_SECRET` is optional and only needed if Quay requires auth for the base
-image. Without the script: `oc apply -k build/`, edit `dockerStrategy.from`
-in the BuildConfig, then `oc start-build konec-hry --from-dir=. --follow`.
-The image then lives at
-`image-registry.openshift-image-registry.svc:5000/<namespace>/konec-hry:1.0`.
-
-## 2. Deploy
-
-Pick one of these.
-
-**`oc apply -k`**: set the image in `manifests/kustomization.yaml`:
-
-```yaml
-images:
-  - name: konec-hry
-    newName: quay.example.internal/games/konec-hry
-    newTag: "1.0"
-```
-
-```sh
-oc apply -k manifests/
-oc rollout status deploy/konec-hry
-oc get route konec-hry
-```
-
-**`oc apply -f`** with the Template (no file edits):
-
-```sh
-oc process -f template.yaml -p IMAGE=quay.example.internal/games/konec-hry:1.0 | oc apply -f -
-# optional: -p ROUTE_HOST=konec-hry.apps.example.internal
-```
-
-**Script**: `IMAGE=quay.example.internal/games/konec-hry:1.0 ./scripts/deploy.sh`
-applies the kustomization with that image, waits for the rollout and prints
-the URL.
-
-If the namespace can't pull from Quay, create a pull secret and link it:
+If that registry needs a password to pull, let the project use it:
 
 ```sh
 oc create secret docker-registry quay-pull --docker-server=quay.example.internal --docker-username=... --docker-password=...
 oc secrets link default quay-pull --for=pull
 ```
 
-## 3. Play
+## 3. Deploy
 
-Open the Route URL (`https://...`, or `http://...` if browsers don't trust the
-cluster CA) on every machine. Create a room and pick a mode with the gear icon.
+```sh
+IMAGE=image-registry.openshift-image-registry.svc:5000/konec-hry/konec-hry:<ver> ./scripts/deploy.sh
+```
+
+(For Option B use `IMAGE=quay.example.internal/games/konec-hry:<ver>`.)
+The script applies `manifests/` with that image, waits for the pod and prints
+the URL. Without the script, either of these does the same:
+
+```sh
+oc apply -k manifests/                       # uses the image set in manifests/kustomization.yaml
+oc process -f template.yaml -p IMAGE=<image> | oc apply -f -     # optional: -p ROUTE_HOST=games.apps.example.internal
+```
+
+## 4. Play
+
+```sh
+oc get route konec-hry
+```
+
+Open that host on every player's machine, `https://...`, or `http://...` if
+browsers don't trust the cluster's certificate. Create a room, click the gear
+to pick a preset or mode, and turn on **Planet (3D)** under World if you like
+(it needs WebGL in the browser).
+
+Useful commands:
+
+```sh
+oc get pods                        # one konec-hry pod, Running, 1/1
+oc logs deploy/konec-hry           # server log
+oc rollout restart deploy/konec-hry   # restart (ends running games)
+oc delete project konec-hry        # remove everything
+```
+
+Upgrading later: push the new tarball (step 2), then run step 3 with the new
+tag. A rollout ends running games, so don't upgrade mid-tournament.
+
+## 5. No image tarball? Build it inside the airgap
+
+The `Containerfile` builds from the prebuilt `app/`, so it needs no npm
+registry, only a Node.js 20+ base image that the cluster or your Quay
+already has (for example `ubi9/nodejs-22-minimal`, or the `openshift/nodejs`
+image stream).
+
+```sh
+# with podman, then push
+BASE_IMAGE=quay.example.internal/ubi9/nodejs-22-minimal:latest \
+IMAGE=quay.example.internal/games/konec-hry:<ver> ./scripts/build-with-podman.sh
+
+# or inside the cluster with only oc (needs the Docker build strategy);
+# list the Node.js tags your cluster has with: oc get is nodejs -n openshift
+BASE_IMAGE=image-registry.openshift-image-registry.svc:5000/openshift/nodejs:<tag> \
+./scripts/build-in-cluster.sh      # -> image-registry.openshift-image-registry.svc:5000/konec-hry/konec-hry:1.2
+```
+
+## Troubleshooting
+
+| You see | Likely cause and fix |
+|---|---|
+| Pod stuck in `ImagePullBackOff` | The image reference is wrong, or the project can't read it. `oc describe pod -l app.kubernetes.io/name=konec-hry` shows the reason. For Option B link the pull secret (step 2). |
+| `push-image.sh` says the registry has no public route | Ask a cluster admin to run the `oc patch` line in step 2, or use Option B. |
+| podman push fails with a certificate error | The registry route uses the cluster's own CA. The script already passes `--tls-verify=false` for it; for Quay set `TLS_VERIFY=false`. |
+| The page loads but the game never connects | Something between the browser and the Route blocks WebSockets. The Route already raises the HAProxy timeouts to 1 hour. Try the `http://` URL. |
+| The page stays blank on Planet | That browser has no WebGL. Turn Planet off for the room, or use another browser. |
 
 ## Design notes
 
-- **One replica, `Recreate`.** Rooms and games are in memory. A restart or
-  rollout ends running games, so don't redeploy mid-tournament.
-- **`restricted-v2` friendly.** Runs as the namespace's random UID with group 0,
-  non-root, read-only root filesystem, all capabilities dropped,
-  `RuntimeDefault` seccomp. The app never writes to disk (`/tmp` is an
-  emptyDir just in case).
+- **One replica, `Recreate`.** Rooms and games live in memory. A restart or
+  rollout ends running games.
+- **`restricted-v2` friendly.** Runs as the project's random UID with group 0,
+  non-root, read-only root filesystem, no capabilities, `RuntimeDefault`
+  seccomp. The app never writes to disk (`/tmp` is an emptyDir just in case).
 - **No CPU limit.** The server runs a 60 fps loop and CFS throttling shows up
   as lag. There's a 100m request and a 512Mi memory limit.
 - **WebSockets through the Route.** Edge TLS with `insecureEdgeTerminationPolicy: Allow`,
-  and HAProxy `timeout`/`timeout-tunnel` raised to 1h. The client derives
-  ws/wss from the page URL, and the server pings every second, so idle
-  timeouts don't drop players.
-- **Port** is 8020, set by the `PORT` env var (overrides `app/config.json`).
-- Not tested on a real cluster yet: the container was tested locally under a
-  random UID with a read-only root filesystem, and the scripts against a stub
-  `oc`/`podman`.
+  HAProxy `timeout`/`timeout-tunnel` at 1h. The client picks ws/wss from the
+  page URL and the server pings every second.
+- **Port** 8020, from the `PORT` env var.
+- **The image tarball** is built on the Docker Hub `node:22-slim` image
+  (Debian, Node 22) with this Containerfile. It has been run locally under a
+  random UID with a read-only root filesystem. It has **not** run on a real
+  OpenShift cluster yet.

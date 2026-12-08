@@ -15,7 +15,7 @@
           nodejs = pkgs.nodejs_22;
           app = pkgs.buildNpmPackage {
             pname = "konec-hry";
-            version = "1.1.0";
+            version = "1.2.0";
             src = pkgs.lib.cleanSourceWith {
               src = ./.;
               filter = path: type:
@@ -23,7 +23,7 @@
                 !(builtins.elem base [ "node_modules" "dist" "bin" "result" ".git" ]);
             };
             inherit nodejs;
-            npmDepsHash = "sha256-71vYSfgI3gZar7pGodno4GylgFAQ5vyWk7GhBMkeRsg=";
+            npmDepsHash = "sha256-d0H05+TGEmrQEMg/f1UCYzpBxSWZ2r57q9wSGgmg3ac=";
             npmBuildScript = "build";
             # No install scripts: the optional "usage" package would try to compile a native addon.
             # esbuild and rollup ship prebuilt binaries as optional packages and don't need them.

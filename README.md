@@ -85,16 +85,17 @@ Set `PORT=9000` to use another port (it overrides `config.json`).
 
 ## Offline / airgapped packages
 
-`scripts/package-offline.sh` builds the game and writes two zips to `dist/`. You need internet only while it runs. The zips don't need it at all.
+`scripts/package-offline.sh` builds the game and writes the zips to `dist/`. You need internet only while it runs. The outputs don't need it at all. Set `NODE_LINUX` / `NODE_WIN` to official Node.js downloads to bundle Node in the zip, and `IMAGE_BASE` to also save the container image.
 
 | Package | What it is | How to run |
 |---|---|---|
 | `konec-hry-<ver>.zip` | Prebuilt game with production `node_modules`, plus `start.sh` / `start.cmd` | Node.js 20+ on the host, then `./start.sh` or double-click `start.cmd`. See [deploy/local/README.txt](deploy/local/README.txt). |
 | `konec-hry-openshift-<ver>.zip` | The same prebuilt game, plus a Containerfile (`BASE_IMAGE` arg for your internal Quay's Node image), kustomize manifests, an OpenShift Template and build scripts | `podman build` / in-cluster build, then `oc apply -k manifests/` or `oc process -f template.yaml ... \| oc apply -f -`. See [deploy/openshift/README.md](deploy/openshift/README.md). |
+| `konec-hry-image-<ver>.tar.gz` | The OpenShift container image, ready to `podman load` (built with `IMAGE_BASE=node:22-slim`) | `deploy/openshift/scripts/push-image.sh` pushes it to the cluster registry. See [deploy/openshift/README.md](deploy/openshift/README.md). |
 
 ## Tests and bots
 
-* `npm test` runs the rule tests for every mode, power-up, preset and extra (43 tests).
+* `npm test` runs the rule tests for every mode, power-up, preset and extra (78 tests).
 * `npm run simulate -- royale 8 1` plays headless bot matches with the real server code. Arguments: `[mode] [players] [rounds] [--arcade] [--map=-1..1] [--quiet]`.
 
 ---
@@ -124,9 +125,10 @@ Set `PORT=9000` to use another port (it overrides `config.json`).
 Turn on **Planet (3D)** under World in the room settings (off by default). The game is then played on a 3D globe with the same area as the flat map:
 
 * No walls: a straight line goes all the way round and comes back to you, roughly every 12 to 15 seconds.
-* Every mode works. Battle Royale's storm is a shrinking cap, Black Hole sits on the north pole, Body Swap and Hot Potato work as usual.
+* Every mode works except Loop Royale, which always plays flat. Battle Royale's storm is a shrinking cap, Black Hole sits on the north pole, Body Swap and Hot Potato work as usual.
+* The mode rules work on a planet too: the bomb hunts along the surface, redeploys land inside the storm cap facing its centre, and the fast storm and loot rules apply. The Body Swap arrows aren't drawn on the globe yet; set-up kills still count.
 * All power-ups work except Borderless (there are no borders). Closing Walls closes a cap around a random point.
-* Extras that work on a planet: Jump, Underdog shield, Kill credit and Awards. The others are greyed out and switched off while Planet is on.
+* Extras that work on a planet: Jump, Underdog shield, Kill credit and Awards. The others (Superposition included) are greyed out and switched off while Planet is on.
 * The camera keeps the whole globe in view and turns towards the local players, the safe zone and the black hole. Buttons under the view toggle **X-ray** (faint trails on the far side), **Far side** (a small view of the back of the globe) and, with one local player, **Follow me**.
 * It needs WebGL. Without it the room shows a message instead of the game.
 
