@@ -91,7 +91,7 @@ GameOverlay.prototype.onMode = function(data)
             break;
 
         case 'hole':
-            this.hole = {x: data.x, y: data.y, radius: data.radius, growth: data.growth, maxRadius: data.maxRadius, at: now};
+            this.hole = {x: data.x, y: data.y, z: data.z, radius: data.radius, growth: data.growth, maxRadius: data.maxRadius, at: now};
             break;
 
         case 'roulette':
@@ -157,20 +157,24 @@ GameOverlay.prototype.draw = function(step)
 
         if (this.zone.done) {
             this.zone = null;
-        } else {
+        } else if (!this.game.planetView) {
             this.drawZone(ctx, scale);
         }
     }
 
-    if (this.hole) {
-        this.drawHole(ctx, scale);
+    // On a planet the 3D view draws the zone, hole, bomb and blasts itself
+    if (!this.game.planetView) {
+        if (this.hole) {
+            this.drawHole(ctx, scale);
+        }
+
+        if (this.potato) {
+            this.drawPotato(ctx, scale, now);
+        }
+
+        this.drawBlasts(ctx, scale, now);
     }
 
-    if (this.potato) {
-        this.drawPotato(ctx, scale, now);
-    }
-
-    this.drawBlasts(ctx, scale, now);
     this.drawSwap(ctx, now);
     this.drawRoulette(ctx, now);
 };

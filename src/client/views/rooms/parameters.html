@@ -62,6 +62,14 @@
             </div>
         </div>
 
+        <h2>World</h2>
+        <div class="og-toggle planet-toggle">
+            <span class="preset planet" id="planet-toggle" ng-click="togglePlanet()" ng-class="{ 'active': config.planet, 'disabled': !master }">
+                Planet (3D): {{ config.planet ? 'on' : 'off' }}
+            </span>
+            <small>Play on a 3D globe with no walls: a straight line goes all the way round and comes back to you. Works with every mode. Needs WebGL.</small>
+        </div>
+
         <h2>Look</h2>
         <div class="og-toggle">
             <span class="preset og" id="og-toggle" ng-click="toggleOg()" ng-class="{ 'active': config.og, 'disabled': !master }">
@@ -112,8 +120,8 @@
     <div class="col-lg-12 experiments experiments-{{ ::group.id }}">
         <h2>{{ ::group.name }} <small>{{ ::group.subtitle }}</small></h2>
         <div class="experiment-list">
-            <div ng-repeat="experiment in ::config.getExperimentGroup(group.id) track by experiment.id" ng-click="toggleExperiment(experiment.id)" class="experiment" id="experiment-{{ ::experiment.id }}" ng-class="{ 'active': config.experiments[experiment.id], 'disabled': !master }">
-                <strong>{{ ::experiment.name }}: {{ config.experiments[experiment.id] ? 'on' : 'off' }}</strong>
+            <div ng-repeat="experiment in ::config.getExperimentGroup(group.id) track by experiment.id" ng-click="toggleExperiment(experiment.id)" class="experiment" id="experiment-{{ ::experiment.id }}" ng-class="{ 'active': config.experiments[experiment.id], 'disabled': !master, 'unavailable': !config.isExperimentAvailable(experiment.id) }">
+                <strong>{{ ::experiment.name }}: {{ config.experiments[experiment.id] ? 'on' : 'off' }}<em ng-if="!config.isExperimentAvailable(experiment.id)"> (not on Planet)</em></strong>
                 <span>{{ ::experiment.description }}</span>
             </div>
         </div>

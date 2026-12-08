@@ -4,9 +4,9 @@
  * @param {Number} x
  * @param {Number} y
  */
-function BonusGameBubbles(x, y)
+function BonusGameBubbles(x, y, z)
 {
-    BonusGame.call(this, x, y);
+    BonusGame.call(this, x, y, z);
 }
 
 BonusGameBubbles.prototype = Object.create(BonusGame.prototype);

@@ -4,9 +4,9 @@
  * @param {Number} x
  * @param {Number} y
  */
-function BonusGameBorderless(x, y)
+function BonusGameBorderless(x, y, z)
 {
-    BonusGame.call(this, x, y);
+    BonusGame.call(this, x, y, z);
 }
 
 BonusGameBorderless.prototype = Object.create(BonusGame.prototype);

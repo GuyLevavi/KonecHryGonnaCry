@@ -169,7 +169,7 @@ BaseRoomConfig.prototype.getActiveExperiments = function()
     var active = [];
 
     for (var name in this.experimentInfo) {
-        if (this.experimentInfo.hasOwnProperty(name) && this.isExperimentOn(name)) {
+        if (this.experimentInfo.hasOwnProperty(name) && this.isExperimentOn(name) && this.isExperimentAvailable(name)) {
             active.push(name);
         }
     }

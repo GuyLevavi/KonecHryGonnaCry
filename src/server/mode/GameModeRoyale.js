@@ -35,7 +35,7 @@ GameModeRoyale.prototype.onRoundNew = function()
  */
 GameModeRoyale.prototype.onStart = function()
 {
-    this.game.setZone(Zone.createRoyale(this.game.size));
+    this.game.setZone(this.game.planet ? PlanetZone.createRoyale(this.game.planet) : Zone.createRoyale(this.game.size));
 };
 
 /**
@@ -50,19 +50,19 @@ GameModeRoyale.prototype.onStop = function()
 /**
  * Spread the spawns out
  */
-GameModeRoyale.prototype.isPositionAllowed = function(x, y, margin)
+GameModeRoyale.prototype.isPositionAllowed = function(x, y, margin, z)
 {
     var avatar, i;
 
     for (i = this.game.avatars.items.length - 1; i >= 0; i--) {
         avatar = this.game.avatars.items[i];
 
-        if (avatar.present && avatar.spawned && this.getDistance(x, y, avatar.x, avatar.y) < this.spawnDistance) {
+        if (avatar.present && avatar.spawned && this.game.getDistance(x, y, z, avatar.x, avatar.y, avatar.z) < this.spawnDistance) {
             return false;
         }
     }
 
-    return !this.game.zone || this.game.zone.contains(x, y, margin);
+    return !this.game.zone || this.game.zone.contains(x, y, margin, z);
 };
 
 /**

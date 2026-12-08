@@ -157,6 +157,10 @@ Zone.prototype.serialize = function()
  */
 Zone.unserialize = function(data)
 {
+    if (data && data.planet) {
+        return PlanetZone.unserialize(data);
+    }
+
     return new Zone(data.segments, data.grace, data.vanish, data.elapsed);
 };
 

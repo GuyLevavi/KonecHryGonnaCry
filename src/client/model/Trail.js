@@ -55,14 +55,14 @@ Trail.prototype.getLastSegment = function()
  * @param {Number} x
  * @param {Number} y
  */
-Trail.prototype.addPoint = function(x, y)
+Trail.prototype.addPoint = function(x, y, z)
 {
     if (this.lastX !== null && (Math.abs(this.lastX - x) > this.tolerance || Math.abs(this.lastY - y) > this.tolerance)) {
         this.clear();
         this.queueX = x;
         this.queueY = y;
     } else {
-        BaseTrail.prototype.addPoint.call(this, x, y);
+        BaseTrail.prototype.addPoint.call(this, x, y, z);
     }
 };
 

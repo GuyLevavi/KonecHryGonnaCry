@@ -114,7 +114,7 @@ GameModePotato.prototype.update = function(step, score)
     if (this.fuse <= 0) {
         holder = this.holder;
         this.setHolder(null);
-        this.game.blast(holder.x, holder.y, this.blastRadius);
+        this.game.blast(holder.x, holder.y, this.blastRadius, holder.z);
         this.game.kill(holder, null, score, 'potato');
         this.delay = 1500;
         return;
@@ -124,7 +124,7 @@ GameModePotato.prototype.update = function(step, score)
         for (i = this.game.avatars.items.length - 1; i >= 0; i--) {
             avatar = this.game.avatars.items[i];
 
-            if (avatar.alive && avatar !== this.holder && this.getDistance(avatar.x, avatar.y, this.holder.x, this.holder.y) < this.passDistance + avatar.radius + this.holder.radius) {
+            if (avatar.alive && avatar !== this.holder && this.getDistance(avatar.x, avatar.y, this.holder.x, this.holder.y, avatar.z, this.holder.z) < this.passDistance + avatar.radius + this.holder.radius) {
                 this.give(avatar, Math.max(this.fuse, 3000));
                 return;
             }

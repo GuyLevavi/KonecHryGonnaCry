@@ -87,17 +87,24 @@ GameModeSwap.prototype.swap = function()
         alive[j] = tmp;
     }
 
-    states = alive.map(function (avatar) { return [avatar.x, avatar.y, avatar.angle]; });
+    states = alive.map(function (avatar) { return [avatar.x, avatar.y, avatar.angle, avatar.z, avatar.heading.slice(0)]; });
 
     for (i = 0; i < alive.length; i++) {
         avatar = alive[i];
         state  = states[(i + 1) % alive.length];
 
         avatar.graceTime = this.grace;
-        avatar.setPosition(state[0], state[1]);
-        avatar.setAngle(state[2]);
+        avatar.setPosition(state[0], state[1], state[3]);
+
+        if (this.game.planet) {
+            avatar.setHeading(state[4]);
+        } else {
+            avatar.setAngle(state[2]);
+        }
+
         avatar.printManager.lastX = state[0];
         avatar.printManager.lastY = state[1];
+        avatar.printManager.lastZ = state[3];
     }
 
     this.game.emit('mode', {type: 'swap', delay: 0});
