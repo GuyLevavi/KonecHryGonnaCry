@@ -20,7 +20,6 @@ function Avatar(player)
     this.clearY       = 0;
     this.ghosts       = [];
     this.og           = false;
-    this.pixels       = false;
     this.elements     = {
         root: null,
         roundScore: null,
@@ -148,10 +147,9 @@ Avatar.prototype.setHidden = function(hidden)
  *
  * @param {Boolean} og
  */
-Avatar.prototype.setOg = function(og, pixels)
+Avatar.prototype.setOg = function(og)
 {
-    this.og     = og ? true : false;
-    this.pixels = pixels ? true : false;
+    this.og = og ? true : false;
     this.drawHead();
 };
 
@@ -184,16 +182,6 @@ Avatar.prototype.die = function()
 Avatar.prototype.drawHead = function()
 {
     this.canvas.clear();
-
-    if (this.og && this.pixels) {
-        // The DOS game draws every head as a yellow square
-        var size = Math.max(2, this.radius * 2 * this.canvas.scale);
-
-        this.canvas.context.fillStyle = this.ogHeadColor;
-        this.canvas.context.fillRect(this.canvasRadius - size / 2, this.canvasRadius - size / 2, size, size);
-
-        return;
-    }
 
     if (this.og) {
         // The Flash game: a yellow dot as wide as the line

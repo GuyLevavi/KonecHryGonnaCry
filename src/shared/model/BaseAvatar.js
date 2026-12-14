@@ -117,6 +117,34 @@ BaseAvatar.prototype.graceTime = 0;
 BaseAvatar.prototype.directionInLoop = true;
 
 /**
+ * Speed multiplier from Flash power-ups (x2 or /2 each)
+ *
+ * @type {Number}
+ */
+BaseAvatar.prototype.speedFactor = 1;
+
+/**
+ * Turning circle multiplier from Flash power-ups (x1.5 or /1.5 each)
+ *
+ * @type {Number}
+ */
+BaseAvatar.prototype.turnFactor = 1;
+
+/**
+ * Velocity before Flash speed power-ups (null: the default)
+ *
+ * @type {Number|null}
+ */
+BaseAvatar.prototype.plainVelocity = null;
+
+/**
+ * Goes through walls on its own (Flash Tunnel power-up)
+ *
+ * @type {Boolean}
+ */
+BaseAvatar.prototype.borderless = false;
+
+/**
  * Equal
  *
  * @param {Avatar} avatar
@@ -233,7 +261,7 @@ BaseAvatar.prototype.updatePosition = function(step)
  */
 BaseAvatar.prototype.setVelocity = function(velocity)
 {
-    velocity = Math.max(velocity, BaseAvatar.prototype.velocity/2);
+    velocity = Math.max(velocity, BaseAvatar.prototype.velocity/8);
 
     if (this.velocity !== velocity) {
         this.velocity = velocity;
@@ -260,9 +288,27 @@ BaseAvatar.prototype.updateVelocities = function()
 BaseAvatar.prototype.updateBaseAngularVelocity = function()
 {
     if (this.directionInLoop) {
+        // Achtung: the curve turns speed / turning radius radians a second, so a faster curve turns
+        // as fast in angle per distance, and a wider turning circle turns slower
         var ratio = this.velocity / BaseAvatar.prototype.velocity;
-        this.angularVelocityBase = ratio * BaseAvatar.prototype.angularVelocityBase + Math.log(1/ratio)/1000;
+        this.angularVelocityBase = ratio * BaseAvatar.prototype.angularVelocityBase / this.turnFactor;
         this.updateAngularVelocity();
+    } else {
+        // Square turns: a right angle per key press
+        this.angularVelocityBase = Math.PI / 2;
+    }
+};
+
+/**
+ * Set the turning circle multiplier
+ *
+ * @param {Number} turnFactor
+ */
+BaseAvatar.prototype.setTurnFactor = function(turnFactor)
+{
+    if (this.turnFactor !== turnFactor) {
+        this.turnFactor = turnFactor;
+        this.updateBaseAngularVelocity();
     }
 };
 
@@ -433,6 +479,10 @@ BaseAvatar.prototype.clear = function()
     this.graceTime           = BaseAvatar.prototype.graceTime;
     this.directionInLoop     = BaseAvatar.prototype.directionInLoop;
     this.angularVelocityBase = BaseAvatar.prototype.angularVelocityBase;
+    this.speedFactor         = BaseAvatar.prototype.speedFactor;
+    this.turnFactor          = BaseAvatar.prototype.turnFactor;
+    this.plainVelocity       = BaseAvatar.prototype.plainVelocity;
+    this.borderless          = BaseAvatar.prototype.borderless;
 
     if (this.body) {
         this.body.radius = BaseAvatar.prototype.radius;

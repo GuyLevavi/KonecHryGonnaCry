@@ -39,12 +39,12 @@ const test = (name, fn) => tests.push([name, fn]);
 const px = (value) => value * 16 / 90;
 const close = (actual, expected, tolerance, message) => assert.ok(Math.abs(actual - expected) <= tolerance, `${message}: ${actual} is not ${expected} ± ${tolerance}`);
 
-test('a new room is Achtung: Classic, Flash look, no power-ups, no extras', () => {
+test('a new room is Achtung: Classic, Flash look, its 15 power-ups, no extras', () => {
     const room = new ctx.Room('new');
     assert.equal(room.config.getMatchingNightPreset(), 'achtung');
     assert.equal(room.config.getMode(), 'classic');
     assert.equal(room.config.getLook(), 'flash');
-    assert.equal(room.config.getBonuses().length, 0);
+    assert.deepEqual(room.config.getBonuses().map(b => b.name).sort(), ctx.Achtung.powerUps.map(p => p.bonus).sort());
     assert.equal(room.config.getActiveExperiments().length, 0);
     assert.equal(room.config.getHoleSizeFactor(), 1);
     assert.equal(room.config.getMapSizeFactor(), 1);

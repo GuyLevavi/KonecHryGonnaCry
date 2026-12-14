@@ -7,6 +7,8 @@ function RoomConfig(room)
 {
     BaseRoomConfig.call(this, room);
 
+    this.createPresets();
+
     this.preset       = this.getDefaultPreset();
     this.customPreset = new CustomPreset();
 }
@@ -20,6 +22,21 @@ RoomConfig.prototype.constructor = RoomConfig;
  * @type {Object}
  */
 RoomConfig.prototype.bonusClasses = {
+    BonusSelfFlashFast: 'bonus-self-flash-fast',
+    BonusSelfFlashSlow: 'bonus-self-flash-slow',
+    BonusSelfFlashThin: 'bonus-self-flash-thin',
+    BonusSelfFlashGhost: 'bonus-self-flash-ghost',
+    BonusSelfFlashTunnel: 'bonus-self-flash-tunnel',
+    BonusEnemyFlashSlow: 'bonus-enemy-flash-slow',
+    BonusEnemyFlashThick: 'bonus-enemy-flash-thick',
+    BonusEnemyFlashReverse: 'bonus-enemy-flash-reverse',
+    BonusGameFlashBorderless: 'bonus-game-flash-borderless',
+    BonusGameFlashClear: 'bonus-game-flash-clear',
+    BonusSelfFlashSquare: 'bonus-self-flash-square',
+    BonusEnemyFlashSquare: 'bonus-enemy-flash-square',
+    BonusEnemyFlashFast: 'bonus-enemy-flash-fast',
+    BonusSelfFlashRandom: 'bonus-self-flash-random',
+    BonusGameFlashMore: 'bonus-game-flash-more',
     BonusSelfSmall: 'bonus-self-small',
     BonusSelfSlow: 'bonus-self-slow',
     BonusSelfFast: 'bonus-self-fast',
@@ -45,6 +62,21 @@ RoomConfig.prototype.bonusClasses = {
  * @type {Object}
  */
 RoomConfig.prototype.bonusNames = {
+    BonusSelfFlashFast: 'Fast: you go twice as fast (3 s)',
+    BonusSelfFlashSlow: 'Slow: you go half as fast and turn tighter (10 s)',
+    BonusSelfFlashThin: 'Thin: your line is half as wide (15 s)',
+    BonusSelfFlashGhost: 'Ghost: one long hole, you pass through lines (5 s)',
+    BonusSelfFlashTunnel: 'Tunnel: you go through the walls (15 s)',
+    BonusEnemyFlashSlow: 'Slow: the others go half as fast (5 s)',
+    BonusEnemyFlashThick: 'Thick: the others get twice as wide (7.5 s)',
+    BonusEnemyFlashReverse: 'Reverse: the others swap left and right (5 s)',
+    BonusGameFlashBorderless: 'Open borders: everyone goes through the walls (10 s)',
+    BonusGameFlashClear: 'Clear: wipes every line off the field',
+    BonusSelfFlashSquare: 'Square: you turn in 90 degree steps (15 s)',
+    BonusEnemyFlashSquare: 'Square: the others turn in 90 degree steps (7.5 s)',
+    BonusEnemyFlashFast: 'Fast: the others go twice as fast (3 s)',
+    BonusSelfFlashRandom: 'Random: you get one of the 15 power-ups',
+    BonusGameFlashMore: 'More: power-ups appear four times as often (5 s)',
     BonusSelfSmall: 'Small: you get thinner',
     BonusSelfSlow: 'Slow: you slow down',
     BonusSelfFast: 'Fast: you speed up',
@@ -146,13 +178,24 @@ RoomConfig.prototype.isBonusVisible = function(bonus)
  *
  * @type {Object}
  */
-RoomConfig.prototype.presets = [
-    new DefaultPreset(),
-    new SpeedPreset(),
-    new SizePreset(),
-    new SoloPreset(),
-    new EmptyPreset()
-];
+RoomConfig.prototype.presets = null;
+
+/**
+ * Create the presets once every preset class is loaded (the bundle loads this file before them)
+ */
+RoomConfig.prototype.createPresets = function()
+{
+    if (!RoomConfig.prototype.presets) {
+        RoomConfig.prototype.presets = [
+            new FlashPreset(),
+            new DefaultPreset(),
+            new SpeedPreset(),
+            new SizePreset(),
+            new SoloPreset(),
+            new EmptyPreset()
+        ];
+    }
+};
 
 /**
  * Set open

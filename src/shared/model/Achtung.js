@@ -40,6 +40,32 @@ var Achtung = {
     pointsPerOpponent: 10,
     // Lead needed to win once the goal is reached
     winLead: 2,
+    // Power-ups (arcade): pickup radius (px), and the "more power-ups" spawn multiplier
+    powerUpRadius: 20,
+    morePowerUps: 4,
+    // The 15 power-ups, in the order of the Flash power-up manager. Each frame, each one spawns with
+    // a 1 in (chance * fps) chance (so on average once every `chance` seconds), and lasts `duration`
+    // seconds once picked up.
+    powerUps: [
+        {bonus: 'BonusSelfFlashFast', chance: 70, duration: 3},
+        {bonus: 'BonusSelfFlashSlow', chance: 70, duration: 10},
+        {bonus: 'BonusSelfFlashThin', chance: 70, duration: 15},
+        {bonus: 'BonusSelfFlashGhost', chance: 70, duration: 5},
+        {bonus: 'BonusSelfFlashTunnel', chance: 70, duration: 15},
+        {bonus: 'BonusEnemyFlashSlow', chance: 70, duration: 5},
+        {bonus: 'BonusEnemyFlashThick', chance: 50, duration: 7.5},
+        {bonus: 'BonusEnemyFlashReverse', chance: 80, duration: 5},
+        {bonus: 'BonusGameFlashBorderless', chance: 70, duration: 10},
+        {bonus: 'BonusGameFlashClear', chance: 80, duration: 0},
+        {bonus: 'BonusSelfFlashSquare', chance: 70, duration: 15},
+        {bonus: 'BonusEnemyFlashSquare', chance: 70, duration: 7.5},
+        {bonus: 'BonusEnemyFlashFast', chance: 70, duration: 3},
+        {bonus: 'BonusSelfFlashRandom', chance: 80, duration: 0},
+        {bonus: 'BonusGameFlashMore', chance: 80, duration: 5}
+    ],
+    // Speed power-ups double or halve the speed, and widen or tighten the turning circle by 1.5
+    speedFactor: 2,
+    turnFactor: 1.5,
     // Colors
     headColor: '#ffff00',
     borderColor: '#ffff00',
@@ -72,4 +98,37 @@ Achtung.unit = 16 / Achtung.speed;
 Achtung.toUnits = function(px)
 {
     return px * Achtung.unit;
+};
+
+/**
+ * Flash power-up by bonus name
+ *
+ * @param {String} bonus
+ *
+ * @return {Object|null}
+ */
+Achtung.getPowerUp = function(bonus)
+{
+    for (var i = 0; i < Achtung.powerUps.length; i++) {
+        if (Achtung.powerUps[i].bonus === bonus) {
+            return Achtung.powerUps[i];
+        }
+    }
+
+    return null;
+};
+
+/**
+ * Give a bonus class the Flash power-up's pickup radius, spawn chance and duration
+ *
+ * @param {Function} BonusClass
+ * @param {String} name
+ */
+Achtung.powerUp = function(BonusClass, name)
+{
+    var powerUp = Achtung.getPowerUp(name);
+
+    BonusClass.prototype.radius   = Achtung.toUnits(Achtung.powerUpRadius);
+    BonusClass.prototype.chance   = powerUp.chance;
+    BonusClass.prototype.duration = powerUp.duration * 1000;
 };

@@ -28,7 +28,14 @@ function BaseRoomConfig(room)
         royaleRedeploy: 1
     };
 
-    this.bonuses  = {
+    this.bonuses  = {};
+
+    // The 15 power-ups of the Flash Achtung first, then Curvytron's
+    for (var i = 0; i < Achtung.powerUps.length; i++) {
+        this.bonuses[Achtung.powerUps[i].bonus] = true;
+    }
+
+    var curvytron = {
         BonusSelfSmall: true,
         BonusSelfSlow: true,
         BonusSelfFast: true,
@@ -47,6 +54,12 @@ function BaseRoomConfig(room)
         BonusGameClosingWalls: true,
         BonusGameBubbles: true
     };
+
+    for (var bonus in curvytron) {
+        if (curvytron.hasOwnProperty(bonus)) {
+            this.bonuses[bonus] = curvytron[bonus];
+        }
+    }
 }
 
 BaseRoomConfig.prototype = Object.create(EventEmitter.prototype);
@@ -92,7 +105,7 @@ BaseRoomConfig.prototype.modes = {
         name: 'Battle Royale',
         description: 'One life, a big map and a shrinking safe zone. Stay inside or the storm gets you.',
         sizeFactor: 1.6,
-        excludedBonuses: ['BonusGameBorderless', 'BonusGameClosingWalls'],
+        excludedBonuses: ['BonusGameBorderless', 'BonusGameClosingWalls', 'BonusGameFlashBorderless', 'BonusSelfFlashTunnel'],
         rules: {
             royaleFastStorm: {name: 'Fast storm', description: 'The zone starts closing after 10s and the whole storm lasts about 2 minutes.'},
             royaleLoot: {name: 'Loot in next zone', description: 'Power-ups only drop inside the next zone, so the loot is where the storm is heading.'},
@@ -304,7 +317,6 @@ BaseRoomConfig.prototype.getHoleSizeFactor = function()
  */
 BaseRoomConfig.prototype.looks = {
     flash: {name: 'Achtung (Flash)', description: 'The smooth Flash Achtung, die Kurve: black field, yellow frame, yellow dot heads, sharp lines.'},
-    og: {name: 'OG pixels', description: 'The 1995 DOS game: black field, yellow frame, chunky pixels and square heads.'},
     curvytron: {name: 'Curvytron', description: 'The Curvytron look: grey field, round coloured heads and explosions.'}
 };
 

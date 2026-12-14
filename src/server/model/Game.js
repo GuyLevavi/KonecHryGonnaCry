@@ -41,7 +41,7 @@ Game.prototype.constructor = Game;
 Game.prototype.update = function(step)
 {
     var score = this.deaths.count(),
-        avatar, border, i, borderX, borderY, borderAxis, position, killer;
+        avatar, border, borderless, i, borderX, borderY, borderAxis, position, killer;
 
     this.deathInFrame = false;
 
@@ -56,10 +56,11 @@ Game.prototype.update = function(step)
                 avatar.graceTime -= step;
             }
 
-            border = this.world.getBoundIntersect(avatar.body, this.borderless ? 0 : avatar.radius);
+            borderless = this.borderless || avatar.borderless;
+            border     = this.world.getBoundIntersect(avatar.body, borderless ? 0 : avatar.radius);
 
             if (border) {
-                if (this.borderless) {
+                if (borderless) {
                     position = this.world.getOposite(border[0], border[1]);
                     avatar.setPosition(position[0], position[1]);
                 } else {

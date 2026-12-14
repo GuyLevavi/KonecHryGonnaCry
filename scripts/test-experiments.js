@@ -49,7 +49,6 @@ const place = (avatar, x, y, angle, still) => {
     avatar.setPosition(x, y); avatar.setAngle(angle);
     if (still) { avatar.velocity = 0; avatar.updateVelocities(); }
 };
-const freeze = (game) => { for (const av of game.avatars.items) { place(av, 5 + av.id * 4, 5, Math.PI / 2, true); } };
 
 test('room config: experiments are off by default, toggle, serialize and reload', () => {
     const room = new ctx.Room('cfg');

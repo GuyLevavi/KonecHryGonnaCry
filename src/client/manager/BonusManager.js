@@ -12,7 +12,7 @@ function BonusManager(game)
     this.onLoad = this.onLoad.bind(this);
 
     this.loaded = false;
-    this.sprite = new SpriteAsset('images/bonus.png', 3, 6, this.onLoad, true);
+    this.sprite = new SpriteAsset('images/bonus.png', 3, 11, this.onLoad, true);
 }
 
 BonusManager.prototype = Object.create(BaseBonusManager.prototype);
@@ -48,7 +48,22 @@ BonusManager.prototype.spritePosition = [
     'BonusEnemyCheese',
     'BonusRetired', // sprite slot of the removed Drunk power-up
     'BonusGameClosingWalls',
-    'BonusGameBubbles'
+    'BonusGameBubbles',
+    'BonusSelfFlashFast',
+    'BonusSelfFlashSlow',
+    'BonusSelfFlashThin',
+    'BonusSelfFlashGhost',
+    'BonusSelfFlashTunnel',
+    'BonusEnemyFlashSlow',
+    'BonusEnemyFlashThick',
+    'BonusEnemyFlashReverse',
+    'BonusGameFlashBorderless',
+    'BonusGameFlashClear',
+    'BonusSelfFlashSquare',
+    'BonusEnemyFlashSquare',
+    'BonusEnemyFlashFast',
+    'BonusSelfFlashRandom',
+    'BonusGameFlashMore'
 ];
 
 /**

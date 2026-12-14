@@ -20,16 +20,40 @@ A new room plays a faithful clone of the smooth **Flash Achtung, die Kurve** (Cu
 | Goal | 10 points per opponent, win by 2 (the goal moves up while someone is within a point) | same |
 | Look | black field, yellow frame, yellow dot heads, Fred red, Greenlee green, Pinkney magenta, Bluebell cyan, Willem orange, Greydon grey | same, the "Achtung (Flash)" look |
 
+### Power-ups (on by default, like the Flash arcade game)
+
+All 15 power-ups of the Flash game are on in a new room, with the original spawn odds, durations and effects (also from its code). Each one spawns on its own: every frame it has a 1 in (chance x 25) chance, so on average one appears every `chance` seconds, about one power-up every 4.7 s in all. They appear anywhere at least 20 px from the walls, never expire during the round, and you pick one up when your head comes within 20 px plus half your line width. Effects stack (two Fasts is 4x speed) and all end with the round. Green ones affect you, red ones everyone else, blue ones the whole field.
+
+| Power-up | Chance (s) | Lasts | Effect |
+|---|---|---|---|
+| Fast (green) | 70 | 3 s | you go 2x as fast, turning circle 1.5x wider |
+| Slow (green) | 70 | 10 s | you go half as fast, turning circle 1.5x tighter |
+| Thin (green) | 70 | 15 s | your line is half as wide |
+| Ghost (green) | 70 | 5 s | one long hole: no line, you pass through lines |
+| Tunnel (green) | 70 | 15 s | you go through the walls |
+| Square (green) | 70 | 15 s | you turn in 90 degree steps, one per key press |
+| Random (green and red) | 80 | | one of the 15, at random |
+| Slow (red) | 70 | 5 s | the others go half as fast (same turning circle) |
+| Thick (red) | 50 | 7.5 s | the others' lines and holes are twice as wide |
+| Reverse (red) | 80 | 5 s | the others' left and right swap |
+| Square (red) | 70 | 7.5 s | the others turn in 90 degree steps |
+| Fast (red) | 70 | 3 s | the others go 2x as fast, turning circle 1.5x wider |
+| Open borders (blue) | 70 | 10 s | everyone goes through the walls |
+| Clear (blue) | 80 | | wipes every line |
+| More (blue) | 80 | 5 s | power-ups appear 4x as often |
+
+The icons are Konec Hry's own drawings in the same spirit (round, colour-coded, one clear symbol each); the sounds are Konec Hry's own, played when the Flash game plays them (a power-up appearing is silent, picking one up makes a sound). Two small differences: Ghost still dies on a wall (in Flash you leave the field and die when the hole ends), and Thin also shortens your holes (the hole size follows the line width both ways). `scripts/test-flash-powerups.js` checks all of this against a port of the original code.
+
 Not copied: the 12 px lead-in line drawn before a round starts (the direction arrow shows where each curve heads), the 25 fps step (the server runs smooth 60 fps with the same speeds) and the Flash keyboard layout (each player picks keys). Everything Curvytron added is opt-in.
 
 ## Presets
 
-The room settings (gear icon) start with five one-click **presets**. A preset sets the mode, look, power-ups and extras together, and you can still change anything after. Any change shows "Custom".
+The room settings (gear icon) start with six one-click **presets**. A preset sets the mode, look, power-ups and extras together, and you can still change anything after. Any change shows "Custom".
 
 | Preset | What you get |
 |---|---|
-| Achtung (default for new rooms) | Classic, Achtung (Flash) look, no power-ups, no extras. |
-| OG pixels | The same, drawn like the 1995 DOS game. |
+| Achtung (default for new rooms) | Classic, Achtung (Flash) look, its 15 power-ups, no extras. |
+| No power-ups | The same with the power-ups off. |
 | LAN night | Classic with Curvytron power-ups and Extended Arcade (no Bomb or Cheese), Jump and awards. |
 | Party | Mode Roulette, every power-up, Jump and awards. |
 | Royale night | Battle Royale, Jump (one more per storm phase) and awards. No Bomb or Cheese. |
@@ -53,11 +77,11 @@ Each mode's extra rules are switches under the mode picker in the room settings,
 
 **Hole size** scales the holes. The default x1 is exactly Achtung's. All the way left turns holes off, all the way right is x1.9. Holes always scale with the line width, so a thick line (Big) leaves longer holes and a thin one (Small) shorter ones.
 
-**Look** has three choices: **Achtung (Flash)** (default), **OG pixels** (the 1995 DOS game: chunky pixels, square heads, monospace scoreboard) and **Curvytron** (grey field, coloured heads, explosions). It only changes the look, so it works with every mode.
+**Look** has two choices: **Achtung (Flash)** (default) and **Curvytron** (grey field, coloured heads, explosions). It only changes the look, so it works with every mode.
 
 **Colors** are a fixed list of 17 named colors. The first six are the original Achtung players with the Flash game's colors: Fred, Greenlee, Pinkney, Bluebell, Willem and Greydon. Two players in a room can't have the same color, and a new player gets the free color that stands out most from the ones already taken.
 
-**Power-ups** (Bonus section) are off in the Achtung preset. Turn them on one by one, or pick a preset. **Extended Arcade** adds five more: Bomb, Hide, Cheese, Closing Walls and Bubbles.
+**Power-ups** (Bonus section): the 15 Flash ones are on in the Achtung preset. Curvytron's own power-ups (diamond icons) are there too, off by default. Turn any of them on or off one by one, or pick a bonus preset (Achtung, Curvytron, ...). **Extended Arcade** adds five more Curvytron ones: Bomb, Hide, Cheese, Closing Walls and Bubbles.
 
 **Extras** (not in the original, both off by default):
 
@@ -90,7 +114,7 @@ Set `PORT=9000` to use another port (it overrides `config.json`).
 
 ## Tests and bots
 
-* `npm test` runs the rule tests: the Achtung rules (`scripts/test-achtung.js`) and every mode, power-up, preset and extra (46 tests).
+* `npm test` runs the rule tests: the Achtung rules (`scripts/test-achtung.js`), the 15 Flash power-ups against a port of the original code (`scripts/test-flash-powerups.js`) and every mode, power-up, preset and extra (63 tests).
 * `npm run simulate -- royale 8 1` plays headless bot matches with the real server code. Arguments: `[mode] [players] [rounds] [--arcade] [--map=-1..1] [--quiet]`.
 
 ---

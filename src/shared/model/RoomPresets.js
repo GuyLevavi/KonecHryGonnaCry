@@ -4,7 +4,7 @@
  * Added to BaseRoomConfig as a mixin. The server applies a preset and sends the
  * whole config back to everyone, so every setting stays editable afterwards.
  *
- * The default is a faithful Achtung, die Kurve (the Flash version): no power-ups, no extras.
+ * The default is a faithful Achtung, die Kurve (the Flash version) with its 15 power-ups and no extras.
  * Curvytron's power-ups, the other modes, Jump and Awards are all opt-in.
  */
 
@@ -29,6 +29,13 @@ BaseRoomConfig.prototype.classicBonuses = [
 ];
 
 /**
+ * The 15 power-ups of the Flash Achtung
+ *
+ * @type {Array}
+ */
+BaseRoomConfig.prototype.flashBonuses = Achtung.powerUps.map(function (powerUp) { return powerUp.bonus; });
+
+/**
  * Presets, in display order
  *
  * bonuses: the list of bonuses that are on (all others off), or 'all'
@@ -39,19 +46,19 @@ BaseRoomConfig.prototype.classicBonuses = [
 BaseRoomConfig.prototype.nightPresets = {
     achtung: {
         name: 'Achtung',
-        description: 'The default: a faithful Achtung, die Kurve (the smooth Flash version). Its speed, turning, line width, holes, 760 px field, scoring and win-by-2 rule. No power-ups, no extras.',
+        description: 'The default: a faithful Achtung, die Kurve (the smooth Flash version) with all 15 of its power-ups. Its speed, turning, line width, holes, 760 px field, scoring and win-by-2 rule. No extras.',
         mode: 'classic',
         look: 'flash',
         arcade: false,
         variables: {bonusRate: 0, mapSize: 0, holeSize: 0},
-        bonuses: [],
+        bonuses: BaseRoomConfig.prototype.flashBonuses,
         experiments: []
     },
-    og: {
-        name: 'OG pixels',
-        description: 'Same rules as Achtung, drawn like the 1995 DOS game: chunky pixels and square heads.',
+    pure: {
+        name: 'No power-ups',
+        description: 'The Flash Achtung with the power-ups off: just curves, holes and nerve.',
         mode: 'classic',
-        look: 'og',
+        look: 'flash',
         arcade: false,
         variables: {bonusRate: 0, mapSize: 0, holeSize: 0},
         bonuses: [],

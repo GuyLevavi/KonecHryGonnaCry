@@ -27,6 +27,21 @@ RoomConfig.prototype.defaultNightPreset = 'achtung';
  * @type {Array}
  */
 RoomConfig.prototype.bonusTypes = {
+    BonusSelfFlashFast: BonusSelfFlashFast,
+    BonusSelfFlashSlow: BonusSelfFlashSlow,
+    BonusSelfFlashThin: BonusSelfFlashThin,
+    BonusSelfFlashGhost: BonusSelfFlashGhost,
+    BonusSelfFlashTunnel: BonusSelfFlashTunnel,
+    BonusEnemyFlashSlow: BonusEnemyFlashSlow,
+    BonusEnemyFlashThick: BonusEnemyFlashThick,
+    BonusEnemyFlashReverse: BonusEnemyFlashReverse,
+    BonusGameFlashBorderless: BonusGameFlashBorderless,
+    BonusGameFlashClear: BonusGameFlashClear,
+    BonusSelfFlashSquare: BonusSelfFlashSquare,
+    BonusEnemyFlashSquare: BonusEnemyFlashSquare,
+    BonusEnemyFlashFast: BonusEnemyFlashFast,
+    BonusSelfFlashRandom: BonusSelfFlashRandom,
+    BonusGameFlashMore: BonusGameFlashMore,
     BonusSelfSmall: BonusSelfSmall,
     BonusSelfSlow: BonusSelfSlow,
     BonusSelfFast: BonusSelfFast,
@@ -45,6 +60,9 @@ RoomConfig.prototype.bonusTypes = {
     BonusGameClosingWalls: BonusGameClosingWalls,
     BonusGameBubbles: BonusGameBubbles
 };
+
+// Random (Flash) hands out any of the 15 Flash power-ups
+BonusSelfFlashRandom.types = RoomConfig.prototype.bonusTypes;
 
 /**
  * Set open

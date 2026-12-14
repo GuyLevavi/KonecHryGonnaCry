@@ -43,6 +43,9 @@ GameBonusStack.prototype.apply = function(property, value)
         case 'borderless':
             this.target.setBorderless(value ? true : false);
             break;
+        case 'morePowerUps':
+            this.target.bonusManager.setMorePowerUps(value > 0);
+            break;
         default:
             BaseBonusStack.prototype.apply.call(this, property, value);
             break;

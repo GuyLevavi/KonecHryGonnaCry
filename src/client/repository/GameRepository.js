@@ -271,7 +271,11 @@ GameRepository.prototype.onBonusPop = function(e)
     );
 
     this.game.bonusManager.add(bonus);
-    this.sound.play('bonus-pop');
+
+    // The Flash game is silent when a power-up appears: it only sounds when one is picked up
+    if (!this.game.og) {
+        this.sound.play('bonus-pop');
+    }
 };
 
 /**

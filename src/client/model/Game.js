@@ -10,10 +10,8 @@ function Game(room)
     this.animations = [];
     this.overlay    = new GameOverlay(this);
     this.look       = room.config.getLook();
-    // Achtung styling (black field, yellow frame and heads): the Flash and the OG pixel looks
+    // Achtung styling (black field, yellow frame and heads): the Flash look
     this.og         = this.look !== 'curvytron';
-    // Chunky pixels: only the OG look (the 1995 DOS game)
-    this.pixels     = this.look === 'og';
 
     if (this.og) {
         this.backgroundColor = this.ogBackgroundColor;
@@ -28,7 +26,7 @@ function Game(room)
 
     for (var avatar, i = this.avatars.items.length - 1; i >= 0; i--) {
         this.avatars.items[i].on('die', this.onDie);
-        this.avatars.items[i].setOg(this.og, this.pixels);
+        this.avatars.items[i].setOg(this.og);
     }
 }
 
@@ -55,13 +53,6 @@ Game.prototype.backgroundColor = '#222222';
  * @type {String}
  */
 Game.prototype.ogBackgroundColor = '#000000';
-
-/**
- * OG mode: trail canvas pixels per map unit (the original lines were 3 pixels wide)
- *
- * @type {Number}
- */
-Game.prototype.ogPixelsPerUnit = 2.5;
 
 /**
  * Hide: how long a fresh hidden trail takes to fade out behind the head (ms)
@@ -98,7 +89,6 @@ Game.prototype.loadDOM = function()
 
     if (this.wrapper) {
         this.wrapper.classList.toggle('og', this.og);
-        this.wrapper.classList.toggle('pixels', this.pixels);
     }
 
     this.bonusManager.loadDOM();
@@ -198,7 +188,7 @@ Game.prototype.end = function()
         window.removeEventListener('resize', this.onResize);
 
         if (this.wrapper) {
-            this.wrapper.classList.remove('og', 'pixels');
+            this.wrapper.classList.remove('og');
         }
     }
 };
@@ -338,7 +328,7 @@ Game.prototype.drawTail = function(avatar)
  */
 Game.prototype.drawTrailSegment = function(points, width, color)
 {
-    this.background.drawLineScaled(points, width, color, this.pixels ? 'square' : 'round');
+    this.background.drawLineScaled(points, width, color, 'round');
 };
 
 /**
@@ -392,7 +382,7 @@ Game.prototype.updateGhosts = function()
                 avatar.ghosts.splice(g--, 1);
             } else if (alpha > 0 && canvas) {
                 canvas.setOpacity(alpha);
-                canvas.drawLineScaled(ghost.points, ghost.width, ghost.color, this.pixels ? 'square' : 'round');
+                canvas.drawLineScaled(ghost.points, ghost.width, ghost.color, 'round');
             }
         }
     }
@@ -554,14 +544,7 @@ Game.prototype.onResize = function()
     this.canvas.setDimension(width, width, scale);
     this.effect.setDimension(width, width, scale);
 
-    if (this.pixels) {
-        // Chunky pixels: draw the trails at a low resolution and let CSS blow them up
-        var pixels = Math.max(1, Math.round(this.size * this.ogPixelsPerUnit));
-
-        this.background.setDimension(pixels, pixels, pixels / this.size, true);
-    } else {
-        this.background.setDimension(width, width, scale, true);
-    }
+    this.background.setDimension(width, width, scale, true);
 
     this.background.element.style.width  = width + 'px';
     this.background.element.style.height = width + 'px';

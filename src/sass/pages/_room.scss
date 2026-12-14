@@ -732,7 +732,7 @@
                 height: $bonus-size;
                 display: inline-block;
                 background: url(../images/bonus.png) no-repeat transparent;
-                background-size: $bonus-size*3 $bonus-size*6;
+                background-size: $bonus-size*3 $bonus-size*11;
                 position: relative;
                 text-align: center;
                 color: #FFF;
@@ -793,6 +793,51 @@
                 }
                 &.bonus-game-bubbles {
                     @include bonus-sprite(2, 5);
+                }
+                &.bonus-self-flash-fast {
+                    @include bonus-sprite(0, 6);
+                }
+                &.bonus-self-flash-slow {
+                    @include bonus-sprite(1, 6);
+                }
+                &.bonus-self-flash-thin {
+                    @include bonus-sprite(2, 6);
+                }
+                &.bonus-self-flash-ghost {
+                    @include bonus-sprite(0, 7);
+                }
+                &.bonus-self-flash-tunnel {
+                    @include bonus-sprite(1, 7);
+                }
+                &.bonus-enemy-flash-slow {
+                    @include bonus-sprite(2, 7);
+                }
+                &.bonus-enemy-flash-thick {
+                    @include bonus-sprite(0, 8);
+                }
+                &.bonus-enemy-flash-reverse {
+                    @include bonus-sprite(1, 8);
+                }
+                &.bonus-game-flash-borderless {
+                    @include bonus-sprite(2, 8);
+                }
+                &.bonus-game-flash-clear {
+                    @include bonus-sprite(0, 9);
+                }
+                &.bonus-self-flash-square {
+                    @include bonus-sprite(1, 9);
+                }
+                &.bonus-enemy-flash-square {
+                    @include bonus-sprite(2, 9);
+                }
+                &.bonus-enemy-flash-fast {
+                    @include bonus-sprite(0, 10);
+                }
+                &.bonus-self-flash-random {
+                    @include bonus-sprite(1, 10);
+                }
+                &.bonus-game-flash-more {
+                    @include bonus-sprite(2, 10);
                 }
 
                 i {

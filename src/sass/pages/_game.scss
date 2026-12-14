@@ -810,7 +810,7 @@
 }
 
 
-// Achtung looks (Flash and OG pixels): black field, yellow frame, names in the curve colours
+// Achtung look (Flash): black field, yellow frame, names in the curve colours
 #game-wrapper.og {
     background: #000;
 
@@ -861,25 +861,5 @@
             text-transform: uppercase;
             letter-spacing: 0.1em;
         }
-    }
-}
-
-// OG pixels look: the 1995 DOS game, chunky pixels and a monospace font
-#game-wrapper.og.pixels {
-    aside,
-    aside header,
-    aside footer,
-    aside .game-players,
-    aside .room-chat,
-    aside h3,
-    aside .maxScore,
-    #end,
-    #end .konec-title {
-        font-family: "Courier New", Courier, monospace;
-    }
-
-    #col-right .game-render .game-background {
-        image-rendering: pixelated;
-        image-rendering: crisp-edges;
     }
 }

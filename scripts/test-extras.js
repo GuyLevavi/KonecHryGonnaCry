@@ -51,7 +51,6 @@ const place = (avatar, x, y, angle, still) => {
     if (still) { avatar.velocity = 0; avatar.updateVelocities(); }
 };
 const freeze = (game) => { for (const av of game.avatars.items) { place(av, 5 + av.id * 4, 5, Math.PI / 2, true); } };
-const wall = (game, owner, x, fromY, toY) => { for (let y = fromY; y <= toY; y += 0.5) { game.world.addBody(new ctx.AvatarBody(x, y, owner)); } };
 
 test('new rooms start on the Achtung preset, and every preset applies and is recognised', () => {
     const room = new ctx.Room('p');
@@ -59,7 +58,8 @@ test('new rooms start on the Achtung preset, and every preset applies and is rec
     assert.equal(room.config.getMode(), 'classic');
     assert.equal(room.config.getLook(), 'flash');
     assert.equal(room.config.arcade, false);
-    assert.equal(room.config.getBonuses().length, 0, 'Achtung: no power-ups');
+    assert.equal(room.config.getBonuses().length, 15, 'Achtung: the 15 Flash power-ups');
+    assert.ok(room.config.getBonuses().every(b => b.prototype.chance > 0), 'Achtung: only Flash power-ups');
     assert.equal(room.config.getActiveExperiments().length, 0, 'Achtung: no extras');
     room.config.applyNightPreset('lan');
     assert.equal(room.config.bonuses.BonusSelfBomb, false, 'LAN night: no Bomb');
@@ -69,8 +69,8 @@ test('new rooms start on the Achtung preset, and every preset applies and is rec
         assert.equal(room.config.applyNightPreset(name), true);
         assert.equal(room.config.getMatchingNightPreset(), name, name + ' matches after applying');
     }
-    room.config.applyNightPreset('og');
-    assert.equal(room.config.getLook(), 'og');
+    room.config.applyNightPreset('pure');
+    assert.equal(room.config.getLook(), 'flash');
     assert.equal(room.config.getActiveExperiments().length, 0);
     assert.equal(room.config.getBonuses().length, 0);
     room.config.setExperiment('jump', true);
@@ -82,7 +82,7 @@ test('curated presets add at most two ways out of a trap', () => {
     const escapes = ['jump'];
     const escapeBonuses = ['BonusSelfBomb', 'BonusEnemyCheese', 'BonusGameClear', 'BonusGameBorderless'];
     const room = new ctx.Room('c');
-    for (const name of ['achtung', 'lan', 'og', 'royale']) {
+    for (const name of ['achtung', 'lan', 'pure', 'royale']) {
         room.config.applyNightPreset(name);
         const bonuses = room.config.getBonuses().map(b => b.name);
         // Classic Clear and Borderless are part of the base game, count only the new escapes

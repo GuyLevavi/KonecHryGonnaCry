@@ -233,9 +233,9 @@ GameOverlay.prototype.drawRoulette = function(ctx, now)
     ctx.textAlign    = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle    = this.game.og ? '#ffff00' : '#ffffff';
-    ctx.font         = (this.game.pixels ? 'bold ' + Math.round(width / 30) + 'px "Courier New", monospace' : '300 ' + Math.round(width / 30) + 'px Lato, sans-serif');
+    ctx.font         = '300 ' + Math.round(width / 30) + 'px Lato, sans-serif';
     ctx.fillText('ROULETTE', width / 2, width * 0.3);
-    ctx.font         = (this.game.pixels ? 'bold ' + Math.round(width / 14) + 'px "Courier New", monospace' : 'bold ' + Math.round(width / 14) + 'px Lato, sans-serif');
+    ctx.font         = 'bold ' + Math.round(width / 14) + 'px Lato, sans-serif';
     ctx.fillStyle    = this.game.og ? '#ffff00' : this.accent;
     ctx.fillText(this.roulette.name.toUpperCase(), width / 2, width * 0.38);
     ctx.restore();

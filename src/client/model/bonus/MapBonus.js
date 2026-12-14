@@ -12,6 +12,8 @@ function MapBonus(id, x, y, type)
     BaseBonus.call(this, x, y);
 
     this.id         = id;
+    // Flash power-ups are bigger: the original 20 px pickup radius
+    this.radius     = type.indexOf('Flash') > 0 ? Achtung.toUnits(Achtung.powerUpRadius) : BaseBonus.prototype.radius;
     this.asset      = this.assets[type];
     this.animation  = new BounceIn(300);
     this.changed    = true;

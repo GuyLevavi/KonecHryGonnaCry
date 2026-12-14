@@ -14,7 +14,7 @@ DefaultPreset.prototype.constructor = DefaultPreset;
  *
  * @type {String}
  */
-DefaultPreset.prototype.name = 'All';
+DefaultPreset.prototype.name = 'Curvytron';
 
 /**
  * Bonuses
