@@ -22,6 +22,7 @@ function PlayerListController($scope, $element, client)
     this.onRoundEnd   = this.onRoundEnd.bind(this);
     this.onDie        = this.onDie.bind(this);
     this.onMode       = this.onMode.bind(this);
+    this.onExperiment = this.onExperiment.bind(this);
     this.detachEvents = this.detachEvents.bind(this);
 
     this.$scope.$on('$destroy', this.detachEvents);
@@ -44,6 +45,7 @@ PlayerListController.prototype.attachEvents = function()
     this.client.on('round:end', this.onRoundEnd);
     this.client.on('die', this.onDie);
     this.client.on('mode', this.onMode);
+    this.client.on('experiment', this.onExperiment);
 };
 
 /**
@@ -58,6 +60,7 @@ PlayerListController.prototype.detachEvents = function()
     this.client.off('round:end', this.onRoundEnd);
     this.client.off('die', this.onDie);
     this.client.off('mode', this.onMode);
+    this.client.off('experiment', this.onExperiment);
 };
 
 /**
@@ -71,6 +74,7 @@ PlayerListController.prototype.getElements = function(avatar)
         avatar.elements.root       = document.getElementById('avatar-' + avatar.id);
         avatar.elements.score      = document.getElementById('avatar-score-' + avatar.id);
         avatar.elements.roundScore = document.getElementById('avatar-round-score-' + avatar.id);
+        avatar.elements.jumps      = document.getElementById('avatar-jumps-' + avatar.id);
 
         if (avatar.local) {
             avatar.elements.root.classList.add('local');
@@ -105,9 +109,53 @@ PlayerListController.prototype.onRoundScore = function(e)
     var avatar = this.game.avatars.getById(e.detail[0]);
 
     if (avatar) {
+        var gained = e.detail[1] - (avatar.roundScore || 0);
+
         avatar.setRoundScore(e.detail[1]);
         this.updateRoundScore(avatar);
+
+        // Every survivor sees its point the moment someone dies
+        if (gained > 0 && avatar.alive && this.game.experiments) {
+            this.game.experiments.addCredit(avatar, gained);
+        }
     }
+};
+
+/**
+ * On extras event: keep everyone's jumps left in the list
+ *
+ * @param {Event} e
+ */
+PlayerListController.prototype.onExperiment = function(e)
+{
+    var data = e.detail, i;
+
+    if (data.type === 'jumps') {
+        this.jumpsPerRound = data.jumps;
+
+        for (i = this.game.avatars.items.length - 1; i >= 0; i--) {
+            this.updateJumps(this.game.avatars.items[i], data.jumps);
+        }
+    } else if (data.type === 'jump') {
+        this.updateJumps(this.game.avatars.getById(data.avatar), data.left);
+    }
+};
+
+/**
+ * Show how many jumps a curve has left
+ *
+ * @param {Avatar} avatar
+ * @param {Number} left
+ */
+PlayerListController.prototype.updateJumps = function(avatar, left)
+{
+    var element = avatar ? this.getElements(avatar).jumps : null;
+
+    if (!element) { return; }
+
+    element.textContent = left > 0 ? '\u2934' + left : '\u29340';
+    element.title       = left + (left === 1 ? ' jump left' : ' jumps left');
+    element.classList.toggle('empty', !(left > 0));
 };
 
 /**

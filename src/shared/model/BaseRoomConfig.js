@@ -11,7 +11,7 @@ function BaseRoomConfig(room)
     this.password = null;
     this.mode     = 'classic';
     this.arcade   = false;
-    this.og       = false;
+    this.look     = this.defaultLook;
 
     this.experiments = this.getDefaultExperiments();
 
@@ -44,7 +44,6 @@ function BaseRoomConfig(room)
         BonusSelfBomb: true,
         BonusEnemyHide: true,
         BonusEnemyCheese: true,
-        BonusEnemyDrunk: true,
         BonusGameClosingWalls: true,
         BonusGameBubbles: true
     };
@@ -65,15 +64,14 @@ BaseRoomConfig.prototype.passwordLength = 4;
  *
  * @type {Number}
  */
-BaseRoomConfig.prototype.defaultMapSize = 0.1;
+BaseRoomConfig.prototype.defaultMapSize = 0;
 
 /**
- * Hole size at the middle of the "Hole size" setting,
- * relative to the original Curvytron holes (which were too easy to go through)
+ * Hole size at the middle of the "Hole size" setting: exactly Achtung's holes
  *
  * @type {Number}
  */
-BaseRoomConfig.prototype.defaultHoleFactor = 0.7;
+BaseRoomConfig.prototype.defaultHoleFactor = 1;
 
 /**
  * Game modes
@@ -86,7 +84,7 @@ BaseRoomConfig.prototype.defaultHoleFactor = 0.7;
 BaseRoomConfig.prototype.modes = {
     classic: {
         name: 'Classic',
-        description: 'The original: last curve standing scores, first to the victory score wins.',
+        description: 'Achtung, die Kurve: every death gives +1 to every curve still alive. First to 10 points per opponent wins, by 2 clear points.',
         sizeFactor: 1,
         excludedBonuses: []
     },
@@ -194,7 +192,6 @@ BaseRoomConfig.prototype.arcadeBonuses = [
     'BonusSelfBomb',
     'BonusEnemyHide',
     'BonusEnemyCheese',
-    'BonusEnemyDrunk',
     'BonusGameClosingWalls',
     'BonusGameBubbles'
 ];
@@ -285,7 +282,7 @@ BaseRoomConfig.prototype.getMapSizeFactor = function()
 /**
  * Hole size multiplier from the "Hole size" setting
  *
- * -1 means no holes at all, 0 is the default (x0.7 of the original Curvytron holes), 1 is x1.6.
+ * -1 means no holes at all, 0 is the default (Achtung's holes), 1 is x1.9.
  *
  * @return {Number}
  */
@@ -301,17 +298,67 @@ BaseRoomConfig.prototype.getHoleSizeFactor = function()
 };
 
 /**
- * Set OG look (visual emulation of the original Achtung, die Kurve)
+ * Looks, in display order
  *
- * @param {Boolean} og
+ * @type {Object}
+ */
+BaseRoomConfig.prototype.looks = {
+    flash: {name: 'Achtung (Flash)', description: 'The smooth Flash Achtung, die Kurve: black field, yellow frame, yellow dot heads, sharp lines.'},
+    og: {name: 'OG pixels', description: 'The 1995 DOS game: black field, yellow frame, chunky pixels and square heads.'},
+    curvytron: {name: 'Curvytron', description: 'The Curvytron look: grey field, round coloured heads and explosions.'}
+};
+
+/**
+ * Default look
+ *
+ * @type {String}
+ */
+BaseRoomConfig.prototype.defaultLook = 'flash';
+
+/**
+ * Set the look
+ *
+ * @param {String} look
  *
  * @return {Boolean}
  */
-BaseRoomConfig.prototype.setOg = function(og)
+BaseRoomConfig.prototype.setLook = function(look)
 {
-    this.og = og ? true : false;
+    if (!this.looks.hasOwnProperty(look)) { return false; }
+
+    this.look = look;
 
     return true;
+};
+
+/**
+ * Get the look
+ *
+ * @return {String}
+ */
+BaseRoomConfig.prototype.getLook = function()
+{
+    return this.looks.hasOwnProperty(this.look) ? this.look : this.defaultLook;
+};
+
+/**
+ * Looks for the settings view
+ *
+ * @return {Array}
+ */
+BaseRoomConfig.prototype.getLookList = function()
+{
+    if (!this.lookList) {
+        this.lookList = [];
+
+        for (var id in this.looks) {
+            if (this.looks.hasOwnProperty(id)) {
+                this.lookList.push({id: id, name: this.looks[id].name, description: this.looks[id].description});
+            }
+        }
+    }
+
+    return this.lookList;
 };
 
 /**
@@ -493,7 +540,7 @@ BaseRoomConfig.prototype.serialize = function()
         bonuses: this.bonuses,
         mode: this.mode,
         arcade: this.arcade,
-        og: this.og,
+        look: this.getLook(),
         experiments: this.experiments,
         open: this.open,
         password: this.password

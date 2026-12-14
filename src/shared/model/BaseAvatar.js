@@ -33,25 +33,25 @@ BaseAvatar.prototype = Object.create(EventEmitter.prototype);
 BaseAvatar.prototype.constructor = BaseAvatar;
 
 /**
- * Movement velocity
+ * Movement velocity (units/s): Achtung's 90 px/s
  *
  * @type {Number}
  */
-BaseAvatar.prototype.velocity = 16;
+BaseAvatar.prototype.velocity = Achtung.toUnits(Achtung.speed);
 
 /**
- * Turn velocity
+ * Turn velocity (radians/ms): Achtung's 35 px turning circle, 90/35 = 2.57 radians a second
  *
  * @type {Float}
  */
-BaseAvatar.prototype.angularVelocityBase = 2.8/1000;
+BaseAvatar.prototype.angularVelocityBase = Achtung.speed / Achtung.turnRadius / 1000;
 
 /**
- * Radius
+ * Radius: half of Achtung's 6 px line
  *
  * @type {Number}
  */
-BaseAvatar.prototype.radius = 0.6;
+BaseAvatar.prototype.radius = Achtung.toUnits(Achtung.lineWidth / 2);
 
 /**
  * Number of trail points that don't kill the player
@@ -87,13 +87,6 @@ BaseAvatar.prototype.hidden = false;
  * @type {Number}
  */
 BaseAvatar.prototype.cheese = 0;
-
-/**
- * Drunk effects stacked: wobbly steering (Extended Arcade)
- *
- * @type {Number}
- */
-BaseAvatar.prototype.drunk = 0;
 
 /**
  * Extra speed from game modes (Hot Potato)
@@ -435,7 +428,6 @@ BaseAvatar.prototype.clear = function()
     this.invincible          = BaseAvatar.prototype.invincible;
     this.hidden              = BaseAvatar.prototype.hidden;
     this.cheese              = BaseAvatar.prototype.cheese;
-    this.drunk               = BaseAvatar.prototype.drunk;
     this.potatoBoost         = BaseAvatar.prototype.potatoBoost;
     this.stormTime           = BaseAvatar.prototype.stormTime;
     this.graceTime           = BaseAvatar.prototype.graceTime;

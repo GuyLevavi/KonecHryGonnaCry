@@ -15,7 +15,7 @@
           nodejs = pkgs.nodejs_22;
           app = pkgs.buildNpmPackage {
             pname = "konec-hry";
-            version = "1.2.0";
+            version = "1.3.0";
             src = pkgs.lib.cleanSourceWith {
               src = ./.;
               filter = path: type:

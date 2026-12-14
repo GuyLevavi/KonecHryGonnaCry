@@ -11,7 +11,7 @@ Turn on flakes once if you haven't:
 
 ```sh
 git clone https://github.com/GuyLevavi/KonecHryGonnaCry && cd KonecHryGonnaCry
-nix run .                 # builds, runs all 78 tests, starts the server on :8020
+nix run .                 # builds, runs all 46 tests, starts the server on :8020
 PORT=9000 nix run .       # another port
 nix build                 # just build; the server is ./result/bin/konec-hry
 nix develop               # shell with Node 22, make and zip for hacking
@@ -29,7 +29,7 @@ stale. Nix then prints the right hash ("got: sha256-..."): paste it in.
 node -v                   # needs v22+ (v20 runs a prebuilt zip, but the build wants 22)
 npm ci
 npm run build
-npm test                  # 78 rule tests: modes, power-ups, presets, extras, Planet
+npm test                  # 46 rule tests: Achtung rules, modes, power-ups, presets, extras
 npm start                 # http://localhost:8020
 ```
 
@@ -62,17 +62,17 @@ If other machines can't connect, allow TCP 8020:
 
 ## Airgapped (no internet at all)
 
-The 1.2 release files are made for this. Pick one:
+The 1.3 release files are made for this. Pick one:
 
-* **Prebuilt zip, nothing to install.** `konec-hry-1.2.zip` carries Node.js
+* **Prebuilt zip, nothing to install.** `konec-hry-1.3.zip` carries Node.js
   22 for Linux x64 and Windows x64 in `node/`. Unzip, then `./start.sh` (or
   `start.cmd` on Windows).
 * **Nix, offline.** `nix run .` needs the internet (it fetches nixpkgs and the
   npm packages). Import the prebuilt Nix closure instead (x86_64-linux):
 
   ```sh
-  xz -dc konec-hry-1.2-nix-x86_64-linux.closure.xz | sudo nix-store --import
-  nix profile install /nix/store/rx36l4jzs0wy108bdfzas5wlv6q2l8la-konec-hry-1.2.0   # or run its bin/konec-hry directly
+  xz -dc konec-hry-1.3-nix-x86_64-linux.closure.xz | sudo nix-store --import
+  nix profile install /nix/store/rx36l4jzs0wy108bdfzas5wlv6q2l8la-konec-hry-1.3.0   # or run its bin/konec-hry directly
   konec-hry                       # http://localhost:8020
   ```
 

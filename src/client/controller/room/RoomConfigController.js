@@ -20,7 +20,7 @@ function RoomConfigController($scope, repository)
     this.setVariable  = this.setVariable.bind(this);
     this.setMode      = this.setMode.bind(this);
     this.toggleArcade = this.toggleArcade.bind(this);
-    this.toggleOg     = this.toggleOg.bind(this);
+    this.setLook      = this.setLook.bind(this);
     this.toggleExperiment = this.toggleExperiment.bind(this);
     this.applyNightPreset = this.applyNightPreset.bind(this);
     this.toggleRule   = this.toggleRule.bind(this);
@@ -33,7 +33,7 @@ function RoomConfigController($scope, repository)
     this.$scope.setVariable  = this.setVariable;
     this.$scope.setMode      = this.setMode;
     this.$scope.toggleArcade = this.toggleArcade;
-    this.$scope.toggleOg     = this.toggleOg;
+    this.$scope.setLook      = this.setLook;
     this.$scope.toggleExperiment = this.toggleExperiment;
     this.$scope.applyNightPreset = this.applyNightPreset;
     this.$scope.toggleRule   = this.toggleRule;
@@ -44,7 +44,7 @@ function RoomConfigController($scope, repository)
     this.repository.on('config:bonus', this.digestScope);
     this.repository.on('config:mode', this.digestScope);
     this.repository.on('config:arcade', this.digestScope);
-    this.repository.on('config:og', this.digestScope);
+    this.repository.on('config:look', this.digestScope);
     this.repository.on('config:experiments', this.digestScope);
     this.repository.on('config:all', this.digestScope);
 
@@ -149,16 +149,18 @@ RoomConfigController.prototype.setMaxScore = function(maxScore)
 };
 
 /**
- * Toggle the OG look
+ * Set the look
+ *
+ * @param {String} look
  */
-RoomConfigController.prototype.toggleOg = function()
+RoomConfigController.prototype.setLook = function(look)
 {
-    if (this.repository.amIMaster()) {
+    if (this.repository.amIMaster() && look !== this.config.getLook()) {
         var config = this.config,
             controller = this;
 
-        this.repository.setConfigOg(!config.og, function (result) {
-            config.setOg(result.og);
+        this.repository.setConfigLook(look, function (result) {
+            config.setLook(result.look);
             controller.digestScope();
         });
     }

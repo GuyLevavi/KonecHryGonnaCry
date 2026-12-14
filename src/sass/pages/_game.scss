@@ -166,14 +166,6 @@
                 cursor: pointer;
             }
 
-            &.in-round {
-                .player:not(.dead) {
-                    .round-points {
-                        display: none;
-                    }
-                }
-            }
-
             .player {
                 border-bottom: 2px solid lighten($game-background, 10%);
                 padding: 10px 5px 10px 23px;
@@ -208,6 +200,26 @@
                     line-height: 50px;
                 }
 
+                .jumps {
+                    position: absolute;
+                    top: 0;
+                    right: 115px;
+                    bottom: 0;
+                    width: 34px;
+                    line-height: 50px;
+                    font-size: 15px;
+                    text-align: center;
+                    opacity: 0.85;
+
+                    &:empty {
+                        display: none;
+                    }
+
+                    &.empty {
+                        opacity: 0.3;
+                    }
+                }
+
                 &:first-child {
                     border-top: 2px solid lighten($game-background, 10%);
                 }
@@ -218,7 +230,7 @@
                     white-space: nowrap;
                     overflow: hidden;
                     text-overflow: ellipsis;
-                    padding-right: 115px;
+                    padding-right: 150px;
                 }
 
                 &.local {
@@ -798,7 +810,7 @@
 }
 
 
-// OG mode: look like the 1995 Achtung, die Kurve
+// Achtung looks (Flash and OG pixels): black field, yellow frame, names in the curve colours
 #game-wrapper.og {
     background: #000;
 
@@ -811,7 +823,6 @@
     aside .maxScore {
         background: #000 !important;
         border-color: #000 !important;
-        font-family: "Courier New", Courier, monospace;
     }
 
     aside .game-players .player {
@@ -840,21 +851,35 @@
             border-style: dashed;
         }
 
-        .game-background {
-            image-rendering: pixelated;
-            image-rendering: crisp-edges;
-        }
     }
 
     #end {
         background: rgba(0, 0, 0, 0.85);
-        font-family: "Courier New", Courier, monospace;
 
         .konec-title {
             color: #ffff00;
             text-transform: uppercase;
             letter-spacing: 0.1em;
-            font-family: "Courier New", Courier, monospace;
         }
+    }
+}
+
+// OG pixels look: the 1995 DOS game, chunky pixels and a monospace font
+#game-wrapper.og.pixels {
+    aside,
+    aside header,
+    aside footer,
+    aside .game-players,
+    aside .room-chat,
+    aside h3,
+    aside .maxScore,
+    #end,
+    #end .konec-title {
+        font-family: "Courier New", Courier, monospace;
+    }
+
+    #col-right .game-render .game-background {
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
     }
 }

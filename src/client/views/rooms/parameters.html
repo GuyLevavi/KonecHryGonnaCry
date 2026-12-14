@@ -69,11 +69,11 @@
         </div>
 
         <h2>Look</h2>
-        <div class="og-toggle">
-            <span class="preset og" id="og-toggle" ng-click="toggleOg()" ng-class="{ 'active': config.og, 'disabled': !master }">
-                OG mode: {{ config.og ? 'on' : 'off' }}
+        <div class="og-toggle look-picker">
+            <span ng-repeat="look in ::config.getLookList() track by look.id" class="preset og look-{{ ::look.id }}" id="look-{{ ::look.id }}" ng-click="setLook(look.id)" ng-class="{ 'active': config.getLook() == look.id, 'disabled': !master }" title="{{ ::look.description }}">
+                {{ ::look.name }}
             </span>
-            <small>Looks like the 1995 Achtung, die Kurve: black arena, yellow frame, chunky pixels and yellow heads.</small>
+            <small>{{ config.looks[config.getLook()].description }}</small>
         </div>
 
         <h2>Bonus</h2>
@@ -90,7 +90,7 @@
             <span class="preset arcade" id="arcade-toggle" ng-click="toggleArcade()" ng-class="{ 'active': config.arcade, 'disabled': !master }">
                 Extended Arcade: {{ config.arcade ? 'on' : 'off' }}
             </span>
-            <small>Adds Bomb, Hide, Cheese, Drunk, Closing Walls and Bubbles.</small>
+            <small>Adds Bomb, Hide, Cheese, Closing Walls and Bubbles.</small>
         </div>
 
         <label>Preset:</label>

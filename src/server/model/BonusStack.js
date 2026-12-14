@@ -84,7 +84,6 @@ BonusStack.prototype.getDefaultProperty = function(property)
         case 'radius':
         case 'hidden':
         case 'cheese':
-        case 'drunk':
             return 0;
         case 'velocity':
             return Avatar.prototype.velocity + (this.target.potatoBoost || 0);

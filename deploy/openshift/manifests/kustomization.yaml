@@ -17,4 +17,4 @@ resources:
 images:
   - name: konec-hry
     newName: image-registry.openshift-image-registry.svc:5000/konec-hry/konec-hry
-    newTag: "1.2"
+    newTag: "1.3"

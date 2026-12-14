@@ -16,18 +16,26 @@ function PrintManager(avatar)
 }
 
 /**
- * Hole distance
+ * Line drawn after a hole before the next one can start (Achtung: 100 px)
  *
  * @type {Number}
  */
-PrintManager.prototype.holeDistance  = 5;
+PrintManager.prototype.minPrintDistance = Achtung.toUnits(Achtung.holeMinGap);
 
 /**
- * Print distance
+ * After that, a hole starts on average every this much more line (Achtung: 1 in 100 px chance per px)
  *
  * @type {Number}
  */
-PrintManager.prototype.printDistance = 60;
+PrintManager.prototype.holeChanceDistance = Achtung.toUnits(Achtung.holeMaxGap - Achtung.holeMinGap);
+
+/**
+ * Hole length per unit of line width. Achtung leaves a 15 px gap in a 6 px line; trail ends are round
+ * here, so the head travels the gap plus one line width.
+ *
+ * @type {Number}
+ */
+PrintManager.prototype.holePerWidth = (Achtung.holeLength + Achtung.lineWidth) / Achtung.lineWidth;
 
 /**
  * Toggle print
@@ -60,10 +68,12 @@ PrintManager.prototype.setPrinting = function(printing)
 PrintManager.prototype.getRandomDistance = function()
 {
     if (this.avatar.printing) {
-        return this.printDistance * (0.3 + Math.random() * 0.7);
-    } else {
-        return this.holeDistance * this.holeFactor * (0.8 + Math.random() * 0.5);
+        // Achtung: no hole for 100 px, then a 1 in 100 chance every px (mean line between holes: 200 px)
+        return this.minPrintDistance - Math.log(1 - Math.random()) * this.holeChanceDistance;
     }
+
+    // The hole scales with the line: a thicker line leaves a longer hole, a thinner one a shorter hole
+    return this.holePerWidth * this.avatar.radius * 2 * this.holeFactor;
 };
 
 /**

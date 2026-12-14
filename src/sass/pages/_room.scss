@@ -788,9 +788,6 @@
                 &.bonus-enemy-cheese {
                     @include bonus-sprite(2, 4);
                 }
-                &.bonus-enemy-drunk {
-                    @include bonus-sprite(0, 5);
-                }
                 &.bonus-game-closing-walls {
                     @include bonus-sprite(1, 5);
                 }

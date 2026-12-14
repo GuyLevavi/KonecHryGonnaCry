@@ -46,7 +46,7 @@ BonusManager.prototype.spritePosition = [
     'BonusSelfBomb',
     'BonusEnemyHide',
     'BonusEnemyCheese',
-    'BonusEnemyDrunk',
+    'BonusRetired', // sprite slot of the removed Drunk power-up
     'BonusGameClosingWalls',
     'BonusGameBubbles'
 ];

@@ -29,7 +29,7 @@ function RoomRepository(client)
     this.onConfigBonus    = this.onConfigBonus.bind(this);
     this.onConfigMode     = this.onConfigMode.bind(this);
     this.onConfigArcade   = this.onConfigArcade.bind(this);
-    this.onConfigOg       = this.onConfigOg.bind(this);
+    this.onConfigLook     = this.onConfigLook.bind(this);
     this.onConfigExperiments = this.onConfigExperiments.bind(this);
     this.onConfigAll      = this.onConfigAll.bind(this);
     this.onKick           = this.onKick.bind(this);
@@ -61,7 +61,7 @@ RoomRepository.prototype.attachEvents = function()
     this.client.on('room:config:bonus', this.onConfigBonus);
     this.client.on('room:config:mode', this.onConfigMode);
     this.client.on('room:config:arcade', this.onConfigArcade);
-    this.client.on('room:config:og', this.onConfigOg);
+    this.client.on('room:config:look', this.onConfigLook);
     this.client.on('room:config:experiments', this.onConfigExperiments);
     this.client.on('room:config:all', this.onConfigAll);
     this.client.on('room:launch:start', this.forwardEvent);
@@ -92,7 +92,7 @@ RoomRepository.prototype.detachEvents = function()
     this.client.off('room:config:bonus', this.onConfigBonus);
     this.client.off('room:config:mode', this.onConfigMode);
     this.client.off('room:config:arcade', this.onConfigArcade);
-    this.client.off('room:config:og', this.onConfigOg);
+    this.client.off('room:config:look', this.onConfigLook);
     this.client.off('room:config:experiments', this.onConfigExperiments);
     this.client.off('room:config:all', this.onConfigAll);
     this.client.off('room:launch:start', this.forwardEvent);
@@ -210,7 +210,7 @@ RoomRepository.prototype.applyConfig = function(config, data)
     config.setMaxScore(data.maxScore);
     config.setMode(data.mode);
     config.setArcade(data.arcade);
-    config.setOg(data.og);
+    config.setLook(data.look);
     config.setExperiments(data.experiments);
 
     for (var variable in data.variables) {
@@ -415,14 +415,14 @@ RoomRepository.prototype.setConfigVariable = function(variable, value, callback)
 };
 
 /**
- * Set config OG look
+ * Set config look
  *
- * @param {Boolean} og
+ * @param {String} look
  * @param {Function} callback
  */
-RoomRepository.prototype.setConfigOg = function(og, callback)
+RoomRepository.prototype.setConfigLook = function(look, callback)
 {
-    this.client.addEvent('room:config:og', {og: og ? true : false}, callback);
+    this.client.addEvent('room:config:look', {look: look}, callback);
 };
 
 /**
@@ -672,14 +672,14 @@ RoomRepository.prototype.onConfigVariable = function(e)
 };
 
 /**
- * On config OG look
+ * On config look
  *
  * @param {Event} e
  */
-RoomRepository.prototype.onConfigOg = function(e)
+RoomRepository.prototype.onConfigLook = function(e)
 {
-    this.room.config.setOg(e.detail.og);
-    this.emit('config:og', {og: e.detail.og});
+    this.room.config.setLook(e.detail.look);
+    this.emit('config:look', {look: e.detail.look});
 };
 
 /**

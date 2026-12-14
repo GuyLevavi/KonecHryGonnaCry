@@ -3,10 +3,10 @@
 # Needs podman (or docker). No internet, no npm, no base image.
 #
 #   # into the cluster's own registry (default), project konec-hry:
-#   ./scripts/push-image.sh ../konec-hry-image-1.2.tar.gz
+#   ./scripts/push-image.sh ../konec-hry-image-1.3.tar.gz
 #
 #   # into an internal Quay / mirror registry instead:
-#   REGISTRY=quay.example.internal/games ./scripts/push-image.sh ../konec-hry-image-1.2.tar.gz
+#   REGISTRY=quay.example.internal/games ./scripts/push-image.sh ../konec-hry-image-1.3.tar.gz
 #
 # Env: REGISTRY    where to push (default: the cluster registry's public route + /$NS)
 #      NS          namespace (default: current oc project)

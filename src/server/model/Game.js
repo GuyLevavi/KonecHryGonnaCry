@@ -69,7 +69,7 @@ Game.prototype.update = function(step)
                 if (!avatar.invincible && !(avatar.graceTime > 0)) {
                     killer = this.world.getBody(avatar.body);
 
-                    if (killer && !this.experiments.absorb(avatar, killer)) {
+                    if (killer) {
                         this.kill(avatar, killer, score, killer.killReason);
                     }
                 }
@@ -193,14 +193,30 @@ Game.prototype.kill = function(avatar, killer, score, reason) {
     }
 
     avatar.die(killer, reason);
-    avatar.addScore(score);
     this.deaths.add(avatar);
     this.deathInFrame = true;
+    this.rewardSurvivors();
 
     if (this.experiments) {
         this.experiments.onKill(avatar, killer && killer.data instanceof Avatar ? killer.data : null, reason || (killer ? killer.killReason : null) || null);
     }
-    this.mode.onDeath(avatar, score, reason || null);
+    this.mode.onDeath(avatar, 0, reason || null);
+};
+
+/**
+ * Achtung scoring: every death gives +1 right away to every curve still alive.
+ * Over a round this adds up to the same totals as before (the k-th curve to die has k points,
+ * the winner has one per opponent), but everyone sees their points the moment they earn them.
+ */
+Game.prototype.rewardSurvivors = function()
+{
+    for (var avatar, i = this.avatars.items.length - 1; i >= 0; i--) {
+        avatar = this.avatars.items[i];
+
+        if (avatar.alive && avatar.present) {
+            avatar.addScore(1);
+        }
+    }
 };
 
 /**
@@ -242,20 +258,41 @@ Game.prototype.isWon = function()
     if (present <= 0) { return true; }
     if (this.avatars.count() > 1 && present <= 1) { return true; }
 
-    var maxScore = this.maxScore,
-        players = this.avatars.filter(function () { return this.present && this.score >= maxScore; });
+    var players = this.sortAvatars(this.getPresentAvatars()),
+        leader  = players.items[0],
+        second  = players.items[1];
 
-    if (players.count() === 0) {
+    if (!leader || leader.score < this.maxScore) {
         return null;
     }
 
-    if (players.count() === 1) {
-        return players.getFirst();
+    // Achtung: you have to win by 2. While someone is within a point, the goal moves up.
+    if (second && second.score > leader.score - this.winLead) {
+        this.setMaxScore(leader.score + 1);
+        return null;
     }
 
-    this.sortAvatars(players);
+    return leader;
+};
 
-    return players.items[0].score === players.items[1].score ? null : players.getFirst();
+/**
+ * Lead needed to win once the goal is reached
+ *
+ * @type {Number}
+ */
+Game.prototype.winLead = 2;
+
+/**
+ * Move the goal (Achtung's "win by 2")
+ *
+ * @param {Number} maxScore
+ */
+Game.prototype.setMaxScore = function(maxScore)
+{
+    if (this.maxScore !== maxScore) {
+        this.maxScore = maxScore;
+        this.emit('max-score', maxScore);
+    }
 };
 
 /**
@@ -300,7 +337,10 @@ Game.prototype.resolveScores = function()
     }
 
     if (winner) {
-        winner.addScore(Math.max(this.avatars.count() - 1, 1));
+        // Survivors already got +1 per death; a solo game still scores its round
+        if (this.avatars.count() === 1) {
+            winner.addScore(1);
+        }
         this.roundWinner = winner;
     }
 
@@ -385,10 +425,12 @@ Game.prototype.onRoundNew = function()
  */
 Game.prototype.getSpawnPosition = function(radius)
 {
-    var position = this.world.getRandomPosition(radius, this.spawnMargin);
+    // Achtung: anywhere at least two turning circles (70 px) from every wall
+    var border   = Math.max(0, Math.min(Achtung.toUnits(Achtung.spawnMargin) - radius, this.size / 3)) / this.size,
+        position = this.world.getRandomPosition(radius, border);
 
     for (var tries = 0; tries < 200 && !this.isPositionAllowed(position[0], position[1], radius); tries++) {
-        position = this.world.getRandomPosition(radius, this.spawnMargin);
+        position = this.world.getRandomPosition(radius, border);
     }
 
     return position;
@@ -404,6 +446,11 @@ Game.prototype.getSpawnPosition = function(radius)
  */
 Game.prototype.getSpawnDirection = function(x, y)
 {
+    if (this.room.config.getMode() === 'classic') {
+        // Achtung: any direction, walls included (they are at least 70 px away)
+        return Math.random() * Math.PI * 2;
+    }
+
     var margin = this.size > 160 ? 20 / this.size : this.spawnAngleMargin;
 
     return this.world.getRandomDirection(x, y, Math.min(this.spawnAngleMargin, margin));
@@ -419,12 +466,14 @@ Game.prototype.onStart = function()
     this.mode.onStart();
     this.experiments.onStart();
 
-    for (var avatar, i = this.avatars.items.length - 1; i >= 0; i--) {
-        avatar = this.avatars.items[i];
-        setTimeout(avatar.printManager.start, 3000);
-    }
-
     this.world.activate();
+
+    // Achtung: the curves draw their line from the very first step
+    for (var i = this.avatars.items.length - 1; i >= 0; i--) {
+        if (this.avatars.items[i].alive) {
+            this.avatars.items[i].printManager.start();
+        }
+    }
 
     BaseGame.prototype.onStart.call(this);
 };

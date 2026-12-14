@@ -97,8 +97,7 @@ oc get route konec-hry
 
 Open that host on every player's machine, `https://...`, or `http://...` if
 browsers don't trust the cluster's certificate. Create a room, click the gear
-to pick a preset or mode, and turn on **Planet (3D)** under World if you like
-(it needs WebGL in the browser).
+to pick a preset or mode.
 
 Useful commands:
 
@@ -127,7 +126,7 @@ IMAGE=quay.example.internal/games/konec-hry:<ver> ./scripts/build-with-podman.sh
 # or inside the cluster with only oc (needs the Docker build strategy);
 # list the Node.js tags your cluster has with: oc get is nodejs -n openshift
 BASE_IMAGE=image-registry.openshift-image-registry.svc:5000/openshift/nodejs:<tag> \
-./scripts/build-in-cluster.sh      # -> image-registry.openshift-image-registry.svc:5000/konec-hry/konec-hry:1.2
+./scripts/build-in-cluster.sh      # -> image-registry.openshift-image-registry.svc:5000/konec-hry/konec-hry:1.3
 ```
 
 ## Troubleshooting
@@ -138,7 +137,6 @@ BASE_IMAGE=image-registry.openshift-image-registry.svc:5000/openshift/nodejs:<ta
 | `push-image.sh` says the registry has no public route | Ask a cluster admin to run the `oc patch` line in step 2, or use Option B. |
 | podman push fails with a certificate error | The registry route uses the cluster's own CA. The script already passes `--tls-verify=false` for it; for Quay set `TLS_VERIFY=false`. |
 | The page loads but the game never connects | Something between the browser and the Route blocks WebSockets. The Route already raises the HAProxy timeouts to 1 hour. Try the `http://` URL. |
-| The page stays blank on Planet | That browser has no WebGL. Turn Planet off for the room, or use another browser. |
 
 ## Design notes
 

@@ -2,7 +2,7 @@
  * Player colors
  *
  * The first six are the players of the original Achtung, die Kurve, with
- * the colors of the original game. The rest are extra colors picked to stay
+ * the exact colors of the Flash game (Curve Fever 1). The rest are extra colors picked to stay
  * as far from each other as possible on a dark background (CIEDE2000).
  *
  * The list is in the order new players get them: each next color is the one
@@ -10,12 +10,12 @@
  */
 var Palette = {
     colors: [
-        { name: 'Fred',         color: '#ff2800', og: true },
-        { name: 'Greenlee',     color: '#00cb00', og: true },
-        { name: 'Pinkney',      color: '#df51b6', og: true },
-        { name: 'Bluebell',     color: '#00a2cb', og: true },
-        { name: 'Willem',       color: '#ff7900', og: true },
-        { name: 'Greydon',      color: '#a2a2a2', og: true },
+        { name: 'Fred',         color: '#ff0000', og: true },
+        { name: 'Greenlee',     color: '#00ff00', og: true },
+        { name: 'Pinkney',      color: '#ff00ff', og: true },
+        { name: 'Bluebell',     color: '#00ffff', og: true },
+        { name: 'Willem',       color: '#ff8000', og: true },
+        { name: 'Greydon',      color: '#cccccc', og: true },
         { name: 'Cyanide',      color: '#5cfff0' },
         { name: 'Lemmy',        color: '#f2e600' },
         { name: 'Navy Seal',    color: '#3366ff' },

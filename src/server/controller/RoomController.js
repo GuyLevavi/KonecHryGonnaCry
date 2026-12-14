@@ -48,7 +48,7 @@ function RoomController(room)
         onConfigMode: function (data) { controller.onConfigMode(this, data[0], data[1]); },
         onConfigArcade: function (data) { controller.onConfigArcade(this, data[0], data[1]); },
         onConfigPreset: function (data) { controller.onConfigPreset(this, data[0], data[1]); },
-        onConfigOg: function (data) { controller.onConfigOg(this, data[0], data[1]); },
+        onConfigLook: function (data) { controller.onConfigLook(this, data[0], data[1]); },
         onConfigExperiment: function (data) { controller.onConfigExperiment(this, data[0], data[1]); },
         onLaunch: function (data) { controller.onLaunch(this); }
     };
@@ -236,7 +236,7 @@ RoomController.prototype.setRoomMaster = function(client)
         this.roomMaster.on('room:config:mode', this.callbacks.onConfigMode);
         this.roomMaster.on('room:config:arcade', this.callbacks.onConfigArcade);
         this.roomMaster.on('room:config:preset', this.callbacks.onConfigPreset);
-        this.roomMaster.on('room:config:og', this.callbacks.onConfigOg);
+        this.roomMaster.on('room:config:look', this.callbacks.onConfigLook);
         this.roomMaster.on('room:config:experiment', this.callbacks.onConfigExperiment);
         this.roomMaster.on('room:launch', this.callbacks.onLaunch);
         this.socketGroup.addEvent('room:master', {client: client.id});
@@ -258,7 +258,7 @@ RoomController.prototype.removeRoomMaster = function()
         this.roomMaster.removeListener('room:config:mode', this.callbacks.onConfigMode);
         this.roomMaster.removeListener('room:config:arcade', this.callbacks.onConfigArcade);
         this.roomMaster.removeListener('room:config:preset', this.callbacks.onConfigPreset);
-        this.roomMaster.removeListener('room:config:og', this.callbacks.onConfigOg);
+        this.roomMaster.removeListener('room:config:look', this.callbacks.onConfigLook);
         this.roomMaster.removeListener('room:config:experiment', this.callbacks.onConfigExperiment);
         this.roomMaster.removeListener('room:launch', this.callbacks.onLaunch);
         this.roomMaster = null;
@@ -693,20 +693,20 @@ RoomController.prototype.onConfigMode = function(client, data, callback)
 };
 
 /**
- * On config OG look
+ * On config look
  *
  * @param {SocketClient} client
  * @param {Object} data
  * @param {Function} callback
  */
-RoomController.prototype.onConfigOg = function(client, data, callback)
+RoomController.prototype.onConfigLook = function(client, data, callback)
 {
-    var success = this.isRoomMaster(client) && !this.room.game && this.room.config.setOg(data.og);
+    var success = this.isRoomMaster(client) && !this.room.game && this.room.config.setLook(data.look);
 
-    callback({success: success, og: this.room.config.og});
+    callback({success: success, look: this.room.config.getLook()});
 
     if (success) {
-        this.socketGroup.addEvent('room:config:og', {og: this.room.config.og});
+        this.socketGroup.addEvent('room:config:look', {look: this.room.config.getLook()});
     }
 };
 

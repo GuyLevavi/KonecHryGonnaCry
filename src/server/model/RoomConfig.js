@@ -7,7 +7,7 @@ function RoomConfig(room)
 {
     BaseRoomConfig.call(this, room);
 
-    // New rooms start on the curated "LAN night" preset; everything stays editable
+    // New rooms start on the faithful Achtung preset; everything stays editable
     this.applyNightPreset(this.defaultNightPreset);
 }
 
@@ -19,7 +19,7 @@ RoomConfig.prototype.constructor = RoomConfig;
  *
  * @type {String}
  */
-RoomConfig.prototype.defaultNightPreset = 'lan';
+RoomConfig.prototype.defaultNightPreset = 'achtung';
 
 /**
  * Bonus types
@@ -42,7 +42,6 @@ RoomConfig.prototype.bonusTypes = {
     BonusSelfBomb: BonusSelfBomb,
     BonusEnemyHide: BonusEnemyHide,
     BonusEnemyCheese: BonusEnemyCheese,
-    BonusEnemyDrunk: BonusEnemyDrunk,
     BonusGameClosingWalls: BonusGameClosingWalls,
     BonusGameBubbles: BonusGameBubbles
 };

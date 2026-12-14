@@ -1,7 +1,7 @@
 /**
  * Awards: silly titles on the results screen, so everyone gets a moment, not just the winner.
  *
- * Tracks kills, survival time, self-crashes, pickups, revenge kills and comebacks over the whole game,
+ * Tracks kills, survival time, self-crashes, pickups and wall crashes over the whole game,
  * then sends the list right before the game ends.
  *
  * @param {ExperimentManager} manager
@@ -28,7 +28,6 @@ ExperimentAwards.prototype.awards = [
     {stat: 'survival', title: 'Cockroach', text: '%s seconds alive in total', min: 1},
     {stat: 'selfKills', title: 'Kamikaze', text: 'crashed into yourself %s times', min: 2},
     {stat: 'pickups', title: 'Hoarder', text: 'grabbed %s power-ups', min: 3},
-    {stat: 'revenge', title: 'Avenger', text: '%s kills from beyond the grave', min: 1},
     {stat: 'walls', title: 'Wall Hugger', text: 'hit the wall %s times', min: 2}
 ];
 
@@ -49,7 +48,7 @@ ExperimentAwards.prototype.maxAwards = 4;
 ExperimentAwards.prototype.get = function(avatar)
 {
     if (!this.stats[avatar.id]) {
-        this.stats[avatar.id] = {kills: 0, survival: 0, selfKills: 0, pickups: 0, revenge: 0, walls: 0};
+        this.stats[avatar.id] = {kills: 0, survival: 0, selfKills: 0, pickups: 0, walls: 0};
     }
 
     return this.stats[avatar.id];
@@ -83,8 +82,6 @@ ExperimentAwards.prototype.onKill = function(victim, killer, reason)
 
     if (killer === victim) {
         this.get(victim).selfKills++;
-    } else if (reason === 'revenge') {
-        this.get(killer).revenge++;
     } else {
         this.get(killer).kills++;
     }

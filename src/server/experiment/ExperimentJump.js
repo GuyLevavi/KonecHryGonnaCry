@@ -22,7 +22,7 @@ ExperimentJump.prototype.name = 'jump';
  *
  * @type {Number}
  */
-ExperimentJump.prototype.jumps = 3;
+ExperimentJump.prototype.jumps = 1;
 
 /**
  * Time in the air (ms)

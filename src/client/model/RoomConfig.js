@@ -35,7 +35,6 @@ RoomConfig.prototype.bonusClasses = {
     BonusSelfBomb: 'bonus-self-bomb',
     BonusEnemyHide: 'bonus-enemy-hide',
     BonusEnemyCheese: 'bonus-enemy-cheese',
-    BonusEnemyDrunk: 'bonus-enemy-drunk',
     BonusGameClosingWalls: 'bonus-game-closing-walls',
     BonusGameBubbles: 'bonus-game-bubbles'
 };
@@ -61,7 +60,6 @@ RoomConfig.prototype.bonusNames = {
     BonusSelfBomb: 'Bomb: blows up every trail around you',
     BonusEnemyHide: 'Hide: opponents\' fresh trail fades out and only comes back 2 seconds later (still deadly)',
     BonusEnemyCheese: 'Cheese (chaos): punches holes all over opponents\' trails. They can escape through them too',
-    BonusEnemyDrunk: 'Drunk: opponents steer late and sway around',
     BonusGameClosingWalls: 'Closing walls: the arena closes in for a while',
     BonusGameBubbles: 'Bubbles: five more bonuses pop at once'
 };

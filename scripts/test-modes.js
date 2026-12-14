@@ -20,7 +20,7 @@ vm.runInContext(files.map(f => readFileSync(join(root, f), 'utf8')).join('\n'), 
 vm.runInContext(`function resetConfig(config) {
     config.experiments = config.getDefaultExperiments();
     config.setArcade(false);
-    config.setOg(false);
+    config.setLook('curvytron');
     for (var bonus in config.bonuses) { config.bonuses[bonus] = true; }
 }`, ctx);
 
@@ -32,7 +32,8 @@ const makeGame = vm.runInContext(`(function (mode, players, options) {
     resetConfig(room.config);
     room.config.setMode(mode);
     room.config.setArcade(!!options.arcade);
-    if (typeof(options.mapSize) === 'number') { room.config.setVariable('mapSize', options.mapSize); }
+    // The mode tests were written on the old x1.2 default map; Achtung's default is x1
+    room.config.setVariable('mapSize', typeof(options.mapSize) === 'number' ? options.mapSize : 0.1);
     if (typeof(options.holeSize) === 'number') { room.config.setVariable('holeSize', options.holeSize); }
     for (var rule in (options.rules || {})) { room.config.setVariable(rule, options.rules[rule] ? 1 : 0); }
     for (var i = 0; i < players; i++) { room.addPlayer(new Player({ id: i }, 'P' + i)); }
@@ -51,12 +52,14 @@ const events = (game, name) => { const list = []; game.on(name, d => list.push(d
 const place = (avatar, x, y, angle) => { avatar.setPosition(x, y); avatar.setAngle(angle); };
 
 test('map size setting scales the map, and modes add their own factor', () => {
-    const base = makeGame('classic', 6).size;
-    assert.equal(base, Math.round(113.137 * 1.2), 'default map is x1.2');
-    assert.equal(makeGame('classic', 6, { mapSize: 0 }).size, 113);
-    assert.equal(makeGame('classic', 6, { mapSize: 1 }).size, 339);
-    assert.equal(makeGame('classic', 6, { mapSize: -1 }).size, 57);
-    assert.equal(makeGame('royale', 6).size, Math.round(113.137 * 1.2 * 1.6));
+    const field = 760 * 16 / 90;
+    assert.equal(new ctx.Room('m').config.getVariable('mapSize'), 0, 'new rooms: map size x1');
+    assert.equal(makeGame('classic', 6, { mapSize: 0 }).size, Math.round(field), 'Classic plays on Achtung\'s 760 px field');
+    assert.equal(makeGame('classic', 2, { mapSize: 0 }).size, Math.round(field), 'the same field for 2 or 6 players');
+    assert.equal(makeGame('classic', 6, { mapSize: 1 }).size, Math.round(field * 3));
+    assert.equal(makeGame('classic', 6, { mapSize: -1 }).size, Math.round(field / 2));
+    assert.equal(makeGame('swap', 6, { mapSize: 0 }).size, 113, 'other modes still grow with the players');
+    assert.equal(makeGame('royale', 6, { mapSize: 0 }).size, Math.round(113.137 * 1.6));
 });
 
 test('arcade bonuses only spawn with Extended Arcade on', () => {
@@ -323,39 +326,19 @@ test('bomb clears trails around the catcher', () => {
     assert.ok(game.world.getBody(new ctx.Body(50, 30, 0.5)) === null);
 });
 
-test('hide and drunk apply to opponents and wear off', async () => {
+test('hide applies to opponents and wears off; Drunk is gone', async () => {
     const game = makeGame('classic', 2, { arcade: true });
     const [a, b] = game.avatars.items;
-    for (const Bonus of [ctx.BonusEnemyHide, ctx.BonusEnemyDrunk]) {
-        const bonus = new Bonus(0, 0);
-        bonus.id = Bonus.name;
-        bonus.duration = 20;
-        bonus.applyTo(a, game);
-    }
-    assert.equal(b.hidden, true); assert.equal(b.drunk, 1);
-    assert.equal(a.hidden, false); assert.equal(a.drunk, 0);
+    const bonus = new ctx.BonusEnemyHide(0, 0);
+    bonus.id = 'hide';
+    bonus.duration = 20;
+    bonus.applyTo(a, game);
+    assert.equal(b.hidden, true);
+    assert.equal(a.hidden, false);
     await new Promise(r => setTimeout(r, 60));
-    assert.equal(b.hidden, false); assert.equal(b.drunk, 0);
-});
-
-test('drunk steering reacts late, sober steering right away', () => {
-    const game = makeGame('classic', 2, { arcade: true });
-    const [a, b] = game.avatars.items;
-    place(a, 30, 30, 0); place(b, 60, 60, 0);
-    a.steer(1);
-    assert.ok(a.angularVelocity > 0, 'sober: turns at once');
-    a.steer(0);
-    const drunk = new ctx.BonusEnemyDrunk(0, 0);
-    drunk.id = 'drunk'; drunk.duration = 100000;
-    drunk.applyTo(b, game);
-    assert.equal(a.drunk, 1);
-    a.steer(1);
-    assert.equal(a.angularVelocity, 0, 'drunk: not yet');
-    a.update(a.drunkDelay / 2);
-    assert.equal(a.angularVelocity, 0, 'drunk: still not yet');
-    a.update(a.drunkDelay / 2 + 1);
-    assert.ok(a.angularVelocity > 0, 'drunk: turns after the delay');
-    clearTimeout(drunk.timeout);
+    assert.equal(b.hidden, false);
+    assert.equal(typeof(ctx.BonusEnemyDrunk), 'undefined');
+    assert.equal(game.room.config.bonusExists('BonusEnemyDrunk'), false);
 });
 
 test('cheese punches holes in opponents\' trails only', async () => {
@@ -377,15 +360,15 @@ test('cheese punches holes in opponents\' trails only', async () => {
     assert.ok(blasts.every(([, y, r]) => y !== 90 && r >= 2), 'holes are on opponent trails and wide enough');
 });
 
-test('hole size: smaller by default, adjustable, can be turned off', () => {
+test('hole size: Achtung by default, adjustable, can be turned off', () => {
     const holes = (holeSize) => {
         const game = makeGame('classic', 2, typeof(holeSize) === 'number' ? { holeSize } : {});
         const pm = game.avatars.items[0].printManager;
         return pm.holeFactor;
     };
-    assert.equal(holes(), 0.7);
+    assert.equal(holes(), 1);
     assert.ok(holes(1) > 1.5);
-    assert.ok(holes(-0.5) < 0.7 && holes(-0.5) > 0);
+    assert.ok(holes(-0.5) < 1 && holes(-0.5) > 0);
     assert.equal(holes(-1), 0);
     const game = makeGame('classic', 2, { holeSize: -1 });
     const [a] = game.avatars.items;
@@ -405,17 +388,17 @@ test('colors: named palette only, no duplicates, new players get the most differ
     const p = new ctx.Player({ id: 0 }, 'X', '#123456');
     assert.ok(ctx.Palette.has(p.color), 'unknown hex replaced by a palette color');
     assert.equal(p.setColor('#abcdef'), false);
-    assert.equal(p.setColor('#FF2800'), true);
-    assert.equal(p.color, '#ff2800');
+    assert.equal(p.setColor('#FF0000'), true);
+    assert.equal(p.color, '#ff0000');
     assert.equal(p.getColorName(), 'Fred');
     const used = [];
     for (let i = 0; i < 17; i++) { used.push(ctx.Palette.getFree(used)); }
     assert.equal(new Set(used).size, 17, 'every new player gets a different color');
-    assert.equal(used[0], '#ff2800');
-    assert.equal(ctx.Palette.closest('#fe0000'), '#ff2800');
-    room.addPlayer(new ctx.Player({ id: 1 }, 'A', '#ff2800'));
-    assert.equal(room.isColorAvailable('#FF2800'), false);
-    assert.equal(room.isColorAvailable('#00cb00'), true);
+    assert.equal(used[0], '#ff0000');
+    assert.equal(ctx.Palette.closest('#fe0000'), '#ff0000');
+    room.addPlayer(new ctx.Player({ id: 1 }, 'A', '#ff0000'));
+    assert.equal(room.isColorAvailable('#FF0000'), false);
+    assert.equal(room.isColorAvailable('#00ff00'), true);
 });
 
 test('closing walls makes a temporary zone, bubbles pop more bonuses', () => {

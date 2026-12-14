@@ -35,7 +35,7 @@ MessageTip.prototype.tips = [
     'Konec Hry supports gamepads! Connect it, press A, then setup your controls.',
     'Yes, you can play Konec Hry on your smartphone ;)',
     'Click the gear next to the room name to pick a game mode: Battle Royale, Hot Potato, Black Hole or Body Swap.',
-    'Turn on Extended Arcade in the room settings for Bomb, Hide, Cheese, Drunk, Closing Walls and Bubbles.',
+    'Turn on Extended Arcade in the room settings for Bomb, Hide, Cheese, Closing Walls and Bubbles.',
     'Battle Royale: stay inside the circle. You survive 2 seconds in the storm, not more.',
     'Hot Potato: the bomb drags its carrier towards the nearest curve. Stay out of the blast, it hits bystanders too.',
     'Body Swap: watch the arrows before a swap. Leave the body you\'re giving away in a trap and you get the kill.',

@@ -74,6 +74,7 @@ GameController.prototype.attachEvents = function()
 {
     // Close on end?
     this.repository.on('spectate', this.onSpectate);
+    this.repository.on('max-score', this.digestScope);
 };
 
 /**
@@ -82,6 +83,7 @@ GameController.prototype.attachEvents = function()
 GameController.prototype.detachEvents = function()
 {
     this.repository.off('spectate', this.onSpectate);
+    this.repository.off('max-score', this.digestScope);
 };
 
 /**

@@ -24,15 +24,6 @@ Avatar.prototype.update = function(step)
 {
     if (this.alive) {
         this.updateAngle(step);
-
-        if (this.drunk > 0) {
-            this.drunkTime = (this.drunkTime || 0) + step;
-            this.updateDrunkSteering(step);
-            this.setAngle(this.angle + Math.sin(this.drunkTime / this.drunkSwayPeriod) * this.drunkSway * step);
-        } else if (this.drunkQueue && this.drunkQueue.length) {
-            this.flushDrunkSteering();
-        }
-
         this.updatePosition(step);
 
         if (this.printing && this.isTimeToDraw()) {
@@ -42,71 +33,13 @@ Avatar.prototype.update = function(step)
 };
 
 /**
- * Drunk: how late the steering reacts (ms)
- *
- * @type {Number}
- */
-Avatar.prototype.drunkDelay = 280;
-
-/**
- * Drunk: slow sway strength (radians per ms at the peak)
- *
- * @type {Number}
- */
-Avatar.prototype.drunkSway = 0.0009;
-
-/**
- * Drunk: sway period divider (a full sway takes 2 * PI * this ms)
- *
- * @type {Number}
- */
-Avatar.prototype.drunkSwayPeriod = 380;
-
-/**
- * Steer (player input): when drunk, the steering reacts late
+ * Steer (player input)
  *
  * @param {Number} factor
  */
 Avatar.prototype.steer = function(factor)
 {
-    if (this.drunk > 0 && this.alive) {
-        if (!this.drunkQueue) { this.drunkQueue = []; }
-        this.drunkQueue.push({ time: this.drunkDelay, factor: factor });
-        return;
-    }
-
     this.updateAngularVelocity(factor);
-};
-
-/**
- * Apply the late steering inputs that are due
- *
- * @param {Number} step
- */
-Avatar.prototype.updateDrunkSteering = function(step)
-{
-    var queue = this.drunkQueue;
-
-    if (!queue || !queue.length) { return; }
-
-    for (var i = 0; i < queue.length; i++) {
-        queue[i].time -= step;
-    }
-
-    while (queue.length && queue[0].time <= 0) {
-        this.updateAngularVelocity(queue.shift().factor);
-    }
-};
-
-/**
- * Sober again: apply the last pending input right away
- */
-Avatar.prototype.flushDrunkSteering = function()
-{
-    var last = this.drunkQueue[this.drunkQueue.length - 1];
-
-    this.drunkQueue.length = 0;
-    this.updateAngularVelocity(last.factor);
 };
 
 /**
@@ -310,7 +243,5 @@ Avatar.prototype.clear = function()
 {
     BaseAvatar.prototype.clear.call(this);
     this.printManager.stop();
-    this.bodyCount  = 0;
-    this.drunkQueue = [];
-    this.drunkTime  = 0;
+    this.bodyCount = 0;
 };

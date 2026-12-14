@@ -4,8 +4,8 @@
  * Added to BaseRoomConfig as a mixin. The server applies a preset and sends the
  * whole config back to everyone, so every setting stays editable afterwards.
  *
- * The curated rule (from the gameplay review): the game is about space running out,
- * so a preset adds at most two ways to escape a trap (Jump, Portals, Bomb, Cheese, AK-47, Clear, Borderless).
+ * The default is a faithful Achtung, die Kurve (the Flash version): no power-ups, no extras.
+ * Curvytron's power-ups, the other modes, Jump and Awards are all opt-in.
  */
 
 /**
@@ -37,55 +37,65 @@ BaseRoomConfig.prototype.classicBonuses = [
  * @type {Object}
  */
 BaseRoomConfig.prototype.nightPresets = {
-    lan: {
-        name: 'LAN night',
-        description: 'The curated default. Classic rules, Extended Arcade without Bomb and Cheese, Jump as the one escape, and party extras so nobody waits around.',
+    achtung: {
+        name: 'Achtung',
+        description: 'The default: a faithful Achtung, die Kurve (the smooth Flash version). Its speed, turning, line width, holes, 760 px field, scoring and win-by-2 rule. No power-ups, no extras.',
         mode: 'classic',
-        og: false,
-        arcade: true,
-        variables: {bonusRate: 0, mapSize: 0.1, holeSize: 0},
-        bonuses: [
-            'BonusSelfSmall', 'BonusSelfSlow', 'BonusSelfFast', 'BonusSelfMaster',
-            'BonusEnemySlow', 'BonusEnemyFast', 'BonusEnemyBig', 'BonusEnemyInverse', 'BonusEnemyStraightAngle',
-            'BonusAllColor', 'BonusGameClear',
-            'BonusEnemyHide', 'BonusEnemyDrunk', 'BonusGameClosingWalls', 'BonusGameBubbles'
-        ],
-        experiments: ['jump', 'revenge', 'shield', 'awards', 'airdrops']
-    },
-    og: {
-        name: 'OG night',
-        description: 'Like 1995: OG look, Classic, no power-ups, no extras. Just curves.',
-        mode: 'classic',
-        og: true,
+        look: 'flash',
         arcade: false,
         variables: {bonusRate: 0, mapSize: 0, holeSize: 0},
         bonuses: [],
         experiments: []
     },
+    og: {
+        name: 'OG pixels',
+        description: 'Same rules as Achtung, drawn like the 1995 DOS game: chunky pixels and square heads.',
+        mode: 'classic',
+        look: 'og',
+        arcade: false,
+        variables: {bonusRate: 0, mapSize: 0, holeSize: 0},
+        bonuses: [],
+        experiments: []
+    },
+    lan: {
+        name: 'LAN night',
+        description: 'Achtung with Curvytron power-ups and Extended Arcade (no Bomb or Cheese), one Jump a round and awards.',
+        mode: 'classic',
+        look: 'curvytron',
+        arcade: true,
+        variables: {bonusRate: 0, mapSize: 0, holeSize: 0},
+        bonuses: [
+            'BonusSelfSmall', 'BonusSelfSlow', 'BonusSelfFast', 'BonusSelfMaster',
+            'BonusEnemySlow', 'BonusEnemyFast', 'BonusEnemyBig', 'BonusEnemyInverse', 'BonusEnemyStraightAngle',
+            'BonusAllColor', 'BonusGameClear',
+            'BonusEnemyHide', 'BonusGameClosingWalls', 'BonusGameBubbles'
+        ],
+        experiments: ['jump', 'awards']
+    },
     party: {
         name: 'Party',
-        description: 'Mode Roulette with Extended Arcade, Jump and Portals, revenge riders, kill credit and awards.',
+        description: 'Mode Roulette with every power-up, Extended Arcade, Jump and awards.',
         mode: 'roulette',
-        og: false,
+        look: 'curvytron',
         arcade: true,
         variables: {bonusRate: 0.2, mapSize: 0.1, holeSize: 0},
         bonuses: 'all',
-        experiments: ['jump', 'portals', 'revenge', 'killcredit', 'awards']
+        experiments: ['jump', 'awards']
     },
     royale: {
         name: 'Royale night',
-        description: 'Battle Royale with Jump (one back per storm phase), a rare AK-47 that only cuts trails, airdrops and revenge riders. No Bomb or Cheese.',
+        description: 'Battle Royale with Jump (one more at every storm phase) and awards. No Bomb or Cheese.',
         mode: 'royale',
-        og: false,
+        look: 'curvytron',
         arcade: true,
         variables: {bonusRate: 0, mapSize: 0.1, holeSize: 0},
         bonuses: [
             'BonusSelfSmall', 'BonusSelfSlow', 'BonusSelfFast', 'BonusSelfMaster',
             'BonusEnemySlow', 'BonusEnemyFast', 'BonusEnemyBig', 'BonusEnemyInverse', 'BonusEnemyStraightAngle',
             'BonusAllColor', 'BonusGameClear', 'BonusGameBorderless',
-            'BonusEnemyHide', 'BonusEnemyDrunk', 'BonusGameClosingWalls', 'BonusGameBubbles'
+            'BonusEnemyHide', 'BonusGameClosingWalls', 'BonusGameBubbles'
         ],
-        experiments: ['jump', 'ak47', 'revenge', 'airdrops', 'awards']
+        experiments: ['jump', 'awards']
     }
 };
 
@@ -116,7 +126,7 @@ BaseRoomConfig.prototype.applyNightPreset = function(name)
         bonus, variable, experiment;
 
     this.setMode(preset.mode);
-    this.setOg(preset.og);
+    this.setLook(preset.look);
     this.setArcade(preset.arcade);
 
     for (variable in preset.variables) {
@@ -153,7 +163,7 @@ BaseRoomConfig.prototype.getMatchingNightPreset = function()
         if (!this.nightPresets.hasOwnProperty(name)) { continue; }
 
         preset = this.nightPresets[name];
-        ok     = this.getMode() === preset.mode && this.og === preset.og && this.arcade === preset.arcade;
+        ok     = this.getMode() === preset.mode && this.getLook() === preset.look && this.arcade === preset.arcade;
 
         for (variable in preset.variables) {
             if (ok && preset.variables.hasOwnProperty(variable)) {

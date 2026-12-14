@@ -33,6 +33,7 @@ function GameRepository(client, parent, sound, notifier)
     this.onRoundEnd   = this.onRoundEnd.bind(this);
     this.onClear      = this.onClear.bind(this);
     this.onBorderless = this.onBorderless.bind(this);
+    this.onMaxScore   = this.onMaxScore.bind(this);
     this.onEnd        = this.onEnd.bind(this);
     this.onLeave      = this.onLeave.bind(this);
     this.onSpectate   = this.onSpectate.bind(this);
@@ -86,6 +87,7 @@ GameRepository.prototype.attachEvents = function()
     this.client.on('round:end', this.onRoundEnd);
     this.client.on('clear', this.onClear);
     this.client.on('borderless', this.onBorderless);
+    this.client.on('max-score', this.onMaxScore);
     this.client.on('end', this.onEnd);
     this.client.on('game:leave', this.onLeave);
     this.client.on('spectate', this.onSpectate);
@@ -114,6 +116,7 @@ GameRepository.prototype.detachEvents = function()
     this.client.off('round:end', this.onRoundEnd);
     this.client.off('clear', this.onClear);
     this.client.off('borderless', this.onBorderless);
+    this.client.off('max-score', this.onMaxScore);
     this.client.off('end', this.onEnd);
     this.client.off('game:leave', this.onLeave);
     this.client.off('spectate', this.onSpectate);
@@ -334,6 +337,17 @@ GameRepository.prototype.onClear = function(e)
 };
 
 /**
+ * On goal moved (win by 2)
+ *
+ * @param {Event} e
+ */
+GameRepository.prototype.onMaxScore = function(e)
+{
+    this.game.maxScore = e.detail;
+    this.emit('max-score');
+};
+
+/**
  * On borderless
  *
  * @param {Event} e
@@ -393,21 +407,13 @@ GameRepository.prototype.onMode = function(e)
 };
 
 /**
- * On experiment event (portals, guns, echoes, jumps)
+ * On experiment event (jumps, awards)
  *
  * @param {Event} e
  */
 GameRepository.prototype.onExperiment = function(e)
 {
-    var type = e.detail.type;
-
     this.game.experiments.onEvent(e.detail);
-
-    if (type === 'portal:use' || type === 'pickup:clear') {
-        this.sound.play('bonus-pop');
-    } else if (type === 'echo:warn') {
-        this.sound.play('notice');
-    }
 };
 
 /**

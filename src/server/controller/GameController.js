@@ -28,6 +28,7 @@ function GameController(game)
     this.onPlayerLeave = this.onPlayerLeave.bind(this);
     this.onClear       = this.onClear.bind(this);
     this.onBorderless  = this.onBorderless.bind(this);
+    this.onMaxScore    = this.onMaxScore.bind(this);
     this.onZone        = this.onZone.bind(this);
     this.onMode        = this.onMode.bind(this);
     this.onBlast       = this.onBlast.bind(this);
@@ -64,6 +65,7 @@ GameController.prototype.loadGame = function()
     this.game.on('round:new', this.onRoundNew);
     this.game.on('round:end', this.onRoundEnd);
     this.game.on('borderless', this.onBorderless);
+    this.game.on('max-score', this.onMaxScore);
     this.game.on('zone', this.onZone);
     this.game.on('mode', this.onMode);
     this.game.on('blast', this.onBlast);
@@ -93,6 +95,7 @@ GameController.prototype.unloadGame = function()
     this.game.removeListener('round:new', this.onRoundNew);
     this.game.removeListener('round:end', this.onRoundEnd);
     this.game.removeListener('borderless', this.onBorderless);
+    this.game.removeListener('max-score', this.onMaxScore);
     this.game.removeListener('zone', this.onZone);
     this.game.removeListener('mode', this.onMode);
     this.game.removeListener('blast', this.onBlast);
@@ -555,6 +558,16 @@ GameController.prototype.onClear = function(data)
 GameController.prototype.onBorderless = function(data)
 {
     this.socketGroup.addEvent('borderless', data);
+};
+
+/**
+ * On goal moved (win by 2)
+ *
+ * @param {Number} maxScore
+ */
+GameController.prototype.onMaxScore = function(maxScore)
+{
+    this.socketGroup.addEvent('max-score', maxScore);
 };
 
 /**
