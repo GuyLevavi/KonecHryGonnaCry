@@ -61,8 +61,12 @@ Game.prototype.update = function(step)
 
             if (border) {
                 if (borderless) {
+                    // Count the way up to the wall, then go on from the opposite wall:
+                    // the jump across the field is not distance, so it starts no hole
+                    avatar.printManager.test();
                     position = this.world.getOposite(border[0], border[1]);
                     avatar.setPosition(position[0], position[1]);
+                    avatar.printManager.moveTo(avatar.x, avatar.y);
                 } else {
                     this.kill(avatar, null, score);
                 }
@@ -504,7 +508,11 @@ Game.prototype.getSpawnFairness = function(x, y, angle, spawns)
 
         if (closest < this.spawnClearance) {
             score -= 1 + (this.spawnClearance - closest);
-        } else if (this.pathsCross(x, y, angle, other[0], other[1], other[2], reach)) {
+        } else if (
+            this.pathsCross(x, y, angle, other[0], other[1], other[2], reach) ||
+            this.pathHitsLeadIn(x, y, angle, other, reach) ||
+            this.pathHitsLeadIn(other[0], other[1], other[2], [x, y, angle], reach)
+        ) {
             score -= 1;
         }
     }
@@ -543,6 +551,48 @@ Game.prototype.pathsCross = function(x1, y1, a1, x2, y2, a2, reach)
 
     t = ((x2 - x1) * fy - (y2 - y1) * fx) / denominator;
     u = ((x2 - x1) * ey - (y2 - y1) * ex) / denominator;
+
+    return t >= 0 && t <= 1 && u >= 0 && u <= 1;
+};
+
+/**
+ * Does a straight path of length `reach` run into another curve's lead-in line?
+ *
+ * @param {Number} x
+ * @param {Number} y
+ * @param {Number} angle
+ * @param {Array} other [x, y, angle]
+ * @param {Number} reach
+ *
+ * @return {Boolean}
+ */
+Game.prototype.pathHitsLeadIn = function(x, y, angle, other, reach)
+{
+    // A little longer than the line itself, for its width
+    var lead = Achtung.toUnits(Achtung.leadIn + Achtung.lineWidth * 2);
+
+    return this.segmentsCross(
+        x, y, x + Math.cos(angle) * reach, y + Math.sin(angle) * reach,
+        other[0], other[1], other[0] - Math.cos(other[2]) * lead, other[1] - Math.sin(other[2]) * lead
+    );
+};
+
+/**
+ * Do the segments A-B and C-D cross?
+ *
+ * @return {Boolean}
+ */
+Game.prototype.segmentsCross = function(ax, ay, bx, by, cx, cy, dx, dy)
+{
+    var ex = bx - ax, ey = by - ay,
+        fx = dx - cx, fy = dy - cy,
+        denominator = ex * fy - ey * fx,
+        t, u;
+
+    if (Math.abs(denominator) < 1e-9) { return false; }
+
+    t = ((cx - ax) * fy - (cy - ay) * fx) / denominator;
+    u = ((cx - ax) * ey - (cy - ay) * ex) / denominator;
 
     return t >= 0 && t <= 1 && u >= 0 && u <= 1;
 };

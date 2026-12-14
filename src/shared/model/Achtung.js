@@ -28,8 +28,9 @@ var Achtung = {
     holeMaxGap: 200,
     // Hole length (px) at the normal line width; the Thick power-up doubles both
     holeLength: 15,
-    // Line drawn before the round starts, to show where each curve is heading (px)
-    leadIn: 12,
+    // Line drawn before the round starts, to show where each curve is heading (px).
+    // The Flash game draws 12 px, too short to see well, so this is longer
+    leadIn: 40,
     // Field size (px), square
     field: 760,
     // Yellow border around the field (px)

@@ -96,8 +96,9 @@ BonusManager.prototype.onLoad = function()
  */
 BonusManager.prototype.remove = function(bonus)
 {
-    this.clearBonus(bonus);
     BaseBonusManager.prototype.remove.call(this, bonus);
+    // Redraw the others instead of clearing a square: power-ups may overlap
+    this.dirty = true;
 };
 
 /**
@@ -116,17 +117,30 @@ BonusManager.prototype.clear = function()
  */
 BonusManager.prototype.draw = function()
 {
-    for (var bonus, i = this.bonuses.items.length - 1; i >= 0; i--) {
-        bonus = this.bonuses.items[i];
-        if (!bonus.animation.done && bonus.drawWidth) {
-            this.clearBonus(bonus);
+    var redraw = this.dirty, bonus, i;
+
+    for (i = this.bonuses.items.length - 1; i >= 0; i--) {
+        if (!this.bonuses.items[i].animation.done) {
+            redraw = true;
+            break;
         }
     }
 
-    for (bonus, i = this.bonuses.items.length - 1; i >= 0; i--) {
+    if (!redraw) {
+        return;
+    }
+
+    // Power-ups may overlap: clearing one square would cut into its neighbours,
+    // so the whole layer is drawn again, oldest first, whenever anything on it changes
+    this.canvas.clear();
+    this.dirty = false;
+
+    for (i = 0; i < this.bonuses.items.length; i++) {
         bonus = this.bonuses.items[i];
         if (!bonus.animation.done) {
             bonus.update();
+        }
+        if (bonus.drawWidth) {
             this.drawBonus(bonus);
         }
     }
@@ -161,5 +175,6 @@ BonusManager.prototype.clearBonus = function(bonus)
 BonusManager.prototype.setDimension = function(width, scale)
 {
     this.canvas.setDimension(width, width, scale);
+    this.dirty = true;
     this.draw();
 };

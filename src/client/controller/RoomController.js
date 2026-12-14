@@ -302,6 +302,9 @@ RoomController.prototype.onJoin = function(e)
 
         if (player.profile) {
             this.setProfileControls(player);
+        } else if (this.room.players.filter(function () { return this.local; }).count() > 1) {
+            player.bindControls();
+            this.digestScope();
         }
 
         if (this.useTouch) {

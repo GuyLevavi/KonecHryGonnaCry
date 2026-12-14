@@ -44,7 +44,7 @@ All 15 power-ups of the Flash game are on in a new room, with the original spawn
 
 The icons are Curvytron's diamond icons (green for you, red for the others, grey for everyone; `scripts/draw-flash-icons.py` makes the few new ones from them); the sounds are Konec Hry's own, played when the Flash game plays them (a power-up appearing is silent, picking one up makes a sound). Two small differences: Ghost still dies on a wall (in Flash you leave the field and die when the hole ends), and Thin also shortens your holes (the hole size follows the line width both ways). `scripts/test-flash-powerups.js` checks all of this against a port of the original code.
 
-Not copied: the 12 px lead-in line drawn before a round starts (the direction arrow shows where each curve heads), the 25 fps step (the server runs smooth 60 fps with the same speeds) and the Flash keyboard layout (each player picks keys). Everything Curvytron added is opt-in.
+Not copied: the 25 fps step (the server runs smooth 60 fps with the same speeds) and the Flash keyboard layout (each player picks keys). Everything Curvytron added is opt-in.
 
 ## Presets
 

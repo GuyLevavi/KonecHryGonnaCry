@@ -79,8 +79,8 @@
                         <td class="col-keys">
                             <button class="btn btn-default control"
                                 ng-repeat="control in ::player.controls track by $index"
-                                ng-click="control.toggle()"
-                                ng-class="{ 'active': control.mapper.listening }"
+                                ng-click="player.bindControls()"
+                                ng-class="{ 'active': control.mapper.listening || control.pending }"
                             >
                                 {{ control.mapper.view }}
                             </button>

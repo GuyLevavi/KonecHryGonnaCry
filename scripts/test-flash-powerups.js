@@ -111,6 +111,7 @@ const flashTable = [
 ];
 
 const px = (value) => value * 16 / 90;
+const toUnits = px;
 const toPx = (units) => units * 90 / 16;
 const close = (actual, expected, tolerance, message) => assert.ok(Math.abs(actual - expected) <= tolerance, `${message}: ${actual} is not ${expected} ± ${tolerance}`);
 // Our curve, in Flash terms
@@ -385,12 +386,12 @@ test('open borders: the screen is told when the walls open and close', () => {
     assert.deepEqual(sent, [true, false]);
 });
 
-test('round start: a 12 px lead-in line behind every head, solid once the round starts', () => {
+test('round start: a 40 px lead-in line behind every head (the Flash 12 px is too short to see), solid once the round starts', () => {
     const env = makeGame(4);
     for (const a of env.avatars) {
         assert.ok(a.leadIn, 'lead-in drawn');
         const [x0, y0, x1, y1] = a.leadIn;
-        close(toPx(Math.hypot(x1 - x0, y1 - y0)), 12, 1e-9, 'length');
+        close(toPx(Math.hypot(x1 - x0, y1 - y0)), 40, 1e-9, 'length');
         close(Math.atan2(y1 - y0, x1 - x0), Math.atan2(Math.sin(a.angle), Math.cos(a.angle)), 1e-9, 'behind the head');
         assert.equal(a.x, x1); assert.equal(a.y, y1);
     }
@@ -417,6 +418,8 @@ test('fair spawns: never within 150 px of each other, never heading into each ot
                 assert.ok(toPx(Math.hypot(p.x - q.x, p.y - q.y)) >= 150 - 1e-6, 'spacing ' + toPx(Math.hypot(p.x - q.x, p.y - q.y)));
                 assert.ok(toPx(g.getClosestApproach(p.x, p.y, p.angle, q.x, q.y, q.angle, reach)) >= 40 - 1e-6, 'head-on');
                 assert.ok(!g.pathsCross(p.x, p.y, p.angle, q.x, q.y, q.angle, reach), 'paths cross');
+                assert.ok(!g.pathHitsLeadIn(p.x, p.y, p.angle, [q.x, q.y, q.angle], reach), 'heads into a lead-in');
+                assert.ok(!g.pathHitsLeadIn(q.x, q.y, q.angle, [p.x, p.y, p.angle], reach), 'heads into a lead-in');
             }
             assert.ok(toPx(items[i].x) >= 70 - 1e-6 && toPx(items[i].y) >= 70 - 1e-6 && toPx(g.size - items[i].x) >= 70 - 1e-6 && toPx(g.size - items[i].y) >= 70 - 1e-6, 'walls');
         }
@@ -434,6 +437,42 @@ test('fair spawns: still random, every direction and all over the field', () => 
     }
     assert.equal(quadrants.size, 4);
     assert.equal(cells.size, 9);
+});
+
+test('open walls: the line runs up to the wall and goes on right from the opposite wall, with no hole', () => {
+    for (const [angle, label] of [[Math.PI, 'left'], [0, 'right'], [-Math.PI / 2, 'top'], [Math.PI / 2, 'bottom']]) {
+        const env = makeGame(2);
+        const g = env.game, size = g.size;
+        const [a, b] = env.avatars;
+        g.onStart();
+        g.setBorderless(true);
+        b.setPosition(size / 2, size / 2); b.setAngle(angle + Math.PI / 2);
+        const start = { 'left': [toUnits(30), size / 3], 'right': [size - toUnits(30), size / 3], 'top': [size / 3, toUnits(30)], 'bottom': [size / 3, size - toUnits(30)] }[label];
+        a.setPosition(start[0], start[1]); a.setAngle(angle);
+        a.printManager.moveTo(a.x, a.y);
+        a.printManager.setPrinting(true);
+        a.printManager.distance = toUnits(1000);
+        let before = null, wrapped = null, prev = [a.x, a.y], travelled = 0;
+        for (let t = 0; t < 1000 && !wrapped; t += 16) {
+            g.update(16);
+            if (Math.hypot(a.x - prev[0], a.y - prev[1]) > size / 2) { wrapped = [a.x, a.y]; before = prev; } else { travelled += Math.hypot(a.x - prev[0], a.y - prev[1]); }
+            prev = [a.x, a.y];
+        }
+        assert.ok(wrapped, label + ': went through the wall');
+        assert.ok(a.alive, label + ': still alive');
+        const step = a.velocity * 16 / 1000;
+        const toEdge = (x, y) => Math.min(x, y, size - x, size - y);
+        assert.ok(toEdge(before[0], before[1]) <= step + 1e-9, label + ': the line reaches the wall (' + toPx(toEdge(before[0], before[1])) + ' px short)');
+        assert.ok(toEdge(wrapped[0], wrapped[1]) <= 1e-9, label + ': it goes on right from the opposite wall (' + toPx(toEdge(wrapped[0], wrapped[1])) + ' px in)');
+        assert.ok(a.printing, label + ': no hole from going through the wall');
+        close(toPx(toUnits(1000) - a.printManager.distance), toPx(travelled + step), toPx(step) + 1e-6, label + ': only the real way travelled counts towards the next hole');
+        // the next frames draw solid line from the wall on
+        for (let t = 0; t < 300; t += 16) { g.update(16); }
+        assert.ok(a.printing, label + ': still drawing');
+        const near = new env.ctx.AvatarBody(wrapped[0] + Math.cos(angle) * toUnits(8), wrapped[1] + Math.sin(angle) * toUnits(8), b);
+        assert.ok(g.world.getBody(near), label + ': solid line just inside the opposite wall');
+        g.stop();
+    }
 });
 
 let failed = 0;

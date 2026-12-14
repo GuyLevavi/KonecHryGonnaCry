@@ -102,6 +102,18 @@ PrintManager.prototype.stop = function()
 };
 
 /**
+ * The curve moved without travelling (through an open wall): measure from there
+ *
+ * @param {Number} x
+ * @param {Number} y
+ */
+PrintManager.prototype.moveTo = function(x, y)
+{
+    this.lastX = x;
+    this.lastY = y;
+};
+
+/**
  * Test
  */
 PrintManager.prototype.test = function()
