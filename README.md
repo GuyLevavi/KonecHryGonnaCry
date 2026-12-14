@@ -22,7 +22,7 @@ A new room plays a faithful clone of the smooth **Flash Achtung, die Kurve** (Cu
 
 ### Power-ups (on by default, like the Flash arcade game)
 
-All 15 power-ups of the Flash game are on in a new room, with the original spawn odds, durations and effects (also from its code). Each one spawns on its own: every frame it has a 1 in (chance x 25) chance, so on average one appears every `chance` seconds, about one power-up every 4.7 s in all. They appear anywhere at least 20 px from the walls, never expire during the round, and you pick one up when your head comes within 20 px plus half your line width. Effects stack (two Fasts is 4x speed) and all end with the round. Green ones affect you, red ones everyone else, blue ones the whole field.
+All 15 power-ups of the Flash game are on in a new room, with the original spawn odds, durations and effects (also from its code). Each one spawns on its own: every frame it has a 1 in (chance x 25) chance, so on average one appears every `chance` seconds, about one power-up every 4.7 s in all. They appear anywhere at least 20 px from the walls, never expire during the round, and you pick one up when your head comes within 20 px plus half your line width. Effects stack (two Fasts is 4x speed) and all end with the round. Green ones affect you, red ones everyone else, grey ones the whole field.
 
 | Power-up | Chance (s) | Lasts | Effect |
 |---|---|---|---|
@@ -32,17 +32,17 @@ All 15 power-ups of the Flash game are on in a new room, with the original spawn
 | Ghost (green) | 70 | 5 s | one long hole: no line, you pass through lines |
 | Tunnel (green) | 70 | 15 s | you go through the walls |
 | Square (green) | 70 | 15 s | you turn in 90 degree steps, one per key press |
-| Random (green and red) | 80 | | one of the 15, at random |
+| Random (grey) | 80 | | one of the 15, at random |
 | Slow (red) | 70 | 5 s | the others go half as fast (same turning circle) |
 | Thick (red) | 50 | 7.5 s | the others' lines and holes are twice as wide |
 | Reverse (red) | 80 | 5 s | the others' left and right swap |
 | Square (red) | 70 | 7.5 s | the others turn in 90 degree steps |
 | Fast (red) | 70 | 3 s | the others go 2x as fast, turning circle 1.5x wider |
-| Open borders (blue) | 70 | 10 s | everyone goes through the walls |
-| Clear (blue) | 80 | | wipes every line |
-| More (blue) | 80 | 5 s | power-ups appear 4x as often |
+| Open borders (grey) | 70 | 10 s | everyone goes through the walls |
+| Clear (grey) | 80 | | wipes every line |
+| More (grey) | 80 | 5 s | power-ups appear 4x as often |
 
-The icons are Konec Hry's own drawings in the same spirit (round, colour-coded, one clear symbol each); the sounds are Konec Hry's own, played when the Flash game plays them (a power-up appearing is silent, picking one up makes a sound). Two small differences: Ghost still dies on a wall (in Flash you leave the field and die when the hole ends), and Thin also shortens your holes (the hole size follows the line width both ways). `scripts/test-flash-powerups.js` checks all of this against a port of the original code.
+The icons are Curvytron's diamond icons (green for you, red for the others, grey for everyone; `scripts/draw-flash-icons.py` makes the few new ones from them); the sounds are Konec Hry's own, played when the Flash game plays them (a power-up appearing is silent, picking one up makes a sound). Two small differences: Ghost still dies on a wall (in Flash you leave the field and die when the hole ends), and Thin also shortens your holes (the hole size follows the line width both ways). `scripts/test-flash-powerups.js` checks all of this against a port of the original code.
 
 Not copied: the 12 px lead-in line drawn before a round starts (the direction arrow shows where each curve heads), the 25 fps step (the server runs smooth 60 fps with the same speeds) and the Flash keyboard layout (each player picks keys). Everything Curvytron added is opt-in.
 
