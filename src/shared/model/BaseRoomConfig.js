@@ -316,7 +316,7 @@ BaseRoomConfig.prototype.getHoleSizeFactor = function()
  * @type {Object}
  */
 BaseRoomConfig.prototype.looks = {
-    flash: {name: 'Achtung (Flash)', description: 'The smooth Flash Achtung, die Kurve: black field, yellow frame, yellow dot heads, sharp lines.'},
+    flash: {name: 'Achtung (Flash)', description: 'The smooth Flash Achtung, die Kurve: black field, yellow frame, yellow dot heads, flat line ends.'},
     curvytron: {name: 'Curvytron', description: 'The Curvytron look: grey field, round coloured heads and explosions.'}
 };
 

@@ -464,7 +464,7 @@
                 &.active {
                     background: #222;
                     color: #FFF;
-                    border-bottom-color: #ff2d6f;
+                    border-bottom-color: $header-background-from;
                 }
 
                 &.disabled {
@@ -523,14 +523,6 @@
         .og-toggle {
             margin: 0 0 18px;
 
-            .preset.og.active,
-            .preset.og.active:hover {
-                background: #000 !important;
-                color: #ffff00;
-                font-family: "Courier New", Courier, monospace;
-                font-weight: bold;
-            }
-
             .preset.arcade,
             .preset.og {
                 cursor: pointer;
@@ -542,7 +534,7 @@
                 margin-right: 10px;
 
                 &.active {
-                    background: #ff2d6f;
+                    background: $header-background-from;
                     color: #FFF;
                 }
 
