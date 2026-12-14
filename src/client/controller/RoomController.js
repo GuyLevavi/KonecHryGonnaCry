@@ -44,6 +44,7 @@ function RoomController($scope, $routeParams, $location, client, repository, pro
     this.leaveRoom        = this.leaveRoom.bind(this);
     this.setColor         = this.setColor.bind(this);
     this.isColorFree      = this.isColorFree.bind(this);
+    this.pickColor        = this.pickColor.bind(this);
     this.setReady         = this.setReady.bind(this);
     this.setName          = this.setName.bind(this);
     this.setTouch         = this.setTouch.bind(this);
@@ -73,6 +74,7 @@ function RoomController($scope, $routeParams, $location, client, repository, pro
     this.$scope.colorMaxLength    = Player.prototype.colorMaxLength;
     this.$scope.palette           = Palette.colors;
     this.$scope.isColorFree       = this.isColorFree;
+    this.$scope.pickColor         = this.pickColor;
     this.$scope.hasTouch          = this.hasTouch;
     this.$scope.master            = this.repository.amIMaster();
     this.$scope.displayParameters = false;
@@ -323,6 +325,24 @@ RoomController.prototype.onJoin = function(e)
 RoomController.prototype.isColorFree = function(color, player)
 {
     return !this.room || this.room.isColorAvailable(color, player);
+};
+
+/**
+ * Pick a color from the swatch grid
+ *
+ * @param {Player} player
+ * @param {String} color
+ *
+ * @return {Boolean} Whether the color was taken
+ */
+RoomController.prototype.pickColor = function(player, color)
+{
+    if (!player.local || !this.isColorFree(color, player)) { return false; }
+
+    player.color = color;
+    this.setColor(player);
+
+    return true;
 };
 
 /**

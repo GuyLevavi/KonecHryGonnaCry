@@ -26,16 +26,12 @@
 
                 <div class="col">
                     <label for="profile-color">My color:</label>
-                    <select
-                        id="profile-color"
-                        ng-change="profile.persist()"
-                        ng-model="profile.color"
-                        class="form-control player-color color-select"
-                        name="color"
-                        style="border-color: {{ profile.color }}; color: {{ profile.color }};"
-                    >
-                        <option ng-repeat="entry in ::palette track by entry.color" value="{{ ::entry.color }}" ng-selected="entry.color == profile.color" style="color: {{ ::entry.color }};">&#9679; {{ ::entry.name }}</option>
-                    </select>
+                    <div class="color-picker" ng-init="picker = { open: false }">
+                        <button type="button" id="profile-color" class="form-control player-color color-current" ng-click="picker.open = !picker.open" style="border-color: {{ profile.color }}; color: {{ profile.color }};">&#9679; {{ (palette | filter:{ color: profile.color }:true)[0].name }}</button>
+                        <div class="color-grid" ng-if="picker.open">
+                            <span ng-repeat="entry in ::palette track by entry.color" class="swatch" ng-class="{ 'active': entry.color == profile.color }" title="{{ ::entry.name }}" style="background-color: {{ ::entry.color }};" ng-click="profile.color = entry.color; profile.persist(); picker.open = false"></span>
+                        </div>
+                    </div>
                 </div>
                 <div class="clearfix"></div>
             </div>

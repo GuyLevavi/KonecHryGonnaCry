@@ -29,10 +29,12 @@ const plan = (process.argv[2] || 'turn,bonus,turn,bonus,turn,bonus').split(',');
   const ctl = await rows[1].$$('.control');
   await ctl[0].evaluate(e => e.click()); await page.waitForTimeout(200); await page.keyboard.press('KeyA'); await page.waitForTimeout(200);
   await ctl[1].evaluate(e => e.click()); await page.waitForTimeout(200); await page.keyboard.press('KeyD'); await page.waitForTimeout(200);
-  const sels = await page.$$('.room-players select.player-color');
-  await sels[0].selectOption('#ff8000'); await page.waitForTimeout(300);
-  await sels[1].selectOption('#00ff00'); await page.waitForTimeout(300);
-  await sels[0].selectOption('#ff0000'); await page.waitForTimeout(300);
+  const pick = async (row, name) => {
+    const btn = (await page.$$('.room-players .color-current'))[row];
+    await btn.click(); await page.waitForTimeout(200);
+    await page.click(`.room-players .color-grid .swatch[title="${name}"]`); await page.waitForTimeout(300);
+  };
+  await pick(0, 'Willem'); await pick(1, 'Greenlee'); await pick(0, 'Fred');
   for (const el of await page.$$('.player-ready.local')) { await el.evaluate(e => e.click()); await page.waitForTimeout(300); }
   await page.waitForFunction(() => { try { return !!angular.element(document.body).injector().get('GameRepository').game; } catch (e) { return false; } }, null, { timeout: 15000 });
   await page.evaluate(() => { window.__g = angular.element(document.body).injector().get('GameRepository').game; });

@@ -62,8 +62,11 @@ Avatar.prototype.update = function(step)
         this.updatePosition(step);
     }
 
-    this.startX  = this.canvas.round(this.x * this.canvas.scale - this.canvasRadius);
-    this.startY  = this.canvas.round(this.y * this.canvas.scale - this.canvasRadius);
+    var lead = this.og ? this.radius * this.ogHeadLead * this.canvas.scale : 0;
+
+    // In the Flash look the dot sits a little ahead, over the flat end of the line
+    this.startX  = this.canvas.round(this.x * this.canvas.scale + Math.cos(this.angle) * lead - this.canvasRadius);
+    this.startY  = this.canvas.round(this.y * this.canvas.scale + Math.sin(this.angle) * lead - this.canvasRadius);
     this.changed = false;
 };
 
@@ -91,7 +94,7 @@ Avatar.prototype.setPositionFromServer = function(x, y)
  */
 Avatar.prototype.setScale = function(scale)
 {
-    var width = Math.ceil(this.width * scale);
+    var width = Math.ceil(this.width * (this.og ? this.ogHeadSize : 1) * scale) + 2;
     this.canvas.setDimension(width, width, scale);
     this.changed      = true;
     this.canvasWidth  = this.canvas.element.width;
@@ -150,7 +153,7 @@ Avatar.prototype.setHidden = function(hidden)
 Avatar.prototype.setOg = function(og)
 {
     this.og = og ? true : false;
-    this.drawHead();
+    this.setScale(this.canvas.scale);
 };
 
 /**
@@ -187,7 +190,7 @@ Avatar.prototype.drawHead = function()
         // The Flash game: a yellow dot as wide as the line, blue while Reverse is on,
         // a square while the curve turns in right angles
         var color = this.inverse ? this.ogReverseHeadColor : this.ogHeadColor,
-            size  = Math.max(1, this.radius * this.canvas.scale);
+            size  = Math.max(1, this.radius * this.ogHeadSize * this.canvas.scale);
 
         if (this.square) {
             this.canvas.context.fillStyle = color;
@@ -206,6 +209,21 @@ Avatar.prototype.drawHead = function()
         this.color
     );
 };
+
+/**
+ * Flash look: how far ahead of the line end the dot sits, in line radii
+ *
+ * @type {Number}
+ */
+Avatar.prototype.ogHeadLead = 0.4;
+
+/**
+ * Flash look: dot size against the line width. With the lead it covers
+ * the corners of the flat line end (sqrt(1 + 0.4^2) = 1.08)
+ *
+ * @type {Number}
+ */
+Avatar.prototype.ogHeadSize = 1.12;
 
 /**
  * OG mode head color
