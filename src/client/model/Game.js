@@ -248,9 +248,13 @@ Game.prototype.draw = function(step)
 
             this.drawTail(avatar);
             this.drawAvatar(avatar);
-            this.drawBonusStack(avatar);
+            // The Flash game shows no power-up icons next to the heads
+            if (!this.og) {
+                this.drawBonusStack(avatar);
+            }
 
-            if (!this.frame && avatar.local) {
+            // The Flash game has no arrow: the lead-in line shows who is who and where they head
+            if (!this.frame && avatar.local && !this.og) {
                 this.drawArrow(avatar);
             }
         }
@@ -328,7 +332,9 @@ Game.prototype.drawTail = function(avatar)
  */
 Game.prototype.drawTrailSegment = function(points, width, color)
 {
-    this.background.drawLineScaled(points, width, color, 'round');
+    // The Flash game draws lines with flat ends (holes have square edges). A square cap reaches
+    // half a line width past the last point, like the round one did, so the gap stays 15 px.
+    this.background.drawLineScaled(points, width, color, this.og ? 'square' : 'round');
 };
 
 /**
@@ -442,7 +448,16 @@ Game.prototype.clearGhosts = function()
  */
 Game.prototype.drawAvatar = function(avatar)
 {
-    this.canvas.drawImageTo(avatar.canvas.element, avatar.startX, avatar.startY);
+    var alpha = this.og ? avatar.getHeadAlpha(Date.now()) : 1;
+
+    if (alpha < 1) {
+        this.canvas.context.globalAlpha = alpha;
+        this.canvas.drawImageTo(avatar.canvas.element, avatar.startX, avatar.startY);
+        this.canvas.context.globalAlpha = 1;
+    } else {
+        this.canvas.drawImageTo(avatar.canvas.element, avatar.startX, avatar.startY);
+    }
+
     avatar.clearX     = avatar.startX;
     avatar.clearY     = avatar.startY;
     avatar.clearWidth = avatar.canvas.element.width;

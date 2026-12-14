@@ -38,6 +38,21 @@ MapBonus.prototype.assets = BonusManager.prototype.assets;
 /**
  * Update bonus for drawing
  */
+MapBonus.prototype.showNow = function()
+{
+    var animation = this.animation;
+
+    animation.end();
+    animation.done = false;
+    animation.getValue = function () { return 1; };
+    // Drawn for a few frames at full size, then left on the canvas
+    setTimeout(function () { animation.done = true; }, 100);
+    this.update();
+};
+
+/**
+ * Update
+ */
 MapBonus.prototype.update = function()
 {
     this.drawRadius = this.radius * this.animation.getValue();

@@ -364,6 +364,78 @@ test('a new round starts with every effect gone', () => {
     assert.equal(env.game.bonusManager.morePowerUps, false, 'more');
 });
 
+test('what the screen is told: Reverse (blue head), Square (square head) and Tunnel (blinking head) on and off', () => {
+    for (const [name, property, hit] of [['BonusEnemyFlashReverse', 'inverse', 1], ['BonusSelfFlashSquare', 'square', 0], ['BonusEnemyFlashSquare', 'square', 1], ['BonusSelfFlashTunnel', 'tunnel', 0]]) {
+        const env = makeGame(2);
+        const curve = env.avatars[hit];
+        const sent = [];
+        curve.on('property', e => { if (e.property === property) { sent.push(e.value); } });
+        const bonus = pickUp(env, name, env.avatars[0]);
+        bonus.off();
+        assert.deepEqual(sent, [true, false], name + ' sends ' + property + ' on, then off');
+    }
+});
+
+test('open borders: the screen is told when the walls open and close', () => {
+    const env = makeGame(2);
+    const sent = [];
+    env.game.on('borderless', v => sent.push(v));
+    const bonus = pickUp(env, 'BonusGameFlashBorderless', env.avatars[0]);
+    bonus.off();
+    assert.deepEqual(sent, [true, false]);
+});
+
+test('round start: a 12 px lead-in line behind every head, solid once the round starts', () => {
+    const env = makeGame(4);
+    for (const a of env.avatars) {
+        assert.ok(a.leadIn, 'lead-in drawn');
+        const [x0, y0, x1, y1] = a.leadIn;
+        close(toPx(Math.hypot(x1 - x0, y1 - y0)), 12, 1e-9, 'length');
+        close(Math.atan2(y1 - y0, x1 - x0), Math.atan2(Math.sin(a.angle), Math.cos(a.angle)), 1e-9, 'behind the head');
+        assert.equal(a.x, x1); assert.equal(a.y, y1);
+    }
+    const [a, b] = env.avatars;
+    const [x0, y0] = a.leadIn;
+    env.game.onStart();
+    assert.ok(env.game.world.getBody(new env.ctx.AvatarBody(x0, y0, b)), 'another curve hits it');
+    const deaths = [];
+    for (const av of env.avatars) { av.on('die', (e) => deaths.push([av.id, e && e.killer ? e.killer.id : null, toPx(av.x), toPx(av.y)])); }
+    for (let t = 0; t < 500; t += 16) { env.game.update(16); }
+    assert.ok(env.avatars.every(av => av.alive), 'nobody dies on their own lead-in ' + JSON.stringify(deaths));
+    env.game.stop();
+});
+
+test('fair spawns: never within 150 px of each other, never heading into each other or across each other\'s path in the first 2 s', () => {
+    for (let round = 0; round < 300; round++) {
+        const env = makeGame(6);
+        const g = env.game;
+        const reach = g.avatars.items[0].velocity * 2;
+        const items = env.avatars;
+        for (let i = 0; i < items.length; i++) {
+            for (let j = i + 1; j < items.length; j++) {
+                const p = items[i], q = items[j];
+                assert.ok(toPx(Math.hypot(p.x - q.x, p.y - q.y)) >= 150 - 1e-6, 'spacing ' + toPx(Math.hypot(p.x - q.x, p.y - q.y)));
+                assert.ok(toPx(g.getClosestApproach(p.x, p.y, p.angle, q.x, q.y, q.angle, reach)) >= 40 - 1e-6, 'head-on');
+                assert.ok(!g.pathsCross(p.x, p.y, p.angle, q.x, q.y, q.angle, reach), 'paths cross');
+            }
+            assert.ok(toPx(items[i].x) >= 70 - 1e-6 && toPx(items[i].y) >= 70 - 1e-6 && toPx(g.size - items[i].x) >= 70 - 1e-6 && toPx(g.size - items[i].y) >= 70 - 1e-6, 'walls');
+        }
+    }
+});
+
+test('fair spawns: still random, every direction and all over the field', () => {
+    const quadrants = new Set(), cells = new Set();
+    for (let round = 0; round < 60; round++) {
+        const env = makeGame(4);
+        for (const a of env.avatars) {
+            quadrants.add(Math.floor((((a.angle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (Math.PI / 2)));
+            cells.add(Math.floor(a.x / env.game.size * 3) + ',' + Math.floor(a.y / env.game.size * 3));
+        }
+    }
+    assert.equal(quadrants.size, 4);
+    assert.equal(cells.size, 9);
+});
+
 let failed = 0;
 for (const [name, fn] of tests) {
     try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + e.stack.split('\n').slice(0, 3).join('\n     ')); }

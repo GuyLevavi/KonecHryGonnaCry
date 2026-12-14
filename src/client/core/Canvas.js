@@ -307,6 +307,7 @@ Canvas.prototype.drawLineScaled = function(points, width, color, style)
 
     if (length > 1) {
         this.context.lineCap     = style;
+        this.context.lineJoin    = 'round';
         this.context.strokeStyle = color;
         this.context.lineWidth   = width * this.scale;
         this.context.beginPath();

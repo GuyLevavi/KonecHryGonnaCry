@@ -145,6 +145,20 @@ BaseAvatar.prototype.plainVelocity = null;
 BaseAvatar.prototype.borderless = false;
 
 /**
+ * Turns in right angles (Square power-up): the Flash game draws a square head
+ *
+ * @type {Boolean}
+ */
+BaseAvatar.prototype.square = false;
+
+/**
+ * Goes through walls (Tunnel power-up): the Flash game makes the head blink
+ *
+ * @type {Boolean}
+ */
+BaseAvatar.prototype.tunnel = false;
+
+/**
  * Equal
  *
  * @param {Avatar} avatar
@@ -483,6 +497,8 @@ BaseAvatar.prototype.clear = function()
     this.turnFactor          = BaseAvatar.prototype.turnFactor;
     this.plainVelocity       = BaseAvatar.prototype.plainVelocity;
     this.borderless          = BaseAvatar.prototype.borderless;
+    this.square              = BaseAvatar.prototype.square;
+    this.tunnel              = BaseAvatar.prototype.tunnel;
 
     if (this.body) {
         this.body.radius = BaseAvatar.prototype.radius;

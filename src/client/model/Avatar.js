@@ -184,8 +184,17 @@ Avatar.prototype.drawHead = function()
     this.canvas.clear();
 
     if (this.og) {
-        // The Flash game: a yellow dot as wide as the line
-        this.canvas.drawCircle(this.canvasRadius, this.canvasRadius, Math.max(1, this.radius * this.canvas.scale), this.ogHeadColor);
+        // The Flash game: a yellow dot as wide as the line, blue while Reverse is on,
+        // a square while the curve turns in right angles
+        var color = this.inverse ? this.ogReverseHeadColor : this.ogHeadColor,
+            size  = Math.max(1, this.radius * this.canvas.scale);
+
+        if (this.square) {
+            this.canvas.context.fillStyle = color;
+            this.canvas.context.fillRect(this.canvasRadius - size, this.canvasRadius - size, size * 2, size * 2);
+        } else {
+            this.canvas.drawCircle(this.canvasRadius, this.canvasRadius, size, color);
+        }
 
         return;
     }
@@ -204,6 +213,61 @@ Avatar.prototype.drawHead = function()
  * @type {String}
  */
 Avatar.prototype.ogHeadColor = '#ffff00';
+
+/**
+ * OG mode head color while Reverse is on (the Flash game's blue)
+ *
+ * @type {String}
+ */
+Avatar.prototype.ogReverseHeadColor = '#0000ff';
+
+/**
+ * Set inverse (redraws the head)
+ *
+ * @param {Boolean} inverse
+ */
+Avatar.prototype.setInverse = function(inverse)
+{
+    BaseAvatar.prototype.setInverse.call(this, inverse);
+    this.drawHead();
+};
+
+/**
+ * Set square turns (redraws the head)
+ *
+ * @param {Boolean} square
+ */
+Avatar.prototype.setSquare = function(square)
+{
+    this.square = square ? true : false;
+    this.drawHead();
+};
+
+/**
+ * Set tunnel (the head blinks)
+ *
+ * @param {Boolean} tunnel
+ */
+Avatar.prototype.setTunnel = function(tunnel)
+{
+    this.tunnel = tunnel ? true : false;
+};
+
+/**
+ * Head opacity: while Tunnel is on, the Flash head fades out and back in, 0.1 a frame at 25 fps
+ *
+ * @param {Number} now
+ *
+ * @return {Number}
+ */
+Avatar.prototype.getHeadAlpha = function(now)
+{
+    if (!this.tunnel) { return 1; }
+
+    var phase = (now % 800) / 400;
+
+    return phase < 1 ? 1 - phase : phase - 1;
+};
 
 /**
  * Draw arrow

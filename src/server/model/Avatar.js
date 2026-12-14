@@ -163,6 +163,38 @@ Avatar.prototype.setInverse = function(inverse)
 };
 
 /**
+ * Set square turns (shown as a square head)
+ *
+ * @param {Boolean} square
+ */
+Avatar.prototype.setSquare = function(square)
+{
+    square = square ? true : false;
+
+    if (this.square !== square) {
+        this.square = square;
+        this.emit('property', {avatar: this, property: 'square', value: this.square});
+    }
+};
+
+/**
+ * Set tunnel (shown as a blinking head)
+ *
+ * @param {Boolean} tunnel
+ */
+Avatar.prototype.setTunnel = function(tunnel)
+{
+    tunnel = tunnel ? true : false;
+
+    this.borderless = tunnel;
+
+    if (this.tunnel !== tunnel) {
+        this.tunnel = tunnel;
+        this.emit('property', {avatar: this, property: 'tunnel', value: this.tunnel});
+    }
+};
+
+/**
  * Set color
  *
  * @param {Number} color

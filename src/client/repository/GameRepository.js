@@ -270,6 +270,11 @@ GameRepository.prototype.onBonusPop = function(e)
         e.detail[3]
     );
 
+    // The Flash game puts power-ups on the field at full size, no bounce
+    if (this.game.og) {
+        bonus.showNow();
+    }
+
     this.game.bonusManager.add(bonus);
 
     // The Flash game is silent when a power-up appears: it only sounds when one is picked up

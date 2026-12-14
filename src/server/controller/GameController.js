@@ -222,6 +222,9 @@ GameController.prototype.attachSpectator = function(client)
             color: 'color',
             printing: 'printing',
             hidden: 'hidden',
+            inverse: 'inverse',
+            square: 'square',
+            tunnel: 'tunnel',
             score: 'score'
         },
         events = [['spectate', {

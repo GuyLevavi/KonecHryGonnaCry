@@ -59,11 +59,12 @@ BonusStack.prototype.apply = function(property, value)
             this.target.setTurnFactor(Math.pow(Achtung.turnFactor, value));
             break;
         case 'borderless':
-            this.target.borderless = value > 0;
+            this.target.setTunnel(value > 0);
             break;
         case 'directionInLoop':
             this.target.directionInLoop = value;
             this.target.updateBaseAngularVelocity();
+            this.target.setSquare(!value);
             break;
 
         case 'inverse':
