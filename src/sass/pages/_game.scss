@@ -764,11 +764,17 @@
 
     #col-right .game-render {
         border: 4px solid #ffff00;
+        background: #000;
+
+        // Power-ups under the lines, like the Flash game
+        .game-bonus {
+            z-index: 25;
+        }
 
         // Open borders: the Flash frame fades out and back in, a 20 frame loop at 25 fps
         &.borderless {
             border-style: solid;
-            animation: flash-open-border 0.8s linear infinite;
+            animation: flash-open-border 0.8s step-start infinite;
         }
     }
 
@@ -783,10 +789,26 @@
     }
 }
 
-// The Flash game's open-border frame (hardBorder): 7 frames fading out, 4 gone, 9 fading back in
+// The Flash game's open-border frame (hardBorder, sprite 176): its 20 frames at 25 fps, alpha by frame
 @keyframes flash-open-border {
-    0% { border-color: rgba(255, 255, 0, 1); }
-    35% { border-color: rgba(255, 255, 0, 0); }
-    55% { border-color: rgba(255, 255, 0, 0); }
-    100% { border-color: rgba(255, 255, 0, 1); }
+    0% { border-color: rgba(255, 255, 0, 1.0); }
+    5% { border-color: rgba(255, 255, 0, 0.859); }
+    10% { border-color: rgba(255, 255, 0, 0.714); }
+    15% { border-color: rgba(255, 255, 0, 0.573); }
+    20% { border-color: rgba(255, 255, 0, 0.427); }
+    25% { border-color: rgba(255, 255, 0, 0.286); }
+    30% { border-color: rgba(255, 255, 0, 0.141); }
+    35% { border-color: rgba(255, 255, 0, 0.0); }
+    40% { border-color: rgba(255, 255, 0, 0.0); }
+    45% { border-color: rgba(255, 255, 0, 0.0); }
+    50% { border-color: rgba(255, 255, 0, 0.0); }
+    55% { border-color: rgba(255, 255, 0, 0.11); }
+    60% { border-color: rgba(255, 255, 0, 0.224); }
+    65% { border-color: rgba(255, 255, 0, 0.333); }
+    70% { border-color: rgba(255, 255, 0, 0.443); }
+    75% { border-color: rgba(255, 255, 0, 0.557); }
+    80% { border-color: rgba(255, 255, 0, 0.667); }
+    85% { border-color: rgba(255, 255, 0, 0.776); }
+    90% { border-color: rgba(255, 255, 0, 0.89); }
+    95% { border-color: rgba(255, 255, 0, 1.0); }
 }

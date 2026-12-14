@@ -7,6 +7,8 @@ function Trail(avatar)
 
     this.clearAsked = false;
     this.queue      = [];
+    this.nextFresh  = true;
+    this.lastFresh  = true;
 }
 
 Trail.prototype = Object.create(BaseTrail.prototype);
@@ -32,7 +34,11 @@ Trail.prototype.getLastSegment = function()
     if (length) {
         points = this.points.slice(0);
 
+        this.lastFresh = this.nextFresh;
+        this.nextFresh = false;
+
         if (this.clearAsked) {
+            this.nextFresh = true;
             BaseTrail.prototype.clear.call(this);
             for (var i = 0; i < this.queue.length; i++) {
                 BaseTrail.prototype.addPoint.call(this, this.queue[i][0], this.queue[i][1]);

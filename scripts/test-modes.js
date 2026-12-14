@@ -254,6 +254,7 @@ test('body swap: a crash right after a swap is credited to the body\'s last owne
     game.update(game.mode.timer + 10);
     game.update(500);
     for (let i = 0; i < 10; i++) { game.world.addBody(new ctx.AvatarBody(a.x - 1 + i * 0.3, a.y, b)); }
+    a.printing = true; // drawing its line, not in a hole (a curve in a hole is not tested)
     game.update(16);
     assert.ok(!a.alive);
     assert.equal(deaths[0].reason, 'setup');

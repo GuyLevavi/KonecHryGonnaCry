@@ -29,7 +29,7 @@ All 15 power-ups of the Flash game are on in a new room, with the original spawn
 | Fast (green) | 70 | 3 s | you go 2x as fast, turning circle 1.5x wider |
 | Slow (green) | 70 | 10 s | you go half as fast, turning circle 1.5x tighter |
 | Thin (green) | 70 | 15 s | your line is half as wide |
-| Ghost (green) | 70 | 5 s | one long hole: no line, you pass through lines |
+| Ghost (green) | 70 | 5 s | one long hole: no line, you pass through lines and walls, and die if you are still outside when it ends |
 | Tunnel (green) | 70 | 15 s | you go through the walls |
 | Square (green) | 70 | 15 s | you turn in 90 degree steps, one per key press |
 | Random (grey) | 80 | | one of the 15, at random |
@@ -42,7 +42,7 @@ All 15 power-ups of the Flash game are on in a new room, with the original spawn
 | Clear (grey) | 80 | | wipes every line |
 | More (grey) | 80 | 5 s | power-ups appear 4x as often |
 
-The icons are Curvytron's diamond icons (green for you, red for the others, grey for everyone; `scripts/draw-flash-icons.py` makes the few new ones from them); the sounds are Konec Hry's own, played when the Flash game plays them (a power-up appearing is silent, picking one up makes a sound). Two small differences: Ghost still dies on a wall (in Flash you leave the field and die when the hole ends), and Thin also shortens your holes (the hole size follows the line width both ways). `scripts/test-flash-powerups.js` checks all of this against a port of the original code.
+The icons are Curvytron's diamond icons (green for you, red for the others, grey for everyone; `scripts/draw-flash-icons.py` makes the few new ones from them); the sounds are Konec Hry's own, played when the Flash game plays them (a power-up appearing is silent, picking one up makes a sound). As in Flash, a curve in a hole (a gap or Ghost) is not tested at all: it flies over lines and past closed walls. Two Reverses at once stay reversed, a Square curve can't turn the same way twice within 3 Flash frames, the last key pressed steers, power-ups lie under the lines and the round freezes the moment one curve is left. One small difference: Thin also shortens your holes (the hole size follows the line width both ways). `scripts/test-flash-powerups.js` checks all of this against a port of the original code.
 
 Not copied: the 25 fps step (the server runs smooth 60 fps with the same speeds) and the Flash keyboard layout (each player picks keys). Everything Curvytron added is opt-in.
 
@@ -114,7 +114,7 @@ Set `PORT=9000` to use another port (it overrides `config.json`).
 
 ## Tests and bots
 
-* `npm test` runs the rule tests: the Achtung rules (`scripts/test-achtung.js`), the 15 Flash power-ups against a port of the original code (`scripts/test-flash-powerups.js`) and every mode, power-up, preset and extra (63 tests).
+* `npm test` runs the rule tests: the Achtung rules (`scripts/test-achtung.js`), the 15 Flash power-ups against a port of the original code (`scripts/test-flash-powerups.js`) and every mode, power-up, preset and extra (75 tests).
 * `npm run simulate -- royale 8 1` plays headless bot matches with the real server code. Arguments: `[mode] [players] [rounds] [--arcade] [--map=-1..1] [--quiet]`.
 
 ---

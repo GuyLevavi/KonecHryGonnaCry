@@ -41,13 +41,18 @@ Game.prototype.constructor = Game;
 Game.prototype.update = function(step)
 {
     var score = this.deaths.count(),
-        avatar, border, borderless, i, borderX, borderY, borderAxis, position, killer;
+        avatar, border, borderless, inHole, i, position, killer;
 
     this.deathInFrame = false;
 
-    for (i = this.avatars.items.length - 1; i >= 0; i--) {
+    // The Flash game freezes the moment a round is over: nobody moves on
+    if (!this.inRound) {
+        return;
+    }
+
+    // Like the Flash game: curves move in player order, and each is tested right away
+    for (i = 0; i < this.avatars.items.length; i++) {
         avatar = this.avatars.items[i];
-        dead   = false;
 
         if (avatar.alive) {
             avatar.update(step);
@@ -56,34 +61,35 @@ Game.prototype.update = function(step)
                 avatar.graceTime -= step;
             }
 
+            // In a hole (a gap in the line, or Ghost) the Flash game tests nothing at all:
+            // the curve flies over lines and past closed walls, and is tested again when the line resumes
+            inHole     = !avatar.printing;
             borderless = this.borderless || avatar.borderless;
             border     = this.world.getBoundIntersect(avatar.body, borderless ? 0 : avatar.radius);
 
-            if (border) {
-                if (borderless) {
-                    // Count the way up to the wall, then go on from the opposite wall:
-                    // the jump across the field is not distance, so it starts no hole
-                    avatar.printManager.test();
-                    position = this.world.getOposite(border[0], border[1]);
-                    avatar.setPosition(position[0], position[1]);
-                    avatar.printManager.moveTo(avatar.x, avatar.y);
-                } else {
-                    this.kill(avatar, null, score);
-                }
-            } else {
-                if (!avatar.invincible && !(avatar.graceTime > 0)) {
-                    killer = this.world.getBody(avatar.body);
+            if (border && borderless) {
+                // Count the way up to the wall, then go on from the opposite wall:
+                // the jump across the field is not distance, so it starts no hole
+                avatar.printManager.test();
+                position = this.world.getOposite(border[0], border[1]);
+                avatar.setPosition(position[0], position[1]);
+                avatar.printManager.moveTo(avatar.x, avatar.y);
+            } else if (border && !inHole) {
+                this.kill(avatar, null, score);
+            } else if (!border && !inHole && !avatar.invincible && !(avatar.graceTime > 0)) {
+                killer = this.world.getBody(avatar.body);
 
-                    if (killer) {
-                        this.kill(avatar, killer, score, killer.killReason);
-                    }
+                if (killer) {
+                    this.kill(avatar, killer, score, killer.killReason);
                 }
             }
 
             if (avatar.alive) {
                 avatar.printManager.test();
-                this.bonusManager.testCatch(avatar);
             }
+
+            // The Flash game checks power-ups after the crash test: a curve that dies on one still takes it
+            this.bonusManager.testCatch(avatar);
         }
     }
 

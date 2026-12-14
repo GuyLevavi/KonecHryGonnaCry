@@ -282,7 +282,13 @@ Game.prototype.eraseCircle = function(x, y, radius)
 {
     var scale = this.background.scale;
 
-    this.background.drawCircle(x * scale, y * scale, radius * scale, this.backgroundColor);
+    if (this.og) {
+        this.background.context.globalCompositeOperation = 'destination-out';
+        this.background.drawCircle(x * scale, y * scale, radius * scale, '#000');
+        this.background.context.globalCompositeOperation = 'source-over';
+    } else {
+        this.background.drawCircle(x * scale, y * scale, radius * scale, this.backgroundColor);
+    }
     this.eraseGhosts(x, y, radius);
 };
 
@@ -310,7 +316,8 @@ Game.prototype.blast = function(x, y, radius)
  */
 Game.prototype.drawTail = function(avatar)
 {
-    var points = avatar.trail.getLastSegment();
+    var points = avatar.trail.getLastSegment(),
+        goesOn = !avatar.trail.lastFresh;
 
     if (!points) { return; }
 
@@ -319,7 +326,7 @@ Game.prototype.drawTail = function(avatar)
             avatar.ghosts.push({ points: points, width: avatar.width, color: avatar.color, at: Date.now(), revealAt: null });
         }
     } else {
-        this.drawTrailSegment(points, avatar.width, avatar.color);
+        this.drawTrailSegment(points, avatar.width, avatar.color, goesOn);
     }
 };
 
@@ -330,11 +337,20 @@ Game.prototype.drawTail = function(avatar)
  * @param {Number} width
  * @param {String} color
  */
-Game.prototype.drawTrailSegment = function(points, width, color)
+Game.prototype.drawTrailSegment = function(points, width, color, goesOn)
 {
-    // The Flash game draws lines with flat ends (holes have square edges). A square cap reaches
-    // half a line width past the last point, like the round one did, so the gap stays 15 px.
-    this.background.drawLineScaled(points, width, color, this.og ? 'square' : 'round');
+    if (!this.og) {
+        this.background.drawLineScaled(points, width, color, 'round');
+        return;
+    }
+
+    // The Flash game draws one path with flat ends (CapsStyle.NONE) and round joins: holes get
+    // square edges, while a line that goes on (also round a Square corner) is joined round
+    if (goesOn && points.length > 1) {
+        this.background.drawCircle(points[0][0] * this.background.scale, points[0][1] * this.background.scale, width / 2 * this.background.scale, color);
+    }
+
+    this.background.drawLineScaled(points, width, color, 'butt');
 };
 
 /**
@@ -525,7 +541,12 @@ Game.prototype.drawArrow = function(avatar)
  */
 Game.prototype.clearBackground = function()
 {
-    this.background.color(this.backgroundColor);
+    if (this.og) {
+        // The Flash game draws power-ups under the lines: the line layer stays see-through
+        this.background.clear();
+    } else {
+        this.background.color(this.backgroundColor);
+    }
 };
 
 /**
@@ -535,11 +556,9 @@ Game.prototype.clearBackground = function()
  */
 Game.prototype.onDie = function(event)
 {
+    // The Flash game shows nothing when a curve dies, it only plays the sound
     if (!this.og) {
         this.animations.push(new Explode(event.detail, this.effect));
-    } else if (event.detail) {
-        // OG look: no explosion, but a short yellow square flash so a death never looks like a glitch
-        this.overlay.addBlast(event.detail.x, event.detail.y, 2.5, true);
     }
 };
 

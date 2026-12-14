@@ -220,9 +220,23 @@ PlayerInput.prototype.setActive = function(index, pressed)
     if (this.active[index] !== pressed) {
         this.active[index] = pressed;
         if (pressed) { this.pressedAt[index] = Date.now(); }
+        // Like the Flash game: the key pressed last steers, and letting it go goes straight,
+        // even with the other key still held
+        if (pressed) {
+            this.direction = index === 0 ? -1 : 1;
+        } else if (this.direction === (index === 0 ? -1 : 1)) {
+            this.direction = 0;
+        }
         this.resolve();
     }
 };
+
+/**
+ * Current direction: the last key pressed, -1 left, 1 right, 0 straight
+ *
+ * @type {Number}
+ */
+PlayerInput.prototype.direction = 0;
 
 /**
  * Max time between the two key presses for a jump (ms)
@@ -236,7 +250,7 @@ PlayerInput.prototype.jumpWindow = 80;
  */
 PlayerInput.prototype.resolve = function()
 {
-    var move = (this.active[0] !== this.active[1]) ? (this.active[0] ? -1 : 1) : false;
+    var move = this.direction ? this.direction : false;
 
     // Jump only when both keys go down together, so rolling from one key to the other doesn't jump
     if (this.active[0] && this.active[1] && Math.abs(this.pressedAt[0] - this.pressedAt[1]) <= this.jumpWindow) {

@@ -52,6 +52,15 @@ function load() {
         setInterval: clock.setInterval, clearInterval: clock.clearInterval
     });
     vm.runInContext(source, ctx);
+    // Holes come at random, and a curve in a hole is not tested at all (like the Flash game):
+    // the tests start every line solid, and the hole tests make their own holes
+    vm.runInContext(`(function () {
+        var onStart = Game.prototype.onStart;
+        Game.prototype.onStart = function () {
+            onStart.apply(this, arguments);
+            this.avatars.items.forEach(function (avatar) { avatar.printManager.distance = 1e9; });
+        };
+    })()`, ctx);
     ctx.clock = clock;
     return ctx;
 }
@@ -265,9 +274,10 @@ test('Ghost: no line and no crash into lines for 5 s, but the walls still count'
 });
 
 test('Tunnel: the picker goes through the walls, the others do not', () => {
-    const env = makeGame(2);
-    const [a, b] = env.avatars;
+    const env = makeGame(3);
+    const [a, b, c] = env.avatars;
     env.game.onStart();
+    c.setPosition(env.game.size / 2, env.game.size / 2); c.setVelocity(0); // keeps the round going
     pickUp(env, 'BonusSelfFlashTunnel', a);
     a.setPosition(env.game.size - 3, 60); a.setAngle(0); a.updateVelocities();
     b.setPosition(env.game.size - 3, 100); b.setAngle(0); b.updateVelocities();
@@ -473,6 +483,91 @@ test('open walls: the line runs up to the wall and goes on right from the opposi
         assert.ok(g.world.getBody(near), label + ': solid line just inside the opposite wall');
         g.stop();
     }
+});
+
+test('a curve in a hole is not tested: it flies over lines, and the line after the hole is solid again', () => {
+    const env = makeGame(2); const [a, b] = env.avatars; const g = env.game;
+    g.onStart();
+    b.setPosition(5, 5); b.setVelocity(0);
+    a.setPosition(60, 60); a.setAngle(0);
+    for (let y = 40; y < 80; y += 0.5) { g.world.addBody(new env.ctx.AvatarBody(62, y, b)); }
+    a.printManager.setPrinting(false); a.printManager.distance = 1e9;
+    for (let t = 0; t < 400; t += 40) { g.update(40); }
+    assert.ok(a.alive, 'crossed the line in its hole');
+    // same crossing with the line on: dead
+    a.setPosition(70, 60); a.setAngle(Math.PI);
+    a.printManager.setPrinting(true); a.printManager.distance = 1e9;
+    for (let t = 0; t < 1200 && a.alive; t += 40) { g.update(40); }
+    assert.ok(!a.alive, 'dies on the same line when drawing');
+    g.stop();
+});
+
+test('Ghost: flies out through a closed wall, lives if back in time, dies if still outside when it ends', () => {
+    for (const comeBack of [true, false]) {
+        const env = makeGame(2); const [a, b] = env.avatars; const g = env.game;
+        g.onStart();
+        b.setPosition(5, 5); b.setVelocity(0);
+        const bonus = pickUp(env, 'BonusSelfFlashGhost', a);
+        a.setPosition(g.size - px(10), g.size / 2); a.setAngle(0);
+        for (let t = 0; t < 400; t += 40) { g.update(40); }
+        assert.ok(a.alive && a.x > g.size, 'outside the field and alive');
+        if (comeBack) { a.setAngle(Math.PI); for (let t = 0; t < 800; t += 40) { g.update(40); } assert.ok(a.x < g.size - a.radius, 'back in'); }
+        bonus.off();
+        g.update(16);
+        assert.equal(a.alive, comeBack, comeBack ? 'back inside: lives' : 'still outside when Ghost ends: dies');
+        g.stop();
+    }
+});
+
+test('the round freezes the moment one curve is left: nobody moves and nothing new appears', () => {
+    const env = makeGame(2); const [a, b] = env.avatars; const g = env.game;
+    g.onStart();
+    a.setPosition(30, 30); a.setAngle(0);
+    b.setPosition(g.size - 1, 60); b.setAngle(0);
+    for (let t = 0; t < 200; t += 40) { g.update(40); }
+    assert.ok(!b.alive && !g.inRound, 'round over');
+    const x = a.x, count = g.bonusManager.bonuses.count();
+    for (let t = 0; t < 2000; t += 40) { g.update(40); env.clock.tick(40); }
+    assert.equal(a.x, x, 'the survivor stands still');
+    assert.equal(g.bonusManager.bonuses.count(), count, 'no new power-ups');
+    g.stop();
+});
+
+test('Reverse twice at once stays reversed (and blue) until the last one ends', () => {
+    const env = makeGame(3); const [a, b, c] = env.avatars;
+    const one = pickUp(env, 'BonusEnemyFlashReverse', a);
+    const two = pickUp(env, 'BonusEnemyFlashReverse', b);
+    assert.equal(c.inverse, true, 'both on');
+    one.off();
+    assert.equal(c.inverse, true, 'one left');
+    two.off();
+    assert.equal(c.inverse, false, 'none left');
+});
+
+test('Square: a quick second tap the same way waits until the curve has cleared its line (Flash: 3 frames)', () => {
+    const env = makeGame(2); const [a] = env.avatars;
+    pickUp(env, 'BonusSelfFlashSquare', a);
+    const start = a.angle;
+    a.steer(1); a.update(10); a.steer(0); a.update(10); a.steer(1); a.update(10); a.steer(0);
+    close((a.angle - start) / (Math.PI / 2), 1, 1e-9, 'one right angle');
+    a.steer(-1); a.update(10); a.steer(0);
+    close((a.angle - start) / (Math.PI / 2), 0, 1e-9, 'the other way is fine at once');
+    a.update(130); a.steer(-1); a.update(10); a.steer(0);
+    close((a.angle - start) / (Math.PI / 2), -1, 1e-9, 'the same way after 3 frames');
+});
+
+test('a curve that crashes on a power-up still takes it, like the Flash game', () => {
+    const env = makeGame(2); const [a, b] = env.avatars; const g = env.game;
+    g.onStart();
+    b.setPosition(5, 5); b.setVelocity(0);
+    a.setPosition(g.size / 2, g.size / 2); a.setAngle(0);
+    g.world.addBody(new env.ctx.AvatarBody(a.x + px(2), a.y, b));
+    const bonus = new env.ctx.BonusEnemyFlashThick(a.x + px(2), a.y);
+    g.bonusManager.add(bonus);
+    g.update(16);
+    assert.ok(!a.alive, 'crashed');
+    assert.ok(!g.bonusManager.bonuses.exists(bonus), 'and took the power-up');
+    g.stop();
 });
 
 let failed = 0;

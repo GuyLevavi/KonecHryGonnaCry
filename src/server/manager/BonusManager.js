@@ -47,6 +47,9 @@ BonusManager.prototype.start = function()
  */
 BonusManager.prototype.flashFrame = function()
 {
+    // Nothing new appears once the round is over: the Flash game freezes
+    if (!this.game.inRound) { return; }
+
     var types = this.getFlashSpawns(Math.random), i;
 
     for (i = 0; i < types.length; i++) {
@@ -139,7 +142,9 @@ BonusManager.prototype.popBonus = function ()
     if (this.bonusTypes.length) {
         this.popingTimeout = setTimeout(this.popBonus, this.getRandomPopingTime());
 
-        this.spawnRandom();
+        if (this.game.inRound) {
+            this.spawnRandom();
+        }
     }
 };
 

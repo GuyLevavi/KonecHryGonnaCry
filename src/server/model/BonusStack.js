@@ -68,7 +68,8 @@ BonusStack.prototype.apply = function(property, value)
             break;
 
         case 'inverse':
-            this.target.setInverse(value%2 !== 0);
+            // Like the Flash game, two Reverses at once do not cancel out
+            this.target.setInverse(value > 0);
             break;
         case 'invincible':
             this.target.setInvincible(value ? true : false);

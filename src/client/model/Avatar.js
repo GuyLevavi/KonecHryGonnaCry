@@ -215,11 +215,11 @@ Avatar.prototype.drawHead = function()
  *
  * @type {Number}
  */
-Avatar.prototype.ogHeadLead = 0.4;
+Avatar.prototype.ogHeadLead = 0.15;
 
 /**
- * Flash look: dot size against the line width. With the lead it covers
- * the corners of the flat line end (sqrt(1 + 0.4^2) = 1.08)
+ * Flash look: dot size against the line width. The line ends flat at the curve's
+ * position, like Flash; its corners sit sqrt(1 + 0.15^2) = 1.01 radii from the dot
  *
  * @type {Number}
  */
@@ -268,6 +268,10 @@ Avatar.prototype.setSquare = function(square)
  */
 Avatar.prototype.setTunnel = function(tunnel)
 {
+    if (tunnel && !this.tunnel) {
+        this.tunnelAt = Date.now();
+    }
+
     this.tunnel = tunnel ? true : false;
 };
 
@@ -282,7 +286,8 @@ Avatar.prototype.getHeadAlpha = function(now)
 {
     if (!this.tunnel) { return 1; }
 
-    var phase = (now % 800) / 400;
+    // From full at pickup, like the Flash head: down 0.1 a frame, then back up
+    var phase = ((now - (this.tunnelAt || 0)) % 800) / 400;
 
     return phase < 1 ? 1 - phase : phase - 1;
 };

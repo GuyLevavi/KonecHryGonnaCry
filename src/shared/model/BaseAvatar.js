@@ -245,15 +245,49 @@ BaseAvatar.prototype.update = function(step) {};
  */
 BaseAvatar.prototype.updateAngle = function(step)
 {
+    var direction;
+
+    this.squareDistance += Math.sqrt(this.velocityX * this.velocityX + this.velocityY * this.velocityY) * step;
+
     if (this.angularVelocity) {
         if (this.directionInLoop) {
             this.setAngle(this.angle + this.angularVelocity * step);
         } else {
-            this.setAngle(this.angle + this.angularVelocity);
+            direction = this.angularVelocity > 0 ? 1 : -1;
+
+            // Like the Flash game: a second right angle the same way waits until the curve
+            // has cleared its own line, so a quick double tap can't fold it back into itself
+            if (direction !== this.squareDirection || this.squareDistance >= this.getSquareCooldown()) {
+                this.setAngle(this.angle + this.angularVelocity);
+                this.squareDirection = direction;
+                this.squareDistance  = 0;
+            }
+
             this.updateAngularVelocity(0);
         }
     }
 };
+
+/**
+ * Square: the way a curve goes before it can turn the same way again.
+ * Flash needs more than ceil(width / step) frames, at its 25 fps step.
+ *
+ * @return {Number}
+ */
+BaseAvatar.prototype.getSquareCooldown = function()
+{
+    var step = this.velocity / Achtung.fps;
+
+    return (Math.ceil(this.radius * 2 / step - 1e-9) + 1) * step - 1e-9;
+};
+
+/**
+ * Square: last right angle direction, and the way gone since
+ *
+ * @type {Number}
+ */
+BaseAvatar.prototype.squareDirection = 0;
+BaseAvatar.prototype.squareDistance  = Infinity;
 
 /**
  * Update position
@@ -275,7 +309,7 @@ BaseAvatar.prototype.updatePosition = function(step)
  */
 BaseAvatar.prototype.setVelocity = function(velocity)
 {
-    velocity = Math.max(velocity, BaseAvatar.prototype.velocity/8);
+    velocity = Math.max(velocity, BaseAvatar.prototype.velocity/16);
 
     if (this.velocity !== velocity) {
         this.velocity = velocity;
@@ -499,6 +533,8 @@ BaseAvatar.prototype.clear = function()
     this.borderless          = BaseAvatar.prototype.borderless;
     this.square              = BaseAvatar.prototype.square;
     this.tunnel              = BaseAvatar.prototype.tunnel;
+    this.squareDirection     = BaseAvatar.prototype.squareDirection;
+    this.squareDistance      = BaseAvatar.prototype.squareDistance;
 
     if (this.body) {
         this.body.radius = BaseAvatar.prototype.radius;

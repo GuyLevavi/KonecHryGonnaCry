@@ -11,7 +11,7 @@ Turn on flakes once if you haven't:
 
 ```sh
 git clone https://github.com/GuyLevavi/KonecHryGonnaCry && cd KonecHryGonnaCry
-nix run .                 # builds, runs all 63 tests, starts the server on :8020
+nix run .                 # builds, runs all 75 tests, starts the server on :8020
 PORT=9000 nix run .       # another port
 nix build                 # just build; the server is ./result/bin/konec-hry
 nix develop               # shell with Node 22, make and zip for hacking
