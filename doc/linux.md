@@ -71,8 +71,8 @@ The 1.3 release files are made for this. Pick one:
   npm packages). Import the prebuilt Nix closure instead (x86_64-linux):
 
   ```sh
-  xz -dc konec-hry-1.3-nix-x86_64-linux.closure.xz | sudo nix-store --import
-  nix profile install /nix/store/rx36l4jzs0wy108bdfzas5wlv6q2l8la-konec-hry-1.3.0   # or run its bin/konec-hry directly
+  KH=$(xz -dc konec-hry-1.3-nix-x86_64-linux.closure.xz | sudo nix-store --import | grep konec-hry)
+  nix profile install "$KH"       # or run "$KH/bin/konec-hry" directly
   konec-hry                       # http://localhost:8020
   ```
 
