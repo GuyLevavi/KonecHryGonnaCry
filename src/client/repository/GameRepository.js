@@ -153,7 +153,8 @@ GameRepository.prototype.detachIdleEvents = function()
 GameRepository.prototype.draw = function()
 {
     if (!this.game.frame) {
-        this.game.repaint();
+        // Not a repaint: that would wipe the lines, and the lead-in is drawn while waiting
+        this.game.drawIdle();
     }
 };
 

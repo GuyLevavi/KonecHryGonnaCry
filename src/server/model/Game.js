@@ -604,6 +604,13 @@ Game.prototype.segmentsCross = function(ax, ay, bx, by, cx, cy, dx, dy)
 };
 
 /**
+ * Longest move (units) when the lead-in is sent to the screens
+ *
+ * @type {Number}
+ */
+Game.prototype.leadInStep = 0.5;
+
+/**
  * Achtung's lead-in: before the round starts each curve shows a short line in its colour
  * behind its head, so everyone sees who is who and where they are heading
  *
@@ -617,9 +624,18 @@ Game.prototype.drawLeadIn = function(avatar)
         x1 = avatar.x,
         y1 = avatar.y;
 
-    avatar.setPosition(x0, y0);
+    var steps = Math.ceil(length / this.leadInStep), i;
+
+    // Sent to the screens as a run of short moves while drawing: a screen starts a new line
+    // after any jump longer than a unit, so one long move would show nothing at all
     avatar.setPrinting(true);
-    avatar.setPosition(x1, y1);
+    avatar.setPosition(x0, y0);
+    avatar.addPoint(x0, y0);
+
+    for (i = 1; i <= steps; i++) {
+        avatar.setPosition(x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps);
+    }
+
     avatar.addPoint(x1, y1);
     avatar.setPrinting(false);
     avatar.leadIn = [x0, y0, x1, y1];

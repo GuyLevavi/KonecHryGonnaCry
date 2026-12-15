@@ -570,6 +570,31 @@ test('a curve that crashes on a power-up still takes it, like the Flash game', (
     g.stop();
 });
 
+test('round start: the lead-in reaches the screens as a line (short moves while drawing), not one jump', () => {
+    const ctx = load();
+    const sent = [];
+    const game = vm.runInContext(`(function (sent) {
+        var room = new Room('flash');
+        room.controller = { clients: new Collection() };
+        for (var i = 0; i < 2; i++) { room.addPlayer(new Player({ id: i }, 'P' + i)); }
+        var game = new Game(room);
+        game.avatars.items.forEach(function (a) {
+            a.on('position', function () { sent.push([a.id, a.printing, a.x, a.y]); });
+        });
+        game.inRound = true; game.started = true;
+        game.onRoundNew();
+        return game;
+    })`, ctx)(sent);
+    for (const a of game.avatars.items) {
+        const drawn = sent.filter(e => e[0] === a.id && e[1]);
+        assert.ok(drawn.length > 2, 'several moves while drawing');
+        for (let i = 1; i < drawn.length; i++) {
+            assert.ok(Math.hypot(drawn[i][2] - drawn[i - 1][2], drawn[i][3] - drawn[i - 1][3]) <= 1, 'no move longer than a unit (a screen would start a new line)');
+        }
+        close(toPx(Math.hypot(drawn[drawn.length - 1][2] - drawn[0][2], drawn[drawn.length - 1][3] - drawn[0][3])), 40, 1e-6, 'all 40 px of it');
+    }
+});
+
 let failed = 0;
 for (const [name, fn] of tests) {
     try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + e.stack.split('\n').slice(0, 3).join('\n     ')); }

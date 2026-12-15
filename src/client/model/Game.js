@@ -205,6 +205,16 @@ Game.prototype.setSize = function()
 /**
  * Repaint
  */
+/**
+ * Draw between rounds (no frame loop): heads and new line, keeping the lines already drawn
+ */
+Game.prototype.drawIdle = function()
+{
+    this.effect.clear();
+    this.canvas.clear();
+    this.draw();
+};
+
 Game.prototype.repaint = function()
 {
     this.animations.length = 0;

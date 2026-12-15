@@ -114,7 +114,7 @@ Set `PORT=9000` to use another port (it overrides `config.json`).
 
 ## Tests and bots
 
-* `npm test` runs the rule tests: the Achtung rules (`scripts/test-achtung.js`), the 15 Flash power-ups against a port of the original code (`scripts/test-flash-powerups.js`) and every mode, power-up, preset and extra (75 tests).
+* `npm test` runs the rule tests: the Achtung rules (`scripts/test-achtung.js`), the 15 Flash power-ups against a port of the original code (`scripts/test-flash-powerups.js`) and every mode, power-up, preset and extra (76 tests).
 * `npm run simulate -- royale 8 1` plays headless bot matches with the real server code. Arguments: `[mode] [players] [rounds] [--arcade] [--map=-1..1] [--quiet]`.
 
 ---
