@@ -30,7 +30,7 @@ var Achtung = {
     holeLength: 15,
     // Line drawn before the round starts, to show where each curve is heading (px).
     // The Flash game draws 12 px, too short to see well, so this is longer
-    leadIn: 40,
+    leadIn: 20,
     // Field size (px), square
     field: 760,
     // Yellow border around the field (px)

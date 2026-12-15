@@ -95,6 +95,8 @@ PlayerListController.prototype.onScore = function(e)
 
     if (avatar) {
         avatar.setScore(e.detail[1]);
+        // The round's points are in the total now
+        avatar.liveRoundScore = 0;
         this.updateScore(avatar);
     }
 };
@@ -109,15 +111,10 @@ PlayerListController.prototype.onRoundScore = function(e)
     var avatar = this.game.avatars.getById(e.detail[0]);
 
     if (avatar) {
-        var gained = e.detail[1] - (avatar.roundScore || 0);
-
         avatar.setRoundScore(e.detail[1]);
-        this.updateRoundScore(avatar);
-
-        // Every survivor sees its point the moment someone dies
-        if (gained > 0 && avatar.alive && this.game.experiments) {
-            this.game.experiments.addCredit(avatar, gained);
-        }
+        // Like Achtung: just the total, going up the moment someone dies
+        avatar.liveRoundScore = e.detail[1];
+        this.updateScore(avatar);
     }
 };
 
@@ -218,7 +215,7 @@ PlayerListController.prototype.onMode = function(e)
  */
 PlayerListController.prototype.updateScore = function(avatar)
 {
-    this.getElements(avatar).score.innerHTML = avatar.score;
+    this.getElements(avatar).score.textContent = avatar.score + (avatar.liveRoundScore || 0);
 };
 
 
@@ -229,7 +226,8 @@ PlayerListController.prototype.updateScore = function(avatar)
  */
 PlayerListController.prototype.updateRoundScore = function(avatar)
 {
-    this.getElements(avatar).roundScore.innerHTML = avatar.roundScore ? '+' + avatar.roundScore : '';
+    // No separate "+N": the total already has the round's points (see updateScore)
+    this.getElements(avatar).roundScore.textContent = '';
 };
 
 /**

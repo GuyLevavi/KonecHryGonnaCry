@@ -326,8 +326,13 @@ Game.prototype.blast = function(x, y, radius)
  */
 Game.prototype.drawTail = function(avatar)
 {
-    var points = avatar.trail.getLastSegment(),
-        goesOn = !avatar.trail.lastFresh;
+    var points = avatar.trail.getLastSegment();
+
+    // A line that goes on is drawn from the point before, so the two pieces join round
+    // (also round a Square corner); a fresh line (round start, after a hole) starts flat
+    if (points && avatar.trail.lastJoin) {
+        points = [avatar.trail.lastJoin].concat(points);
+    }
 
     if (!points) { return; }
 
@@ -336,7 +341,7 @@ Game.prototype.drawTail = function(avatar)
             avatar.ghosts.push({ points: points, width: avatar.width, color: avatar.color, at: Date.now(), revealAt: null });
         }
     } else {
-        this.drawTrailSegment(points, avatar.width, avatar.color, goesOn);
+        this.drawTrailSegment(points, avatar.width, avatar.color);
     }
 };
 
@@ -347,20 +352,11 @@ Game.prototype.drawTail = function(avatar)
  * @param {Number} width
  * @param {String} color
  */
-Game.prototype.drawTrailSegment = function(points, width, color, goesOn)
+Game.prototype.drawTrailSegment = function(points, width, color)
 {
-    if (!this.og) {
-        this.background.drawLineScaled(points, width, color, 'round');
-        return;
-    }
-
-    // The Flash game draws one path with flat ends (CapsStyle.NONE) and round joins: holes get
-    // square edges, while a line that goes on (also round a Square corner) is joined round
-    if (goesOn && points.length > 1) {
-        this.background.drawCircle(points[0][0] * this.background.scale, points[0][1] * this.background.scale, width / 2 * this.background.scale, color);
-    }
-
-    this.background.drawLineScaled(points, width, color, 'butt');
+    // The Flash game draws one path with flat ends (CapsStyle.NONE) and round joins: holes and
+    // line ends are square, bends are round
+    this.background.drawLineScaled(points, width, color, this.og ? 'butt' : 'round');
 };
 
 /**
@@ -579,16 +575,29 @@ Game.prototype.onResize = function()
 {
     var w=window,d=document,e=d.documentElement,g=document.body,x=w.innerWidth||e.clientWidth||g.clientWidth,y=w.innerHeight||e.clientHeight||g.clientHeight;
 
-    var width = Math.min(x - this.gameInfos.clientWidth - 8, y - 8),
+    var width = Math.floor(Math.min(x - this.gameInfos.clientWidth - 8, y - 8)),
         scale = width / this.size,
+        lines = Math.max(width, this.background.element.width || 0),
         avatar;
+
+    // Going full screen, a browser can report a window with no room at all for a moment:
+    // keep the last size rather than shrink the field to nothing
+    if (!(width >= 50)) {
+        return;
+    }
 
     this.render.style.width  = (width + 8) + 'px';
     this.render.style.height = (width + 8) + 'px';
     this.canvas.setDimension(width, width, scale);
     this.effect.setDimension(width, width, scale);
 
-    this.background.setDimension(width, width, scale, true);
+    // The lines are kept at the largest size the field has had, and only shown smaller:
+    // resizing the window (or going full screen and back) never blurs or loses them
+    if (lines !== this.background.element.width) {
+        this.background.setDimension(lines, lines, lines / this.size, true);
+    } else {
+        this.background.setScale(lines / this.size);
+    }
 
     this.background.element.style.width  = width + 'px';
     this.background.element.style.height = width + 'px';
@@ -603,5 +612,10 @@ Game.prototype.onResize = function()
         if (typeof(avatar.input) !== 'undefined') {
             avatar.input.setWidth(x);
         }
+    }
+
+    // Resizing empties the heads' canvases: between rounds no frame would draw them again
+    if (this.started && !this.frame) {
+        this.drawIdle();
     }
 };

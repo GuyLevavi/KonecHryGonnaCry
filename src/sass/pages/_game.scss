@@ -757,9 +757,15 @@
             font-size: 1.6em;
         }
 
-        .line-color-preview {
+        .line-color-preview,
+        .round-points {
             display: none;
         }
+    }
+
+    // Like Achtung: the scores on the side are all there is (no kill feed)
+    .kill-log-wrapper {
+        display: none;
     }
 
     #col-right .game-render {

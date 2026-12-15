@@ -15,8 +15,9 @@ A new room plays a faithful clone of the smooth **Flash Achtung, die Kurve** (Cu
 | Holes | no hole for 100 px of line, then 1 in 100 per px (200 px apart on average), 15 px long | same; the hole length scales with the line width |
 | Field | 760 x 760 px, the same for 2 to 6 players, 4 px yellow frame | same in Classic |
 | Spawn | anywhere at least 70 px (two turning circles) from the walls, any direction | same |
-| Trail | drawn from the first step | same (no more 3 s without a trail) |
-| Scoring | every death gives +1 to every curve still alive | same, shown at once (+1 over each survivor and in the list) |
+| Trail | drawn from the first step | same (no more 3 s without a trail), plus a 20 px line behind each head at the start so you can tell the colours apart |
+| Scoring | every death gives +1 to every curve still alive | same; the score next to each name goes up at once, nothing else |
+| Collisions | lines are flat-ended rectangles; a head dies when its centre reaches another line head-on, or when the two lines' edges meet side by side (5.75 px); head-on into a wall when its centre reaches it | same: lines, heads and walls are tested as those rectangles, not circles |
 | Goal | 10 points per opponent, win by 2 (the goal moves up while someone is within a point) | same |
 | Look | black field, yellow frame, yellow dot heads, Fred red, Greenlee green, Pinkney magenta, Bluebell cyan, Willem orange, Greydon grey | same, the "Achtung (Flash)" look |
 
@@ -114,7 +115,7 @@ Set `PORT=9000` to use another port (it overrides `config.json`).
 
 ## Tests and bots
 
-* `npm test` runs the rule tests: the Achtung rules (`scripts/test-achtung.js`), the 15 Flash power-ups against a port of the original code (`scripts/test-flash-powerups.js`) and every mode, power-up, preset and extra (76 tests).
+* `npm test` runs the rule tests: the Achtung rules (`scripts/test-achtung.js`), the 15 Flash power-ups against a port of the original code (`scripts/test-flash-powerups.js`) and every mode, power-up, preset and extra (81 tests).
 * `npm run simulate -- royale 8 1` plays headless bot matches with the real server code. Arguments: `[mode] [players] [rounds] [--arcade] [--map=-1..1] [--quiet]`.
 
 ---

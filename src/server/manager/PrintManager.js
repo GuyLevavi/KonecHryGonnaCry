@@ -30,12 +30,12 @@ PrintManager.prototype.minPrintDistance = Achtung.toUnits(Achtung.holeMinGap);
 PrintManager.prototype.holeChanceDistance = Achtung.toUnits(Achtung.holeMaxGap - Achtung.holeMinGap);
 
 /**
- * Hole length per unit of line width. Achtung leaves a 15 px gap in a 6 px line; trail ends are round
- * here, so the head travels the gap plus one line width.
+ * Hole length per unit of line width. Achtung leaves a 15 px gap in a 6 px line, and line ends are flat,
+ * so the gap is exactly the distance the head travels without drawing.
  *
  * @type {Number}
  */
-PrintManager.prototype.holePerWidth = (Achtung.holeLength + Achtung.lineWidth) / Achtung.lineWidth;
+PrintManager.prototype.holePerWidth = Achtung.holeLength / Achtung.lineWidth;
 
 /**
  * Toggle print

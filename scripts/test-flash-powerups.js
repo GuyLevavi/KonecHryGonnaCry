@@ -127,7 +127,7 @@ const close = (actual, expected, tolerance, message) => assert.ok(Math.abs(actua
 const speedPx = (a) => toPx(a.velocity);
 const turnRadiusPx = (a) => toPx(a.velocity / (a.angularVelocityBase * 1000));
 const widthPx = (a) => toPx(a.radius * 2);
-const holePx = (a) => { const p = a.printing; a.printing = false; const d = a.printManager.getRandomDistance() - a.radius * 2; a.printing = p; return toPx(d); };
+const holePx = (a) => { const p = a.printing; a.printing = false; const d = a.printManager.getRandomDistance(); a.printing = p; return toPx(d); };
 const same = (ours, theirs, label) => {
     close(speedPx(ours), theirs.speed, 1e-9, label + ' speed');
     close(turnRadiusPx(ours), theirs.radius, 1e-9, label + ' turning radius');
@@ -396,12 +396,12 @@ test('open borders: the screen is told when the walls open and close', () => {
     assert.deepEqual(sent, [true, false]);
 });
 
-test('round start: a 40 px lead-in line behind every head (the Flash 12 px is too short to see), solid once the round starts', () => {
+test('round start: a 20 px lead-in line behind every head (the Flash 12 px is too short to see), solid once the round starts', () => {
     const env = makeGame(4);
     for (const a of env.avatars) {
         assert.ok(a.leadIn, 'lead-in drawn');
         const [x0, y0, x1, y1] = a.leadIn;
-        close(toPx(Math.hypot(x1 - x0, y1 - y0)), 40, 1e-9, 'length');
+        close(toPx(Math.hypot(x1 - x0, y1 - y0)), 20, 1e-9, 'length');
         close(Math.atan2(y1 - y0, x1 - x0), Math.atan2(Math.sin(a.angle), Math.cos(a.angle)), 1e-9, 'behind the head');
         assert.equal(a.x, x1); assert.equal(a.y, y1);
     }
@@ -591,8 +591,99 @@ test('round start: the lead-in reaches the screens as a line (short moves while 
         for (let i = 1; i < drawn.length; i++) {
             assert.ok(Math.hypot(drawn[i][2] - drawn[i - 1][2], drawn[i][3] - drawn[i - 1][3]) <= 1, 'no move longer than a unit (a screen would start a new line)');
         }
-        close(toPx(Math.hypot(drawn[drawn.length - 1][2] - drawn[0][2], drawn[drawn.length - 1][3] - drawn[0][3])), 40, 1e-6, 'all 40 px of it');
+        close(toPx(Math.hypot(drawn[drawn.length - 1][2] - drawn[0][2], drawn[drawn.length - 1][3] - drawn[0][3])), 20, 1e-6, 'all 20 px of it');
     }
+});
+
+// --- Collisions, like the Flash collision field (class_33): lines are flat-ended rectangles as wide as
+// the line; a head tests the rectangle it swept this frame, a quarter pixel narrower each side.
+function lineEnv() {
+    const env = makeGame(2);
+    const [a, b] = env.avatars;
+    env.game.world.clear(); env.game.world.activate();
+    a.printing = true; b.printing = true;
+    // b's line: straight down x = 300 px, from y = 100 to 400 px, a point every 3 px (like a moving curve)
+    const drawLine = (fromY, toY) => {
+        b.lastBodyX = null;
+        b.setAngle(Math.PI / 2);
+        for (let y = fromY; y <= toY + 1e-9; y += 3) { env.game.onPoint({ avatar: b, x: px(300), y: px(y) }); }
+    };
+    // a's head: one 3.6 px frame towards (x, y) along angle
+    const headAt = (x, y, angle) => {
+        a.setAngle(angle);
+        a.setPosition(px(x) - Math.cos(angle) * px(3.6), px(y) - Math.sin(angle) * px(3.6));
+        a.setPosition(px(x), px(y));
+        return env.game.world.getBody(a.body) !== null;
+    };
+    return { env, a, b, drawLine, headAt };
+}
+
+test('collisions: head-on, a curve dies when its centre reaches the other line\'s edge (3 px from its middle)', () => {
+    const { drawLine, headAt } = lineEnv();
+    drawLine(100, 400);
+    assert.equal(headAt(300 - 3.3, 250, 0), false, '3.3 px short of the middle: alive');
+    assert.equal(headAt(300 - 2.7, 250, 0), true, '2.7 px short of the middle: dead');
+    assert.equal(headAt(300 + 3.3, 250, Math.PI), false, 'from the other side, 3.3 px: alive');
+    assert.equal(headAt(300 + 2.7, 250, Math.PI), true, 'from the other side, 2.7 px: dead');
+});
+
+test('collisions: side by side, two lines touch when their edges meet (5.75 px apart, Flash rounding)', () => {
+    const { drawLine, headAt } = lineEnv();
+    drawLine(100, 400);
+    assert.equal(headAt(300 - 5.9, 250, Math.PI / 2), false, '5.9 px apart: alive');
+    assert.equal(headAt(300 - 5.6, 250, Math.PI / 2), true, '5.6 px apart: dead');
+});
+
+test('collisions: walls, like the Flash game: head-on the centre reaches the wall, along it the line\'s edge', () => {
+    const { env, a } = lineEnv();
+    const size = toPx(env.game.world.size);
+    const at = (x, y, angle) => {
+        a.setAngle(angle);
+        a.setPosition(px(x) - Math.cos(angle) * px(3.6), px(y) - Math.sin(angle) * px(3.6));
+        a.setPosition(px(x), px(y));
+        return env.game.isOutside(a.body);
+    };
+    assert.equal(at(0.3, 300, Math.PI), false, 'head-on, 0.3 px from the left wall');
+    assert.equal(at(-0.3, 300, Math.PI), true, 'head-on, past the left wall');
+    assert.equal(at(size - 0.3, 300, 0), false, 'head-on, 0.3 px from the right wall');
+    assert.equal(at(3, 300, Math.PI / 2), false, 'along the left wall, 3 px out');
+    assert.equal(at(2.5, 300, Math.PI / 2), true, 'along the left wall, 2.5 px out (edge past the wall)');
+});
+
+test('collisions: line ends are square; a 15 px hole lets a 6 px curve through anywhere it fits', () => {
+    const { b, env, drawLine, headAt } = lineEnv();
+    drawLine(100, 240);
+    // The hole: b stops drawing at 240 px and starts again at 255 px
+    b.printing = false; env.game.onPoint({ avatar: b, x: px(300), y: px(240) });
+    b.printing = true; drawLine(255, 400);
+    // Through the middle (247.5 px), and up to 4.75 px either side, the head fits
+    for (const y of [247.5, 243, 252]) {
+        assert.equal(headAt(300 + 4, y, 0), false, 'through the hole at ' + y + ' px');
+    }
+    // Nearer the ends than half the head, it clips the square end
+    assert.equal(headAt(300 + 4, 242, 0), true, 'clips the top end');
+    assert.equal(headAt(300 + 4, 253, 0), true, 'clips the bottom end');
+    // Just past the corner of an end (no round cap sticking out)
+    assert.equal(headAt(300, 240 + 2.75 + 0.3, 0), false, 'past the square corner');
+});
+
+test('collisions: a curve never hits the line it is drawing, even turning as tight as it can, until it comes round again', () => {
+    const env = makeGame(2);
+    const [a] = env.avatars;
+    env.game.world.clear(); env.game.world.activate();
+    a.setPosition(px(380), px(380)); a.setAngle(0); a.printManager.distance = 1e9;
+    a.printing = true;
+    for (const factor of [1, -1]) {
+        a.steer(factor);
+        for (let t = 0; t < 1600; t += 40) {
+            a.update(40);
+            assert.equal(env.game.world.getBody(a.body), null, 'own line at ' + t + ' ms');
+        }
+    }
+    // Keep circling: one turn later it runs into its own line
+    let hit = false;
+    for (let t = 0; t < 2000 && !hit; t += 40) { a.update(40); hit = env.game.world.getBody(a.body) !== null; }
+    assert.ok(hit, 'a full circle hits its own line');
 });
 
 let failed = 0;

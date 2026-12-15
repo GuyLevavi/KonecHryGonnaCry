@@ -9,6 +9,8 @@ function Trail(avatar)
     this.queue      = [];
     this.nextFresh  = true;
     this.lastFresh  = true;
+    this.joinPoint  = null;
+    this.lastJoin   = null;
 }
 
 Trail.prototype = Object.create(BaseTrail.prototype);
@@ -36,9 +38,12 @@ Trail.prototype.getLastSegment = function()
 
         this.lastFresh = this.nextFresh;
         this.nextFresh = false;
+        // The point before this segment, so it can be joined round onto the line already drawn
+        this.lastJoin  = this.lastFresh ? null : this.joinPoint;
 
         if (this.clearAsked) {
             this.nextFresh = true;
+            this.joinPoint = null;
             BaseTrail.prototype.clear.call(this);
             for (var i = 0; i < this.queue.length; i++) {
                 BaseTrail.prototype.addPoint.call(this, this.queue[i][0], this.queue[i][1]);
@@ -46,6 +51,7 @@ Trail.prototype.getLastSegment = function()
             this.queue.length = 0;
             this.clearAsked   = false;
         } else if(length > 1) {
+            this.joinPoint = this.points[length - 2];
             this.points.splice(0, length - 1);
         }
     }

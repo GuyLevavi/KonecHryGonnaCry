@@ -109,12 +109,12 @@ test('holes: a 15 px gap in a 6 px line, scaling with the line width', () => {
     const avatar = game.avatars.items[0];
     const pm = avatar.printManager;
     avatar.printing = false;
-    // Trail ends are round here, so the head travels the gap plus one line width
-    close(pm.getRandomDistance() - avatar.radius * 2, px(15), 1e-9, 'gap at 6 px');
+    // Line ends are flat, so the gap is the distance the head travels without drawing
+    close(pm.getRandomDistance(), px(15), 1e-9, 'gap at 6 px');
     avatar.setRadius(avatar.radius * 2);
-    close(pm.getRandomDistance() - avatar.radius * 2, px(30), 1e-9, 'twice as wide, twice as long');
+    close(pm.getRandomDistance(), px(30), 1e-9, 'twice as wide, twice as long');
     avatar.setRadius(avatar.radius / 4);
-    close(pm.getRandomDistance() - avatar.radius * 2, px(7.5), 1e-9, 'half as wide, half as long');
+    close(pm.getRandomDistance(), px(7.5), 1e-9, 'half as wide, half as long');
 });
 
 test('holes: a curve that just started draws an unbroken first 100 px', () => {

@@ -9,6 +9,9 @@ function Avatar(player)
 
     this.bodyCount    = 0;
     this.body         = new AvatarBody(this.x, this.y, this);
+    this.body.head    = true;
+    this.body.fromX   = this.x;
+    this.body.fromY   = this.y;
     this.printManager = new PrintManager(this);
 }
 
@@ -64,11 +67,18 @@ Avatar.prototype.isTimeToDraw = function()
  */
 Avatar.prototype.setPosition = function(x, y)
 {
+    var moved = Math.sqrt((x - this.body.x) * (x - this.body.x) + (y - this.body.y) * (y - this.body.y));
+
+    // The step just taken (none after a jump through an open wall or a respawn)
+    this.body.fromX = moved < this.radius * 4 ? this.body.x : x;
+    this.body.fromY = moved < this.radius * 4 ? this.body.y : y;
+
     BaseAvatar.prototype.setPosition.call(this, x, y);
 
     this.body.x   = this.x;
     this.body.y   = this.y;
     this.body.num = this.bodyCount;
+    this.body.extent = this.radius + Math.sqrt((this.x - this.body.fromX) * (this.x - this.body.fromX) + (this.y - this.body.fromY) * (this.y - this.body.fromY));
 
     this.emit('position', this);
 };

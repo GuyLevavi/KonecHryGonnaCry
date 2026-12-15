@@ -65,7 +65,7 @@ Game.prototype.update = function(step)
             // the curve flies over lines and past closed walls, and is tested again when the line resumes
             inHole     = !avatar.printing;
             borderless = this.borderless || avatar.borderless;
-            border     = this.world.getBoundIntersect(avatar.body, borderless ? 0 : avatar.radius);
+            border     = borderless ? this.world.getBoundIntersect(avatar.body, 0) : this.isOutside(avatar.body);
 
             if (border && borderless) {
                 // Count the way up to the wall, then go on from the opposite wall:
@@ -243,6 +243,32 @@ Game.prototype.removeAvatar = function(avatar)
 };
 
 /**
+ * Is any of the head's collision rectangle outside the field? Like the Flash game: head-on, a curve
+ * dies when its centre reaches the wall; along a wall, when its line's edge does.
+ *
+ * @param {AvatarBody} body
+ *
+ * @return {Boolean}
+ */
+Game.prototype.isOutside = function(body)
+{
+    var box = body.getBox(), size = this.world.size, i, j, x, y;
+
+    for (i = -1; i <= 1; i += 2) {
+        for (j = -1; j <= 1; j += 2) {
+            x = box.x + i * box.hl * box.ux - j * box.hw * box.uy;
+            y = box.y + i * box.hl * box.uy + j * box.hw * box.ux;
+
+            if (x < 0 || y < 0 || x > size || y > size) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+};
+
+/**
  * On avatar add point
  *
  * @param {Object} data
@@ -250,8 +276,38 @@ Game.prototype.removeAvatar = function(avatar)
 Game.prototype.onPoint = function(data)
 {
     if (this.started && this.world.active) {
-        this.world.addBody(new AvatarBody(data.x, data.y, data.avatar));
+        this.world.addBody(this.getTrailBody(data.avatar, data.x, data.y));
     }
+
+    // A hole (or death) ends the line: the next point starts a new one, with a flat edge
+    if (!data.avatar.printing) {
+        data.avatar.lastBodyX = null;
+    }
+};
+
+/**
+ * The body for a new trail point: the piece of line from the avatar's previous point
+ *
+ * @param {Avatar} avatar
+ * @param {Number} x
+ * @param {Number} y
+ *
+ * @return {AvatarBody}
+ */
+Game.prototype.getTrailBody = function(avatar, x, y)
+{
+    var fromX = avatar.lastBodyX,
+        fromY = avatar.lastBodyY,
+        // No piece across a jump (through an open wall, a respawn)
+        joined = typeof(fromX) === 'number' &&
+            Math.sqrt((x - fromX) * (x - fromX) + (y - fromY) * (y - fromY)) < avatar.radius * 4;
+
+    avatar.lastBodyX = x;
+    avatar.lastBodyY = y;
+
+    return joined ?
+        new AvatarBody(x, y, avatar, fromX, fromY, avatar.angle) :
+        new AvatarBody(x, y, avatar, undefined, undefined, avatar.angle);
 };
 
 /**
@@ -658,14 +714,17 @@ Game.prototype.addLeadInBodies = function()
         steps  = Math.max(1, Math.ceil(length / avatar.radius));
 
         // Up to a little more than a line width behind the head: the head sits there
+        avatar.lastBodyX = null;
+
         for (j = 0; j <= steps && length * (1 - j / steps) > avatar.radius * 2.5; j++) {
-            this.world.addBody(new AvatarBody(
+            this.world.addBody(this.getTrailBody(
+                avatar,
                 line[0] + (line[2] - line[0]) * j / steps,
-                line[1] + (line[3] - line[1]) * j / steps,
-                avatar
+                line[1] + (line[3] - line[1]) * j / steps
             ));
         }
 
+        // The line goes on from its last solid point
         avatar.leadIn = null;
         avatar.body.num = avatar.bodyCount;
     }
