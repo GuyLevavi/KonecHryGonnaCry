@@ -4,6 +4,7 @@
 #
 #   scripts/package-offline.sh            -> dist/konec-hry-<ver>.zip            local Node.js bundle
 #                                            dist/konec-hry-openshift-<ver>.zip  OpenShift bundle (Containerfile + manifests)
+#                                            dist/konec-hry-docker-<ver>.zip     Docker build folder + play-online.sh
 #
 #   optional                              dist/konec-hry-image-<ver>.tar.gz  container image (docker/podman save)
 #
@@ -21,6 +22,7 @@ VERSION="${VERSION:-$(node -p "require('./package.json').version")}"
 DIST="$ROOT/dist"
 LOCAL="$DIST/konec-hry-$VERSION"
 OCP="$DIST/konec-hry-openshift-$VERSION"
+DOCKER="$DIST/konec-hry-docker-$VERSION"
 echo "Packaging Konec Hry $VERSION"
 
 if [ "${SKIP_BUILD:-0}" != 1 ]; then
@@ -30,7 +32,7 @@ fi
 [ -f bin/curvytron.cjs ] && [ -f web/index.html ] || { echo "Build output missing (bin/curvytron.cjs, web/index.html)" >&2; exit 1; }
 
 # --- app/: prebuilt server + client + production node_modules -----------------
-rm -rf "$LOCAL" "$OCP" "$LOCAL.zip" "$OCP.zip"
+rm -rf "$LOCAL" "$OCP" "$DOCKER" "$LOCAL.zip" "$OCP.zip" "$DOCKER.zip"
 APP="$LOCAL/app"
 mkdir -p "$APP"
 cp -r bin web package.json package-lock.json LICENSE "$APP/"
@@ -46,8 +48,8 @@ if grep -nE "googleapis|gstatic|cdn\.|unpkg|jsdelivr" "$APP/web/index.html"; the
 fi
 
 # --- local bundle ---------------------------------------------------------------
-cp deploy/local/start.sh "$LOCAL/"
-chmod +x "$LOCAL/start.sh"
+cp deploy/local/start.sh scripts/play-online.sh "$LOCAL/"
+chmod +x "$LOCAL/start.sh" "$LOCAL/play-online.sh"
 # Windows files get CRLF line endings.
 for f in start.cmd README.txt; do sed 's/\r$//; s/$/\r/' "deploy/local/$f" > "$LOCAL/$f"; done
 
@@ -68,6 +70,12 @@ cp -r deploy/openshift/. "$OCP/"
 cp -r "$APP" "$OCP/app"
 chmod +x "$OCP"/scripts/*.sh
 
+# --- Docker bundle ---------------------------------------------------------------
+mkdir -p "$DOCKER"
+cp deploy/docker/Dockerfile deploy/docker/.dockerignore deploy/docker/HOWTO.md scripts/play-online.sh "$DOCKER/"
+cp -r "$APP" "$DOCKER/app"
+chmod +x "$DOCKER/play-online.sh"
+
 # --- container image tarball (optional) ------------------------------------------
 if [ -n "${IMAGE_BASE:-}" ]; then
   ENGINE="$(command -v podman || command -v docker)"
@@ -78,7 +86,7 @@ fi
 
 # --- archives -------------------------------------------------------------------
 cd "$DIST"
-for d in "$(basename "$LOCAL")" "$(basename "$OCP")"; do
+for d in "$(basename "$LOCAL")" "$(basename "$OCP")" "$(basename "$DOCKER")"; do
   if command -v zip >/dev/null 2>&1; then
     zip -qr "$d.zip" "$d"; echo "Wrote dist/$d.zip ($(du -h "$d.zip" | cut -f1))"
   else

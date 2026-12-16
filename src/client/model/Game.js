@@ -575,7 +575,11 @@ Game.prototype.onResize = function()
 {
     var w=window,d=document,e=d.documentElement,g=document.body,x=w.innerWidth||e.clientWidth||g.clientWidth,y=w.innerHeight||e.clientHeight||g.clientHeight;
 
-    var width = Math.floor(Math.min(x - this.gameInfos.clientWidth - 8, y - 8)),
+    // Fit the field in its column: next to the side panel, or above it on a phone held upright
+    var column = this.render.parentNode,
+        room = column && column.clientWidth && column.clientHeight ? [column.clientWidth, column.clientHeight] : [x - this.gameInfos.clientWidth, y];
+
+    var width = Math.floor(Math.min(room[0] - 8, room[1] - 8)),
         scale = width / this.size,
         lines = Math.max(width, this.background.element.width || 0),
         avatar;

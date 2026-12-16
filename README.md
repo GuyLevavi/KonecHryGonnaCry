@@ -103,6 +103,10 @@ npm start            # then open http://<your-ip>:8020 on every machine
 
 Set `PORT=9000` to use another port (it overrides `config.json`).
 
+### Online with friends, and on phones
+
+`./scripts/play-online.sh` starts the game and prints an https link anyone can open, through a free Cloudflare quick tunnel (or `--tailscale` for Tailscale Funnel). Phones play in the browser with touch controls (hold the left or right half of the screen), and can install the game from Safari's Share > Add to Home Screen or Chrome's Install app. See [doc/online.md](doc/online.md).
+
 ## Offline / airgapped packages
 
 `scripts/package-offline.sh` builds the game and writes the zips to `dist/`. You need internet only while it runs. The outputs don't need it at all. Set `NODE_LINUX` / `NODE_WIN` to official Node.js downloads to bundle Node in the zip, and `IMAGE_BASE` to also save the container image.

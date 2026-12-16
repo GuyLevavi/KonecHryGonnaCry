@@ -30,3 +30,10 @@ Port
 Firewall
   Windows: allow inbound TCP 8020 (start.cmd prints the netsh command).
   Linux:   e.g. firewall-cmd --add-port=8020/tcp
+
+Online with friends, and on phones (Linux / macOS)
+  ./play-online.sh   starts the game and prints an https link anyone can
+  open, through a free Cloudflare quick tunnel (needs internet; it fetches
+  cloudflared once). Phones steer by holding the left or right half of the
+  screen, and can install the game: Safari > Share > Add to Home Screen
+  (iPhone), or Chrome > Install app (Android). Ctrl+C stops it.
