@@ -47,7 +47,7 @@ else
     if [ -f "$dir/bin/curvytron.cjs" ]; then APP="$(cd "$dir" && pwd)"; break; fi
   done
 
-  if [ -f "$HERE/Dockerfile" ] && need docker; then
+  if [ -f "$HERE/Dockerfile" ] && need docker && docker info >/dev/null 2>&1; then
     if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
       echo "Building the $IMAGE image (once)..."
       docker build -q -t "$IMAGE" "$HERE" >/dev/null
