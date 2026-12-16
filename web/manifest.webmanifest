@@ -1,0 +1,19 @@
+{
+    "id": "./",
+    "name": "Konec Hry - Gonna cry?",
+    "short_name": "Konec Hry",
+    "description": "A multiplayer curve game: steer left or right, don't crash. Gonna cry?",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "display_override": ["fullscreen", "standalone"],
+    "orientation": "any",
+    "background_color": "#000000",
+    "theme_color": "#000000",
+    "categories": ["games"],
+    "icons": [
+        { "src": "images/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+        { "src": "images/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+        { "src": "images/app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ]
+}

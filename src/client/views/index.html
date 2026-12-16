@@ -8,7 +8,14 @@
         <meta charset="utf-8">
         <meta name="description" content="A LAN party curve game: battle royale, hot potato, black holes and more. Gonna cry?" />
         <meta http-equiv="X-UA-Compatible" content="IE=edge">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+        <meta name="theme-color" content="#000000">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+        <meta name="apple-mobile-web-app-title" content="Konec Hry">
+        <link rel="manifest" href="manifest.webmanifest">
+        <link rel="apple-touch-icon" href="images/app/apple-touch-icon.png">
         <meta name="format-detection" content="telephone=no">
         <meta name="keywords" content="Konec Hry, Game, Curve, Multiplayer, LAN">
         <link rel="author" href="humans.txt" />
@@ -71,5 +78,11 @@
 
         <script src="js/dependencies.js"></script>
         <script src="js/curvytron.js"></script>
+        <script>
+            // Installable on phones (Add to Home Screen). Browsers only allow it over https or on localhost.
+            if ('serviceWorker' in navigator && window.isSecureContext) {
+                window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+            }
+        </script>
     </body>
 </html>

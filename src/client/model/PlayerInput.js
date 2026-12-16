@@ -13,6 +13,12 @@ function PlayerInput(avatar, binding)
     this.width   = 0;
     this.binding = typeof(binding) !== 'undefined' ? binding : this.defaultBinding;
 
+    // Two thumbs land less together than two fingers on keys
+    if (PlayerInput.isTouchBinding(this.binding[0]) && PlayerInput.isTouchBinding(this.binding[1])) {
+        this.jumpWindow = this.touchJumpWindow;
+        this.touch      = true;
+    }
+
     this.onKeyDown = this.onKeyDown.bind(this);
     this.onKeyUp   = this.onKeyUp.bind(this);
     this.onAxis    = this.onAxis.bind(this);
@@ -51,10 +57,11 @@ PlayerInput.prototype.attachEvents = function()
                 window.addEventListener('keydown', this.onKeyDown);
                 window.addEventListener('keyup', this.onKeyUp);
             } else if (type === 'touch') {
-                window.addEventListener('touchstart', this.onTouch);
-                window.addEventListener('touchend', this.onTouch);
-                window.addEventListener('touchleave', this.onTouch);
-                window.addEventListener('touchcancel', this.onTouch);
+                // Not passive, so preventDefault can stop the page from scrolling or zooming
+                window.addEventListener('touchstart', this.onTouch, PlayerInput.touchOptions);
+                window.addEventListener('touchmove', this.onTouch, PlayerInput.touchOptions);
+                window.addEventListener('touchend', this.onTouch, PlayerInput.touchOptions);
+                window.addEventListener('touchcancel', this.onTouch, PlayerInput.touchOptions);
             } else if (new RegExp('^gamepad:\\d+:button').test(type)) {
                 gamepadListener.on(type, this.onButton);
             } else {
@@ -83,10 +90,10 @@ PlayerInput.prototype.detachEvents = function()
                 window.removeEventListener('keydown', this.onKeyDown);
                 window.removeEventListener('keyup', this.onKeyUp);
             } else if (type === 'touch') {
-                window.removeEventListener('touchstart', this.onTouch);
-                window.removeEventListener('touchend', this.onTouch);
-                window.removeEventListener('touchleave', this.onTouch);
-                window.removeEventListener('touchcancel', this.onTouch);
+                window.removeEventListener('touchstart', this.onTouch, PlayerInput.touchOptions);
+                window.removeEventListener('touchmove', this.onTouch, PlayerInput.touchOptions);
+                window.removeEventListener('touchend', this.onTouch, PlayerInput.touchOptions);
+                window.removeEventListener('touchcancel', this.onTouch, PlayerInput.touchOptions);
             } else if (new RegExp('^gamepad:\\d+:button').test(type)) {
                 gamepadListener.off(type, this.onButton);
             } else {
@@ -105,7 +112,7 @@ PlayerInput.prototype.detachEvents = function()
  */
 PlayerInput.prototype.getBindingType = function(binding)
 {
-    if (typeof(Touch) !== 'undefined' && binding instanceof Touch) {
+    if (PlayerInput.isTouchBinding(binding)) {
         return 'touch';
     }
 
@@ -177,35 +184,112 @@ PlayerInput.prototype.onButton = function(e)
 };
 
 /**
- * On touch start
+ * Touch listener options: not passive, so a touch on the field can't scroll or zoom the page
+ *
+ * @type {Object}
+ */
+PlayerInput.touchOptions = {passive: false};
+
+/**
+ * Touch bindings: the left and the right half of the screen
+ *
+ * @type {Array}
+ */
+PlayerInput.touchBinding = ['touch:left', 'touch:right'];
+
+/**
+ * Is this binding a touch zone? Older saved profiles hold a Touch object.
+ *
+ * @param {*} binding
+ *
+ * @return {Boolean}
+ */
+PlayerInput.isTouchBinding = function(binding)
+{
+    if (typeof(binding) === 'string') {
+        return binding.indexOf('touch') === 0;
+    }
+
+    return typeof(Touch) !== 'undefined' && binding instanceof Touch;
+};
+
+/**
+ * Should a touch on this element steer? Buttons, links and form fields keep working.
+ *
+ * @param {Element} target
+ *
+ * @return {Boolean}
+ */
+PlayerInput.isSteeringTarget = function(target)
+{
+    return !(target && target.closest && target.closest('a, button, input, select, textarea, label, .btn, .btn-toggle, .room-chat, .no-steer'));
+};
+
+/**
+ * On touch: hold the left half of the screen to turn left, the right half to turn right.
+ * Every finger counts, so a second finger never cancels the first one.
  *
  * @param {Event} e
  */
 PlayerInput.prototype.onTouch = function(e)
 {
-    e.preventDefault();
-
-    var center = this.width/2,
-        tests = [],
-        t, i, x;
-
-    for (i = this.binding.length - 1; i >= 0; i--) {
-        if (this.binding[i] instanceof Touch) {
-            tests.push({index: i, result: false});
-        }
-    }
+    var center = (window.innerWidth || document.documentElement.clientWidth) / 2,
+        held = [false, false],
+        steering = false,
+        i, touch;
 
     for (i = e.touches.length - 1; i >= 0; i--) {
-        for (t = tests.length - 1; t >= 0; t--) {
-            x = e.touches[i].screenX;
-            if (tests[t].index === 0 ? x < center : x >= center) {
-                tests[t].result = true;
-            }
+        touch = e.touches[i];
+        if (PlayerInput.isSteeringTarget(touch.target)) {
+            held[touch.clientX < center ? 0 : 1] = true;
+            steering = true;
         }
     }
 
-    for (i = tests.length - 1; i >= 0; i--) {
-        this.setActive(tests[i].index, tests[i].result);
+    for (i = e.changedTouches.length - 1; i >= 0; i--) {
+        steering = steering || PlayerInput.isSteeringTarget(e.changedTouches[i].target);
+    }
+
+    // Keep taps on the field from scrolling, zooming or bringing up the copy menu
+    if (steering && e.cancelable) {
+        e.preventDefault();
+    }
+
+    // Let go first, so a finger sliding over the middle doesn't hold both sides for a moment (a jump),
+    // then press the side touched last after the other one, so the last finger steers
+    var order = [0, 1];
+
+    if (e.type === 'touchstart' && e.changedTouches.length) {
+        order = e.changedTouches[0].clientX < center ? [1, 0] : [0, 1];
+    }
+
+    this.setTouchSides(held, false, order);
+    this.setTouchSides(held, true, order);
+};
+
+/**
+ * Apply the halves of the screen held to the touch bindings
+ *
+ * @param {Array} held Left and right half held
+ * @param {Boolean} pressed Only apply the sides now in this state
+ * @param {Array} order Sides in the order to apply them
+ */
+PlayerInput.prototype.setTouchSides = function(held, pressed, order)
+{
+    var o, i, side, binding;
+
+    for (o = 0; o < order.length; o++) {
+        if (held[order[o]] !== pressed) { continue; }
+
+        for (i = 0; i < this.binding.length; i++) {
+            binding = this.binding[i];
+            if (PlayerInput.isTouchBinding(binding)) {
+                side = binding === 'touch:right' ? 1 : (binding === 'touch:left' ? 0 : i);
+                if (side === order[o]) {
+                    this.setActive(i, pressed);
+                }
+            }
+        }
     }
 };
 
@@ -225,7 +309,8 @@ PlayerInput.prototype.setActive = function(index, pressed)
         if (pressed) {
             this.direction = index === 0 ? -1 : 1;
         } else if (this.direction === (index === 0 ? -1 : 1)) {
-            this.direction = 0;
+            // On a touch screen, lifting one thumb goes back to the one still down
+            this.direction = this.touch && this.active[1 - index] ? (index === 0 ? 1 : -1) : 0;
         }
         this.resolve();
     }
@@ -239,11 +324,25 @@ PlayerInput.prototype.setActive = function(index, pressed)
 PlayerInput.prototype.direction = 0;
 
 /**
+ * Steering by touch?
+ *
+ * @type {Boolean}
+ */
+PlayerInput.prototype.touch = false;
+
+/**
  * Max time between the two key presses for a jump (ms)
  *
  * @type {Number}
  */
 PlayerInput.prototype.jumpWindow = 80;
+
+/**
+ * Max time between the two thumbs for a jump on a touch screen (ms)
+ *
+ * @type {Number}
+ */
+PlayerInput.prototype.touchJumpWindow = 120;
 
 /**
  * Resolve

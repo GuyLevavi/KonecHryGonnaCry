@@ -30,6 +30,7 @@ function GameController($scope, $routeParams, $location, client, repository, cha
     this.checkReady   = this.checkReady.bind(this);
     this.onMove       = this.onMove.bind(this);
     this.onJump       = this.onJump.bind(this);
+    this.onRoundPlay  = this.onRoundPlay.bind(this);
     this.onSpectate   = this.onSpectate.bind(this);
     this.onUnload     = this.onUnload.bind(this);
     this.onExit       = this.onExit.bind(this);
@@ -75,6 +76,18 @@ GameController.prototype.attachEvents = function()
     // Close on end?
     this.repository.on('spectate', this.onSpectate);
     this.repository.on('max-score', this.digestScope);
+    this.repository.on('game:start', this.onRoundPlay);
+    this.repository.on('game:stop', this.onRoundPlay);
+};
+
+/**
+ * Curves moving or not: the touch hint hides while they move
+ */
+GameController.prototype.onRoundPlay = function()
+{
+    if (this.game && this.game.wrapper) {
+        this.game.wrapper.classList.toggle('playing', !!this.game.started);
+    }
 };
 
 /**
@@ -84,6 +97,8 @@ GameController.prototype.detachEvents = function()
 {
     this.repository.off('spectate', this.onSpectate);
     this.repository.off('max-score', this.digestScope);
+    this.repository.off('game:start', this.onRoundPlay);
+    this.repository.off('game:stop', this.onRoundPlay);
 };
 
 /**
@@ -103,15 +118,23 @@ GameController.prototype.loadGame = function(game)
 
     gamepadListener.stop();
 
+    var touch = false;
+
     for (var avatar, i = this.game.avatars.items.length - 1; i >= 0; i--) {
         avatar = this.game.avatars.items[i];
         if (avatar.local) {
+            touch = touch || avatar.input.getBindingType(avatar.input.binding[0]) === 'touch';
             avatar.input.on('move', this.onMove);
             avatar.input.on('jump', this.onJump);
             if (avatar.input.useGamepad()) {
                 gamepadListener.start();
             }
         }
+    }
+
+    // Show where to hold, until the curves start moving
+    if (this.game.wrapper) {
+        this.game.wrapper.classList.toggle('touch-controls', touch);
     }
 
     this.radio.setActive(true);

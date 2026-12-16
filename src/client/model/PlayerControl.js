@@ -1,4 +1,39 @@
 /**
+ * While a control waits for a new key, a tap picks a half of the screen,
+ * stored as a plain string so it can be saved with the profile
+ *
+ * @param {Event} e
+ */
+TouchMapper.prototype.onTouch = function(e)
+{
+    var touch = e.changedTouches[0],
+        center = (window.innerWidth || document.documentElement.clientWidth) / 2;
+
+    if (!PlayerInput.isSteeringTarget(touch.target)) {
+        return;
+    }
+
+    e.preventDefault();
+
+    this.stop();
+    this.setValue(touch.clientX < center ? 'touch:left' : 'touch:right');
+
+    return false;
+};
+
+/**
+ * Show which half of the screen a touch control uses
+ *
+ * @param {String} value
+ *
+ * @return {String}
+ */
+TouchMapper.prototype.guessChar = function(value)
+{
+    return value === 'touch:right' ? 'Tap ▶' : (value === 'touch:left' ? '◀ Tap' : 'Tap');
+};
+
+/**
  * Player control
  */
 function PlayerControl(value, icon)

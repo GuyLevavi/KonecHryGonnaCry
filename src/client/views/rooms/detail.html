@@ -33,10 +33,11 @@
 
         <div class="room-details">
 
-            <div ng-if="hasTouch" class="touch">
-                <h5>Are you playing on a smartphone? </h5>
+            <div ng-if="hasTouch" class="touch" ng-class="{ active: useTouch }">
+                <h5 ng-if="useTouch">Touch controls on: hold the left or right half of the screen to turn. Tap both at once to jump.</h5>
+                <h5 ng-if="!useTouch">Playing on a phone or tablet?</h5>
                 <button ng-click="setTouch()" class="btn btn-default">
-                    Activate the touch controls!
+                    {{ useTouch ? 'Use a keyboard instead' : 'Use touch controls' }}
                 </button>
             </div>
             <table class="room-players table v-align-middle">

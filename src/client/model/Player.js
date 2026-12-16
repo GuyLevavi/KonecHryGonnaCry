@@ -80,15 +80,35 @@ Player.prototype.getMapping = function()
 };
 
 /**
- * Set touch
+ * Steer by touch: hold the left or the right half of the screen
  */
 Player.prototype.setTouch = function()
 {
-    var touch = document.createTouch(window, window, new Date().getTime(), 0, 0, 0, 0);
+    for (var i = this.controls.length - 1; i >= 0; i--) {
+        this.controls[i].mappers.getById('touch').setValue(PlayerInput.touchBinding[i]);
+    }
+};
+
+/**
+ * Steer with the arrow keys again
+ */
+Player.prototype.setKeyboard = function()
+{
+    var keys = [37, 39];
 
     for (var i = this.controls.length - 1; i >= 0; i--) {
-        this.controls[i].mappers.getById('touch').setValue(touch);
+        this.controls[i].mappers.getById('keyboard').setValue(keys[i]);
     }
+};
+
+/**
+ * Does this player steer by touch?
+ *
+ * @return {Boolean}
+ */
+Player.prototype.usesTouch = function()
+{
+    return !!this.controls && this.controls[0].mapper.id === 'touch' && PlayerInput.isTouchBinding(this.controls[0].mapper.value);
 };
 
 /**

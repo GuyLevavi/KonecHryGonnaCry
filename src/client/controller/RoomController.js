@@ -24,12 +24,12 @@ function RoomController($scope, $routeParams, $location, client, repository, pro
     this.profile        = profile;
     this.chat           = chat;
     this.notifier       = notifier;
-    this.hasTouch       = typeof(window.ontouchstart) !== 'undefined';
+    this.hasTouch       = RoomController.hasTouch();
     this.name           = decodeURIComponent($routeParams.name);
     this.password       = typeof(search.password) !== 'undefined' ? search.password : null;
     this.repository     = repository;
     this.controlSynchro = false;
-    this.useTouch       = false;
+    this.useTouch       = RoomController.prefersTouch(this.hasTouch);
     this.launchInterval = null;
 
     // Binding:
@@ -76,6 +76,7 @@ function RoomController($scope, $routeParams, $location, client, repository, pro
     this.$scope.isColorFree       = this.isColorFree;
     this.$scope.pickColor         = this.pickColor;
     this.$scope.hasTouch          = this.hasTouch;
+    this.$scope.useTouch          = this.useTouch;
     this.$scope.master            = this.repository.amIMaster();
     this.$scope.displayParameters = false;
     this.$scope.$parent.profile   = true;
@@ -307,8 +308,12 @@ RoomController.prototype.onJoin = function(e)
             this.digestScope();
         }
 
-        if (this.useTouch) {
+        // One player per screen steers by touch: the first one on this device
+        if (this.useTouch && this.room.getLocalPlayers().items[0] === player) {
             player.setTouch();
+        } else if (player.usesTouch() && !this.useTouch) {
+            // A profile saved on a phone, now on a computer
+            player.setKeyboard();
         }
     } else {
         this.notifier.notify('New player joined!');
@@ -415,6 +420,10 @@ RoomController.prototype.setReady = function(player)
 {
     if (!player.local) { return; }
 
+    if (this.useTouch && !player.ready) {
+        RoomController.goFullScreen();
+    }
+
     this.repository.setReady(
         player.id,
         function (result) {
@@ -426,18 +435,81 @@ RoomController.prototype.setReady = function(player)
 };
 
 /**
- * Set touch for local players
+ * On a phone, play full screen where the browser allows it (Android).
+ * iPhones keep their browser bars: adding the game to the Home Screen hides them.
+ * Must run from a tap.
  */
-RoomController.prototype.setTouch = function()
+RoomController.goFullScreen = function()
+{
+    var root = document.documentElement,
+        standalone = window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
+
+    if (standalone || document.fullscreenElement || !root.requestFullscreen) {
+        return;
+    }
+
+    try {
+        root.requestFullscreen({navigationUI: 'hide'}).catch(function () { /* not allowed here */ });
+    } catch (e) {
+        // Old browser: play in the page
+    }
+};
+
+/**
+ * Can this device be touched?
+ *
+ * @return {Boolean}
+ */
+RoomController.hasTouch = function()
+{
+    return typeof(window.ontouchstart) !== 'undefined' || (navigator.maxTouchPoints || 0) > 0;
+};
+
+/**
+ * Steer by touch unless the player chose keys: on by default on phones and tablets,
+ * off on computers, even ones with a touch screen
+ *
+ * @param {Boolean} hasTouch
+ *
+ * @return {Boolean}
+ */
+RoomController.prefersTouch = function(hasTouch)
+{
+    if (!hasTouch) { return false; }
+
+    try {
+        var saved = window.localStorage.getItem('konec-hry:touch');
+        if (saved === '1' || saved === '0') { return saved === '1'; }
+    } catch (e) {
+        // Private browsing: go by the device
+    }
+
+    return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+};
+
+/**
+ * Switch the local players between touch and the arrow keys
+ *
+ * @param {Boolean} useTouch Leave out to toggle
+ */
+RoomController.prototype.setTouch = function(useTouch)
 {
     if (!this.hasTouch) { return; }
 
-    this.useTouch = true;
+    this.useTouch = typeof(useTouch) === 'boolean' ? useTouch : !this.useTouch;
+
+    this.$scope.useTouch = this.useTouch;
+
+    try { window.localStorage.setItem('konec-hry:touch', this.useTouch ? '1' : '0'); } catch (e) { /* private browsing */ }
 
     var players = this.room.getLocalPlayers();
 
     for (var i = players.items.length - 1; i >= 0; i--) {
-        players.items[i].setTouch();
+        if (this.useTouch && i === 0) {
+            players.items[i].setTouch();
+        } else if (players.items[i].usesTouch() || i === 0) {
+            players.items[i].setKeyboard();
+        }
     }
 };
 
