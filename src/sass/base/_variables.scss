@@ -6,8 +6,8 @@ $background-color: #000;
 $base-font-family: $font-raleway;
 $base-font-size: 18px;
 $base-line-height: $base-font-size * 1.75; // 26px
-$base-font-weight: 300;
-$text-color: #bbb;
+$base-font-weight: 400;
+$text-color: #ddd;
 $link-color: $text-color;
 $link-hover-color: #ffff00;
 $container-max-width: 1200px;
@@ -19,7 +19,7 @@ $color-success: #60a760 !default;
 $color-info: #56abc4 !default;
 $color-warning: #de9c3f !default;
 $color-danger: #ca5e5b !default;
-$color-gray: #75858c;
+$color-gray: #a3b1b7;
 
 
 ///////////////////////////
@@ -142,7 +142,7 @@ $input-height-small: ceil($base-line-height*0.75 + ($padding-small-vertical * 2)
 $input-height-large: ceil($base-line-height*1.5 + ($padding-large-vertical * 2) + 2) !default;
 
 $input-color: $text-color;
-$input-color-placeholder: #999999;
+$input-color-placeholder: #9a9a9a;
 $input-bg: transparent;
 $input-border: $text-color;
 $input-border-focus: lighten($input-border, 10%);

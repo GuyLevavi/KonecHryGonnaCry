@@ -36,9 +36,9 @@ header {
 footer {
     background: #000;
     border-top: 1px solid $achtung-line;
-    color: #777;
+    color: #bbb;
 
-    a, a:visited { color: #999; }
+    a, a:visited { color: #ddd; }
     a:hover { color: $achtung-yellow; }
 }
 
@@ -50,11 +50,11 @@ input[type="text"], input[type="number"], select, textarea {
     border-color: $achtung-line;
 }
 .form-control:focus { border-color: $achtung-yellow; }
-::placeholder { color: #666; }
+::placeholder { color: #9a9a9a; opacity: 1; }
 
 .btn-default {
-    color: #ddd;
-    border-color: #555;
+    color: #eee;
+    border-color: #888;
     background: transparent;
 
     &:hover, &.active, &:focus {
@@ -106,13 +106,13 @@ input[type="text"], input[type="number"], select, textarea {
 // Lobby
 .room {
     .room-players > tbody > tr > td { background-color: $achtung-panel; }
-    .room-players th { color: #777; }
+    .room-players th { color: #c4c4c4; }
 
     .player-ready {
         border-left-color: #000;
-        background: #1a1a1a;
+        background: #262626;
 
-        > span { color: #999; }
+        > span { color: #eee; font-weight: 400; }
     }
 
     #room-parameters {
@@ -120,10 +120,11 @@ input[type="text"], input[type="number"], select, textarea {
         border: 1px solid $achtung-line;
 
         .mode, .mode-rule, .preset, .preset.arcade, .preset.og, .experiment {
-            background: #1c1c1c !important;
-            color: #bbb;
+            background: #262626 !important;
+            color: #f2f2f2;
+            box-shadow: inset 0 0 0 1px #4a4a4a;
 
-            &:hover { background: #262626 !important; }
+            &:hover { background: #333 !important; box-shadow: inset 0 0 0 1px #888; }
 
             &.active {
                 background: $achtung-yellow !important;
@@ -143,7 +144,9 @@ input[type="text"], input[type="number"], select, textarea {
 
         .bonus-selection .preset { border: 0; }
 
-        .mode-description, .royale-rules p, small { color: #888; }
+        .mode-description, .royale-rules p, small { color: #c4c4c4; font-weight: 400; }
+
+        legend, label, .title { color: #fff; }
     }
 
     .chat-wrapper .action-line .form-control { background: $achtung-panel !important; }
@@ -205,8 +208,63 @@ input[type="text"], input[type="number"], select, textarea {
 
         &:hover { outline-color: #fff; }
         &.active { outline: 2px solid #fff; }
-        &.taken { opacity: 0.2; cursor: not-allowed; }
+        &.taken { opacity: 0.25; cursor: not-allowed; outline: 1px dashed #666; }
     }
 }
 
 .room .room-players > tbody > tr > td.col-color { overflow: visible; }
+
+// Contrast pass: every label, hint and menu stays readable on the black field.
+// Thin Lato (300) is kept only for big headings; small text uses 400.
+// Public/Private: the chosen side is bright, the other one plainly dimmer
+.toggler {
+    color: #9a9a9a;
+
+    &.active { color: #fff; }
+}
+
+// Room list
+.room-list .room-nb-players, .room-list .room-enter { color: #ddd; }
+
+// Profile side panel
+#profile .profile-form {
+    fieldset legend { color: #e6e6e6; border-bottom-color: #777; }
+
+    .btn-save {
+        border-color: #bbb;
+        color: #fff;
+
+        &:hover { background: $achtung-yellow; border-color: $achtung-yellow; color: #000; }
+    }
+}
+
+#profile .profile-tuto .content .list .item {
+    small { color: #c4c4c4; }
+
+    &.done { opacity: 0.6; }
+}
+
+// Room settings: mode, look and bonus descriptions
+.room #room-parameters {
+    .game-mode .mode-description,
+    .game-mode .mode-rules small,
+    .arcade-toggle small,
+    .og-toggle small { color: #c4c4c4; font-weight: 400; }
+}
+
+// Chat
+.chat-wrapper, .room-chat {
+    .time { color: #a3b1b7; }
+}
+.room-chat .chat-toggle { color: #eee; }
+
+// Game side panel
+.game-players .player .jumps.empty { opacity: 0.5; }
+#metric, .fps, .ping { font-weight: 400; }
+
+// The victory score shows its default as a placeholder: it is the real value, so show it bright
+.room #room-parameters .max-score #max-score::placeholder { color: #e6e6e6; }
+
+// Side panel and end-of-game recap: regular weight instead of thin
+#game-wrapper aside { font-weight: 400; }
+#game-wrapper #col-right #end .recap-view.game table.recap td { font-weight: 400; }
