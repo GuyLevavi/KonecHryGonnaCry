@@ -464,7 +464,7 @@
                 &.active {
                     background: #222;
                     color: #FFF;
-                    border-bottom-color: #ff2d6f;
+                    border-bottom-color: $header-background-from;
                 }
 
                 &.disabled {
@@ -476,6 +476,33 @@
                 margin: 12px 0 0;
                 font-size: 15px;
                 color: #666;
+            }
+
+            .mode-rules {
+                margin: 10px 0 0;
+
+                .mode-rule {
+                    cursor: pointer;
+                    display: inline-block;
+                    background: #f3f3f3;
+                    text-transform: uppercase;
+                    font-size: 12px;
+                    padding: 4px 10px;
+                    margin: 0 8px 6px 0;
+
+                    &.active {
+                        background: #222;
+                        color: #FFF;
+                    }
+
+                    &.disabled {
+                        cursor: not-allowed;
+                    }
+                }
+
+                small {
+                    color: #888;
+                }
             }
         }
 
@@ -496,14 +523,6 @@
         .og-toggle {
             margin: 0 0 18px;
 
-            .preset.og.active,
-            .preset.og.active:hover {
-                background: #000 !important;
-                color: #ffff00;
-                font-family: "Courier New", Courier, monospace;
-                font-weight: bold;
-            }
-
             .preset.arcade,
             .preset.og {
                 cursor: pointer;
@@ -515,7 +534,7 @@
                 margin-right: 10px;
 
                 &.active {
-                    background: #ff2d6f;
+                    background: $header-background-from;
                     color: #FFF;
                 }
 
@@ -705,7 +724,7 @@
                 height: $bonus-size;
                 display: inline-block;
                 background: url(../images/bonus.png) no-repeat transparent;
-                background-size: $bonus-size*3 $bonus-size*6;
+                background-size: $bonus-size*3 $bonus-size*11;
                 position: relative;
                 text-align: center;
                 color: #FFF;
@@ -761,14 +780,56 @@
                 &.bonus-enemy-cheese {
                     @include bonus-sprite(2, 4);
                 }
-                &.bonus-enemy-drunk {
-                    @include bonus-sprite(0, 5);
-                }
                 &.bonus-game-closing-walls {
                     @include bonus-sprite(1, 5);
                 }
                 &.bonus-game-bubbles {
                     @include bonus-sprite(2, 5);
+                }
+                &.bonus-self-flash-fast {
+                    @include bonus-sprite(0, 6);
+                }
+                &.bonus-self-flash-slow {
+                    @include bonus-sprite(1, 6);
+                }
+                &.bonus-self-flash-thin {
+                    @include bonus-sprite(2, 6);
+                }
+                &.bonus-self-flash-ghost {
+                    @include bonus-sprite(0, 7);
+                }
+                &.bonus-self-flash-tunnel {
+                    @include bonus-sprite(1, 7);
+                }
+                &.bonus-enemy-flash-slow {
+                    @include bonus-sprite(2, 7);
+                }
+                &.bonus-enemy-flash-thick {
+                    @include bonus-sprite(0, 8);
+                }
+                &.bonus-enemy-flash-reverse {
+                    @include bonus-sprite(1, 8);
+                }
+                &.bonus-game-flash-borderless {
+                    @include bonus-sprite(2, 8);
+                }
+                &.bonus-game-flash-clear {
+                    @include bonus-sprite(0, 9);
+                }
+                &.bonus-self-flash-square {
+                    @include bonus-sprite(1, 9);
+                }
+                &.bonus-enemy-flash-square {
+                    @include bonus-sprite(2, 9);
+                }
+                &.bonus-enemy-flash-fast {
+                    @include bonus-sprite(0, 10);
+                }
+                &.bonus-self-flash-random {
+                    @include bonus-sprite(1, 10);
+                }
+                &.bonus-game-flash-more {
+                    @include bonus-sprite(2, 10);
                 }
 
                 i {

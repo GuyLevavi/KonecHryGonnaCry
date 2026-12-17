@@ -22,9 +22,8 @@ function KillLogController($scope, $interpolate, client)
         storm: $interpolate('<span style="color: {{ ::deadPlayer.color }}">{{ ::deadPlayer.name }}</span> was caught by the storm'),
         potato: $interpolate('<span style="color: {{ ::deadPlayer.color }}">{{ ::deadPlayer.name }}</span> blew up holding the hot potato'),
         hole: $interpolate('<span style="color: {{ ::deadPlayer.color }}">{{ ::deadPlayer.name }}</span> fell into the black hole'),
-        shot: $interpolate('<span style="color: {{ ::deadPlayer.color }}">{{ ::deadPlayer.name }}</span> was shot by <span style="color: {{ ::killerPlayer.color }}">{{ ::killerPlayer.name }}</span>'),
-        echo: $interpolate('<span style="color: {{ ::deadPlayer.color }}">{{ ::deadPlayer.name }}</span> crashed into the past of <span style="color: {{ ::killerPlayer.color }}">{{ ::killerPlayer.name }}</span>'),
-        revenge: $interpolate('<span style="color: {{ ::deadPlayer.color }}">{{ ::deadPlayer.name }}</span> hit the revenge wall of <span style="color: {{ ::killerPlayer.color }}">{{ ::killerPlayer.name }}</span>')
+        blast: $interpolate('<span style="color: {{ ::deadPlayer.color }}">{{ ::deadPlayer.name }}</span> was caught in <span style="color: {{ ::killerPlayer.color }}">{{ ::killerPlayer.name }}</span>\'s bomb'),
+        setup: $interpolate('<span style="color: {{ ::deadPlayer.color }}">{{ ::deadPlayer.name }}</span> was set up by <span style="color: {{ ::killerPlayer.color }}">{{ ::killerPlayer.name }}</span>')
     };
 
     this.clear = this.clear.bind(this);

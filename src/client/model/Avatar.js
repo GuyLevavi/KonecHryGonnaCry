@@ -62,8 +62,11 @@ Avatar.prototype.update = function(step)
         this.updatePosition(step);
     }
 
-    this.startX  = this.canvas.round(this.x * this.canvas.scale - this.canvasRadius);
-    this.startY  = this.canvas.round(this.y * this.canvas.scale - this.canvasRadius);
+    var lead = this.og ? this.radius * this.ogHeadLead * this.canvas.scale : 0;
+
+    // In the Flash look the dot sits a little ahead, over the flat end of the line
+    this.startX  = this.canvas.round(this.x * this.canvas.scale + Math.cos(this.angle) * lead - this.canvasRadius);
+    this.startY  = this.canvas.round(this.y * this.canvas.scale + Math.sin(this.angle) * lead - this.canvasRadius);
     this.changed = false;
 };
 
@@ -91,7 +94,7 @@ Avatar.prototype.setPositionFromServer = function(x, y)
  */
 Avatar.prototype.setScale = function(scale)
 {
-    var width = Math.ceil(this.width * scale);
+    var width = Math.ceil(this.width * (this.og ? this.ogHeadSize : 1) * scale) + 2;
     this.canvas.setDimension(width, width, scale);
     this.changed      = true;
     this.canvasWidth  = this.canvas.element.width;
@@ -150,7 +153,7 @@ Avatar.prototype.setHidden = function(hidden)
 Avatar.prototype.setOg = function(og)
 {
     this.og = og ? true : false;
-    this.drawHead();
+    this.setScale(this.canvas.scale);
 };
 
 /**
@@ -184,11 +187,17 @@ Avatar.prototype.drawHead = function()
     this.canvas.clear();
 
     if (this.og) {
-        // The original game draws every head as a yellow square
-        var size = Math.max(2, this.radius * 2 * this.canvas.scale);
+        // The Flash game: a yellow dot as wide as the line, blue while Reverse is on,
+        // a square while the curve turns in right angles
+        var color = this.inverse ? this.ogReverseHeadColor : this.ogHeadColor,
+            size  = Math.max(1, this.radius * this.ogHeadSize * this.canvas.scale);
 
-        this.canvas.context.fillStyle = this.ogHeadColor;
-        this.canvas.context.fillRect(this.canvasRadius - size / 2, this.canvasRadius - size / 2, size, size);
+        if (this.square) {
+            this.canvas.context.fillStyle = color;
+            this.canvas.context.fillRect(this.canvasRadius - size, this.canvasRadius - size, size * 2, size * 2);
+        } else {
+            this.canvas.drawCircle(this.canvasRadius, this.canvasRadius, size, color);
+        }
 
         return;
     }
@@ -202,11 +211,86 @@ Avatar.prototype.drawHead = function()
 };
 
 /**
+ * Flash look: how far ahead of the line end the dot sits, in line radii
+ *
+ * @type {Number}
+ */
+Avatar.prototype.ogHeadLead = 0.15;
+
+/**
+ * Flash look: dot size against the line width. The line ends flat at the curve's
+ * position, like Flash; its corners sit sqrt(1 + 0.15^2) = 1.01 radii from the dot
+ *
+ * @type {Number}
+ */
+Avatar.prototype.ogHeadSize = 1.12;
+
+/**
  * OG mode head color
  *
  * @type {String}
  */
 Avatar.prototype.ogHeadColor = '#ffff00';
+
+/**
+ * OG mode head color while Reverse is on (the Flash game's blue)
+ *
+ * @type {String}
+ */
+Avatar.prototype.ogReverseHeadColor = '#0000ff';
+
+/**
+ * Set inverse (redraws the head)
+ *
+ * @param {Boolean} inverse
+ */
+Avatar.prototype.setInverse = function(inverse)
+{
+    BaseAvatar.prototype.setInverse.call(this, inverse);
+    this.drawHead();
+};
+
+/**
+ * Set square turns (redraws the head)
+ *
+ * @param {Boolean} square
+ */
+Avatar.prototype.setSquare = function(square)
+{
+    this.square = square ? true : false;
+    this.drawHead();
+};
+
+/**
+ * Set tunnel (the head blinks)
+ *
+ * @param {Boolean} tunnel
+ */
+Avatar.prototype.setTunnel = function(tunnel)
+{
+    if (tunnel && !this.tunnel) {
+        this.tunnelAt = Date.now();
+    }
+
+    this.tunnel = tunnel ? true : false;
+};
+
+/**
+ * Head opacity: while Tunnel is on, the Flash head fades out and back in, 0.1 a frame at 25 fps
+ *
+ * @param {Number} now
+ *
+ * @return {Number}
+ */
+Avatar.prototype.getHeadAlpha = function(now)
+{
+    if (!this.tunnel) { return 1; }
+
+    // From full at pickup, like the Flash head: down 0.1 a frame, then back up
+    var phase = ((now - (this.tunnelAt || 0)) % 800) / 400;
+
+    return phase < 1 ? 1 - phase : phase - 1;
+};
 
 /**
  * Draw arrow

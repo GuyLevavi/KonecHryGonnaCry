@@ -33,25 +33,25 @@ BaseAvatar.prototype = Object.create(EventEmitter.prototype);
 BaseAvatar.prototype.constructor = BaseAvatar;
 
 /**
- * Movement velocity
+ * Movement velocity (units/s): Achtung's 90 px/s
  *
  * @type {Number}
  */
-BaseAvatar.prototype.velocity = 16;
+BaseAvatar.prototype.velocity = Achtung.toUnits(Achtung.speed);
 
 /**
- * Turn velocity
+ * Turn velocity (radians/ms): Achtung's 35 px turning circle, 90/35 = 2.57 radians a second
  *
  * @type {Float}
  */
-BaseAvatar.prototype.angularVelocityBase = 2.8/1000;
+BaseAvatar.prototype.angularVelocityBase = Achtung.speed / Achtung.turnRadius / 1000;
 
 /**
- * Radius
+ * Radius: half of Achtung's 6 px line
  *
  * @type {Number}
  */
-BaseAvatar.prototype.radius = 0.6;
+BaseAvatar.prototype.radius = Achtung.toUnits(Achtung.lineWidth / 2);
 
 /**
  * Number of trail points that don't kill the player
@@ -89,13 +89,6 @@ BaseAvatar.prototype.hidden = false;
 BaseAvatar.prototype.cheese = 0;
 
 /**
- * Drunk effects stacked: wobbly steering (Extended Arcade)
- *
- * @type {Number}
- */
-BaseAvatar.prototype.drunk = 0;
-
-/**
  * Extra speed from game modes (Hot Potato)
  *
  * @type {Number}
@@ -122,6 +115,48 @@ BaseAvatar.prototype.graceTime = 0;
  * @type {Boolean}
  */
 BaseAvatar.prototype.directionInLoop = true;
+
+/**
+ * Speed multiplier from Flash power-ups (x2 or /2 each)
+ *
+ * @type {Number}
+ */
+BaseAvatar.prototype.speedFactor = 1;
+
+/**
+ * Turning circle multiplier from Flash power-ups (x1.5 or /1.5 each)
+ *
+ * @type {Number}
+ */
+BaseAvatar.prototype.turnFactor = 1;
+
+/**
+ * Velocity before Flash speed power-ups (null: the default)
+ *
+ * @type {Number|null}
+ */
+BaseAvatar.prototype.plainVelocity = null;
+
+/**
+ * Goes through walls on its own (Flash Tunnel power-up)
+ *
+ * @type {Boolean}
+ */
+BaseAvatar.prototype.borderless = false;
+
+/**
+ * Turns in right angles (Square power-up): the Flash game draws a square head
+ *
+ * @type {Boolean}
+ */
+BaseAvatar.prototype.square = false;
+
+/**
+ * Goes through walls (Tunnel power-up): the Flash game makes the head blink
+ *
+ * @type {Boolean}
+ */
+BaseAvatar.prototype.tunnel = false;
 
 /**
  * Equal
@@ -210,15 +245,49 @@ BaseAvatar.prototype.update = function(step) {};
  */
 BaseAvatar.prototype.updateAngle = function(step)
 {
+    var direction;
+
+    this.squareDistance += Math.sqrt(this.velocityX * this.velocityX + this.velocityY * this.velocityY) * step;
+
     if (this.angularVelocity) {
         if (this.directionInLoop) {
             this.setAngle(this.angle + this.angularVelocity * step);
         } else {
-            this.setAngle(this.angle + this.angularVelocity);
+            direction = this.angularVelocity > 0 ? 1 : -1;
+
+            // Like the Flash game: a second right angle the same way waits until the curve
+            // has cleared its own line, so a quick double tap can't fold it back into itself
+            if (direction !== this.squareDirection || this.squareDistance >= this.getSquareCooldown()) {
+                this.setAngle(this.angle + this.angularVelocity);
+                this.squareDirection = direction;
+                this.squareDistance  = 0;
+            }
+
             this.updateAngularVelocity(0);
         }
     }
 };
+
+/**
+ * Square: the way a curve goes before it can turn the same way again.
+ * Flash needs more than ceil(width / step) frames, at its 25 fps step.
+ *
+ * @return {Number}
+ */
+BaseAvatar.prototype.getSquareCooldown = function()
+{
+    var step = this.velocity / Achtung.fps;
+
+    return (Math.ceil(this.radius * 2 / step - 1e-9) + 1) * step - 1e-9;
+};
+
+/**
+ * Square: last right angle direction, and the way gone since
+ *
+ * @type {Number}
+ */
+BaseAvatar.prototype.squareDirection = 0;
+BaseAvatar.prototype.squareDistance  = Infinity;
 
 /**
  * Update position
@@ -240,7 +309,7 @@ BaseAvatar.prototype.updatePosition = function(step)
  */
 BaseAvatar.prototype.setVelocity = function(velocity)
 {
-    velocity = Math.max(velocity, BaseAvatar.prototype.velocity/2);
+    velocity = Math.max(velocity, BaseAvatar.prototype.velocity/16);
 
     if (this.velocity !== velocity) {
         this.velocity = velocity;
@@ -267,9 +336,27 @@ BaseAvatar.prototype.updateVelocities = function()
 BaseAvatar.prototype.updateBaseAngularVelocity = function()
 {
     if (this.directionInLoop) {
+        // Achtung: the curve turns speed / turning radius radians a second, so a faster curve turns
+        // as fast in angle per distance, and a wider turning circle turns slower
         var ratio = this.velocity / BaseAvatar.prototype.velocity;
-        this.angularVelocityBase = ratio * BaseAvatar.prototype.angularVelocityBase + Math.log(1/ratio)/1000;
+        this.angularVelocityBase = ratio * BaseAvatar.prototype.angularVelocityBase / this.turnFactor;
         this.updateAngularVelocity();
+    } else {
+        // Square turns: a right angle per key press
+        this.angularVelocityBase = Math.PI / 2;
+    }
+};
+
+/**
+ * Set the turning circle multiplier
+ *
+ * @param {Number} turnFactor
+ */
+BaseAvatar.prototype.setTurnFactor = function(turnFactor)
+{
+    if (this.turnFactor !== turnFactor) {
+        this.turnFactor = turnFactor;
+        this.updateBaseAngularVelocity();
     }
 };
 
@@ -435,12 +522,19 @@ BaseAvatar.prototype.clear = function()
     this.invincible          = BaseAvatar.prototype.invincible;
     this.hidden              = BaseAvatar.prototype.hidden;
     this.cheese              = BaseAvatar.prototype.cheese;
-    this.drunk               = BaseAvatar.prototype.drunk;
     this.potatoBoost         = BaseAvatar.prototype.potatoBoost;
     this.stormTime           = BaseAvatar.prototype.stormTime;
     this.graceTime           = BaseAvatar.prototype.graceTime;
     this.directionInLoop     = BaseAvatar.prototype.directionInLoop;
     this.angularVelocityBase = BaseAvatar.prototype.angularVelocityBase;
+    this.speedFactor         = BaseAvatar.prototype.speedFactor;
+    this.turnFactor          = BaseAvatar.prototype.turnFactor;
+    this.plainVelocity       = BaseAvatar.prototype.plainVelocity;
+    this.borderless          = BaseAvatar.prototype.borderless;
+    this.square              = BaseAvatar.prototype.square;
+    this.tunnel              = BaseAvatar.prototype.tunnel;
+    this.squareDirection     = BaseAvatar.prototype.squareDirection;
+    this.squareDistance      = BaseAvatar.prototype.squareDistance;
 
     if (this.body) {
         this.body.radius = BaseAvatar.prototype.radius;

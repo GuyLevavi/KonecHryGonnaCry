@@ -67,6 +67,21 @@ GameModeRoulette.prototype.isPositionAllowed = function(x, y, margin)
     return this.current.isPositionAllowed(x, y, margin);
 };
 
+GameModeRoulette.prototype.creditKill = function(avatar, killer, reason)
+{
+    return this.current.creditKill(avatar, killer, reason);
+};
+
+GameModeRoulette.prototype.onDeath = function(avatar, score, reason)
+{
+    this.current.onDeath(avatar, score, reason);
+};
+
+GameModeRoulette.prototype.isRoundHeld = function()
+{
+    return this.current.isRoundHeld();
+};
+
 GameModeRoulette.prototype.isWon = function()
 {
     return this.current.isWon();

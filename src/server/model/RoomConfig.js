@@ -7,7 +7,7 @@ function RoomConfig(room)
 {
     BaseRoomConfig.call(this, room);
 
-    // New rooms start on the curated "LAN night" preset; everything stays editable
+    // New rooms start on the faithful Achtung preset; everything stays editable
     this.applyNightPreset(this.defaultNightPreset);
 }
 
@@ -19,7 +19,7 @@ RoomConfig.prototype.constructor = RoomConfig;
  *
  * @type {String}
  */
-RoomConfig.prototype.defaultNightPreset = 'lan';
+RoomConfig.prototype.defaultNightPreset = 'achtung';
 
 /**
  * Bonus types
@@ -27,6 +27,21 @@ RoomConfig.prototype.defaultNightPreset = 'lan';
  * @type {Array}
  */
 RoomConfig.prototype.bonusTypes = {
+    BonusSelfFlashFast: BonusSelfFlashFast,
+    BonusSelfFlashSlow: BonusSelfFlashSlow,
+    BonusSelfFlashThin: BonusSelfFlashThin,
+    BonusSelfFlashGhost: BonusSelfFlashGhost,
+    BonusSelfFlashTunnel: BonusSelfFlashTunnel,
+    BonusEnemyFlashSlow: BonusEnemyFlashSlow,
+    BonusEnemyFlashThick: BonusEnemyFlashThick,
+    BonusEnemyFlashReverse: BonusEnemyFlashReverse,
+    BonusGameFlashBorderless: BonusGameFlashBorderless,
+    BonusGameFlashClear: BonusGameFlashClear,
+    BonusSelfFlashSquare: BonusSelfFlashSquare,
+    BonusEnemyFlashSquare: BonusEnemyFlashSquare,
+    BonusEnemyFlashFast: BonusEnemyFlashFast,
+    BonusSelfFlashRandom: BonusSelfFlashRandom,
+    BonusGameFlashMore: BonusGameFlashMore,
     BonusSelfSmall: BonusSelfSmall,
     BonusSelfSlow: BonusSelfSlow,
     BonusSelfFast: BonusSelfFast,
@@ -42,10 +57,12 @@ RoomConfig.prototype.bonusTypes = {
     BonusSelfBomb: BonusSelfBomb,
     BonusEnemyHide: BonusEnemyHide,
     BonusEnemyCheese: BonusEnemyCheese,
-    BonusEnemyDrunk: BonusEnemyDrunk,
     BonusGameClosingWalls: BonusGameClosingWalls,
     BonusGameBubbles: BonusGameBubbles
 };
+
+// Random (Flash) hands out any of the 15 Flash power-ups
+BonusSelfFlashRandom.types = RoomConfig.prototype.bonusTypes;
 
 /**
  * Set open

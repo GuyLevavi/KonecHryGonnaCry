@@ -1,0 +1,212 @@
+// Achtung look for the pages around the game: black field, yellow frame,
+// white and yellow text, flat boxes with no gradients or rounded corners.
+$achtung-yellow: #ffff00;
+$achtung-panel: #111;
+$achtung-panel-hover: #1c1c1c;
+$achtung-line: #333;
+
+body {
+    background: #000;
+    color: $text-color;
+}
+
+::selection { background: $achtung-yellow; color: #000; }
+::-moz-selection { background: $achtung-yellow; color: #000; }
+
+a, a:visited { color: #ddd; }
+a:hover, a:focus { color: $achtung-yellow; }
+
+h1, h2, h3, h4, h5, h6, .header .title { color: #fff; }
+
+// Header: a black band closed by the yellow frame line
+header {
+    background: #000 !important;
+    border-bottom: 3px solid $achtung-yellow;
+    margin-bottom: 40px;
+
+    .logo {
+        &, &:visited, h1 { color: #fff; letter-spacing: 2px; }
+
+        img { filter: brightness(0) saturate(100%) invert(93%) sepia(66%) saturate(3000%) hue-rotate(2deg); }
+
+        .tagline { color: $achtung-yellow; }
+    }
+}
+
+footer {
+    background: #000;
+    border-top: 1px solid $achtung-line;
+    color: #777;
+
+    a, a:visited { color: #999; }
+    a:hover { color: $achtung-yellow; }
+}
+
+// Forms and buttons
+.form-control,
+input[type="text"], input[type="number"], select, textarea {
+    background: $achtung-panel !important;
+    color: #fff;
+    border-color: $achtung-line;
+}
+.form-control:focus { border-color: $achtung-yellow; }
+::placeholder { color: #666; }
+
+.btn-default {
+    color: #ddd;
+    border-color: #555;
+    background: transparent;
+
+    &:hover, &.active, &:focus {
+        background: $achtung-yellow;
+        border-color: $achtung-yellow;
+        color: #000;
+    }
+}
+
+// Every pink and purple accent button becomes a yellow one with black text
+.top-right-form button,
+.top-right-form .btn,
+.chat-wrapper .action-line .btn,
+.start-now,
+#submit {
+    color: #000 !important;
+    border-left-color: #000 !important;
+}
+.start-now {
+    border-color: $achtung-yellow !important;
+    font-weight: 700 !important;
+
+    &:hover { background: #000 !important; color: $achtung-yellow !important; }
+    &::after { display: none; }
+}
+
+// Homepage: the tutorial clips sit in a yellow framed field
+.intro {
+    .quote { color: #fff; }
+
+    .tuto {
+        img {
+            border-radius: 0 !important;
+            border: 3px solid $achtung-yellow;
+            background: #000;
+        }
+
+        &:hover .content { color: #fff; }
+    }
+}
+
+.room-list {
+    table, .table { color: #ddd; }
+
+    tr td { background: $achtung-panel !important; border-color: #000 !important; }
+    tr:hover td { background: $achtung-panel-hover !important; }
+}
+
+// Lobby
+.room {
+    .room-players > tbody > tr > td { background-color: $achtung-panel; }
+    .room-players th { color: #777; }
+
+    .player-ready {
+        border-left-color: #000;
+        background: #1a1a1a;
+
+        > span { color: #999; }
+    }
+
+    #room-parameters {
+        background-color: $achtung-panel;
+        border: 1px solid $achtung-line;
+
+        .mode, .mode-rule, .preset, .preset.arcade, .preset.og, .experiment {
+            background: #1c1c1c !important;
+            color: #bbb;
+
+            &:hover { background: #262626 !important; }
+
+            &.active {
+                background: $achtung-yellow !important;
+                color: #000 !important;
+                border-bottom-color: $achtung-yellow;
+                font-family: inherit;
+            }
+        }
+
+        .experiment {
+            border: 1px solid $achtung-line;
+
+            &.active { border-color: $achtung-yellow; }
+
+            &, p, small, * { color: inherit; }
+        }
+
+        .bonus-selection .preset { border: 0; }
+
+        .mode-description, .royale-rules p, small { color: #888; }
+    }
+
+    .chat-wrapper .action-line .form-control { background: $achtung-panel !important; }
+}
+
+.table > tbody > tr > td, .table > thead > tr > th { border-color: $achtung-line; }
+
+// Profile popup and other panels
+#profile .profile, .profile-tuto, .fancybox-inner, .popover {
+    background: $achtung-panel !important;
+    color: #ddd;
+}
+
+#profile .profile-form {
+    border-left: 3px solid $achtung-yellow;
+
+    .title { background: #000; border-bottom: 1px solid $achtung-line; }
+}
+
+// Colour picker: a grid of swatches, so every browser shows the colours
+.color-picker {
+    position: relative;
+
+    .color-current {
+        width: 100%;
+        height: 40px;
+        text-align: left;
+        font-weight: bold;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        border: 2px solid;
+        border-left-width: 12px;
+        padding: 0 8px;
+        cursor: pointer;
+    }
+
+    .color-grid {
+        position: absolute;
+        z-index: 300;
+        top: 100%;
+        left: 0;
+        width: 222px;
+        margin-top: 4px;
+        padding: 6px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        background: #000;
+        border: 1px solid $achtung-yellow;
+    }
+
+    .swatch {
+        width: 22px;
+        height: 22px;
+        cursor: pointer;
+        border: 2px solid #000;
+        outline: 1px solid transparent;
+
+        &:hover { outline-color: #fff; }
+        &.active { outline: 2px solid #fff; }
+        &.taken { opacity: 0.2; cursor: not-allowed; }
+    }
+}
+
+.room .room-players > tbody > tr > td.col-color { overflow: visible; }

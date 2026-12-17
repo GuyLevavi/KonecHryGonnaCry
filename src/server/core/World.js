@@ -56,10 +56,14 @@ World.prototype.addBody = function(body)
 
     body.id = this.bodyCount++;
 
-    this.addBodyByPoint(body, body.x - body.radius, body.y - body.radius);
-    this.addBodyByPoint(body, body.x + body.radius, body.y - body.radius);
-    this.addBodyByPoint(body, body.x - body.radius, body.y + body.radius);
-    this.addBodyByPoint(body, body.x + body.radius, body.y + body.radius);
+    var extent = Island.getExtent(body), fx, fy;
+
+    // Every island the body's reach covers (the reach can be wider than an island)
+    for (fx = Math.floor((body.x - extent) / this.islandSize); fx <= Math.floor((body.x + extent) / this.islandSize); fx++) {
+        for (fy = Math.floor((body.y - extent) / this.islandSize); fy <= Math.floor((body.y + extent) / this.islandSize); fy++) {
+            this.addBodyByPoint(body, (fx + 0.5) * this.islandSize, (fy + 0.5) * this.islandSize);
+        }
+    }
 };
 
 /**
@@ -103,10 +107,18 @@ World.prototype.removeBody = function(body)
  */
 World.prototype.getBody = function(body)
 {
-    return this.getBodyByPoint(body, body.x - body.radius, body.y - body.radius) ||
-        this.getBodyByPoint(body, body.x + body.radius, body.y - body.radius) ||
-        this.getBodyByPoint(body, body.x - body.radius, body.y + body.radius) ||
-        this.getBodyByPoint(body, body.x + body.radius, body.y + body.radius);
+    var extent = Island.getExtent(body), fx, fy, found;
+
+    for (fx = Math.floor((body.x - extent) / this.islandSize); fx <= Math.floor((body.x + extent) / this.islandSize); fx++) {
+        for (fy = Math.floor((body.y - extent) / this.islandSize); fy <= Math.floor((body.y + extent) / this.islandSize); fy++) {
+            found = this.getBodyByPoint(body, (fx + 0.5) * this.islandSize, (fy + 0.5) * this.islandSize);
+            if (found) {
+                return found;
+            }
+        }
+    }
+
+    return null;
 };
 
 /**

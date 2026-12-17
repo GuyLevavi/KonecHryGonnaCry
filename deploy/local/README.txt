@@ -5,8 +5,10 @@ Everything the server needs is in app/ (prebuilt client, server and
 production node_modules). Nothing here touches the internet.
 
 Requirements
-  Node.js 20 or newer on the host machine. Either install it, or drop a
-  Node.js build next to this file:
+  Nothing, if this bundle has a node/ folder: it carries Node.js 22 for
+  Linux x64 (node/bin/node) and Windows x64 (node/node.exe), and the start
+  scripts use it. Otherwise Node.js 20 or newer on the host, installed or
+  dropped next to this file:
     Windows:      node\node.exe
     Linux/macOS:  node/bin/node     (an extracted nodejs tarball renamed to "node")
 

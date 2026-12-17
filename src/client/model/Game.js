@@ -9,7 +9,9 @@ function Game(room)
 
     this.animations = [];
     this.overlay    = new GameOverlay(this);
-    this.og         = room.config.og ? true : false;
+    this.look       = room.config.getLook();
+    // Achtung styling (black field, yellow frame and heads): the Flash look
+    this.og         = this.look !== 'curvytron';
 
     if (this.og) {
         this.backgroundColor = this.ogBackgroundColor;
@@ -51,13 +53,6 @@ Game.prototype.backgroundColor = '#222222';
  * @type {String}
  */
 Game.prototype.ogBackgroundColor = '#000000';
-
-/**
- * OG mode: trail canvas pixels per map unit (the original lines were 3 pixels wide)
- *
- * @type {Number}
- */
-Game.prototype.ogPixelsPerUnit = 2.5;
 
 /**
  * Hide: how long a fresh hidden trail takes to fade out behind the head (ms)
@@ -210,6 +205,16 @@ Game.prototype.setSize = function()
 /**
  * Repaint
  */
+/**
+ * Draw between rounds (no frame loop): heads and new line, keeping the lines already drawn
+ */
+Game.prototype.drawIdle = function()
+{
+    this.effect.clear();
+    this.canvas.clear();
+    this.draw();
+};
+
 Game.prototype.repaint = function()
 {
     this.animations.length = 0;
@@ -253,9 +258,13 @@ Game.prototype.draw = function(step)
 
             this.drawTail(avatar);
             this.drawAvatar(avatar);
-            this.drawBonusStack(avatar);
+            // The Flash game shows no power-up icons next to the heads
+            if (!this.og) {
+                this.drawBonusStack(avatar);
+            }
 
-            if (!this.frame && avatar.local) {
+            // The Flash game has no arrow: the lead-in line shows who is who and where they head
+            if (!this.frame && avatar.local && !this.og) {
                 this.drawArrow(avatar);
             }
         }
@@ -283,7 +292,13 @@ Game.prototype.eraseCircle = function(x, y, radius)
 {
     var scale = this.background.scale;
 
-    this.background.drawCircle(x * scale, y * scale, radius * scale, this.backgroundColor);
+    if (this.og) {
+        this.background.context.globalCompositeOperation = 'destination-out';
+        this.background.drawCircle(x * scale, y * scale, radius * scale, '#000');
+        this.background.context.globalCompositeOperation = 'source-over';
+    } else {
+        this.background.drawCircle(x * scale, y * scale, radius * scale, this.backgroundColor);
+    }
     this.eraseGhosts(x, y, radius);
 };
 
@@ -313,6 +328,12 @@ Game.prototype.drawTail = function(avatar)
 {
     var points = avatar.trail.getLastSegment();
 
+    // A line that goes on is drawn from the point before, so the two pieces join round
+    // (also round a Square corner); a fresh line (round start, after a hole) starts flat
+    if (points && avatar.trail.lastJoin) {
+        points = [avatar.trail.lastJoin].concat(points);
+    }
+
     if (!points) { return; }
 
     if (avatar.hidden) {
@@ -333,7 +354,9 @@ Game.prototype.drawTail = function(avatar)
  */
 Game.prototype.drawTrailSegment = function(points, width, color)
 {
-    this.background.drawLineScaled(points, width, color, this.og ? 'square' : 'round');
+    // The Flash game draws one path with flat ends (CapsStyle.NONE) and round joins: holes and
+    // line ends are square, bends are round
+    this.background.drawLineScaled(points, width, color, this.og ? 'butt' : 'round');
 };
 
 /**
@@ -387,7 +410,7 @@ Game.prototype.updateGhosts = function()
                 avatar.ghosts.splice(g--, 1);
             } else if (alpha > 0 && canvas) {
                 canvas.setOpacity(alpha);
-                canvas.drawLineScaled(ghost.points, ghost.width, ghost.color, this.og ? 'square' : 'round');
+                canvas.drawLineScaled(ghost.points, ghost.width, ghost.color, 'round');
             }
         }
     }
@@ -447,7 +470,16 @@ Game.prototype.clearGhosts = function()
  */
 Game.prototype.drawAvatar = function(avatar)
 {
-    this.canvas.drawImageTo(avatar.canvas.element, avatar.startX, avatar.startY);
+    var alpha = this.og ? avatar.getHeadAlpha(Date.now()) : 1;
+
+    if (alpha < 1) {
+        this.canvas.context.globalAlpha = alpha;
+        this.canvas.drawImageTo(avatar.canvas.element, avatar.startX, avatar.startY);
+        this.canvas.context.globalAlpha = 1;
+    } else {
+        this.canvas.drawImageTo(avatar.canvas.element, avatar.startX, avatar.startY);
+    }
+
     avatar.clearX     = avatar.startX;
     avatar.clearY     = avatar.startY;
     avatar.clearWidth = avatar.canvas.element.width;
@@ -515,7 +547,12 @@ Game.prototype.drawArrow = function(avatar)
  */
 Game.prototype.clearBackground = function()
 {
-    this.background.color(this.backgroundColor);
+    if (this.og) {
+        // The Flash game draws power-ups under the lines: the line layer stays see-through
+        this.background.clear();
+    } else {
+        this.background.color(this.backgroundColor);
+    }
 };
 
 /**
@@ -525,11 +562,9 @@ Game.prototype.clearBackground = function()
  */
 Game.prototype.onDie = function(event)
 {
+    // The Flash game shows nothing when a curve dies, it only plays the sound
     if (!this.og) {
         this.animations.push(new Explode(event.detail, this.effect));
-    } else if (event.detail) {
-        // OG look: no explosion, but a short yellow square flash so a death never looks like a glitch
-        this.overlay.addBlast(event.detail.x, event.detail.y, 2.5, true);
     }
 };
 
@@ -540,22 +575,28 @@ Game.prototype.onResize = function()
 {
     var w=window,d=document,e=d.documentElement,g=document.body,x=w.innerWidth||e.clientWidth||g.clientWidth,y=w.innerHeight||e.clientHeight||g.clientHeight;
 
-    var width = Math.min(x - this.gameInfos.clientWidth - 8, y - 8),
+    var width = Math.floor(Math.min(x - this.gameInfos.clientWidth - 8, y - 8)),
         scale = width / this.size,
+        lines = Math.max(width, this.background.element.width || 0),
         avatar;
+
+    // Going full screen, a browser can report a window with no room at all for a moment:
+    // keep the last size rather than shrink the field to nothing
+    if (!(width >= 50)) {
+        return;
+    }
 
     this.render.style.width  = (width + 8) + 'px';
     this.render.style.height = (width + 8) + 'px';
     this.canvas.setDimension(width, width, scale);
     this.effect.setDimension(width, width, scale);
 
-    if (this.og) {
-        // Chunky pixels: draw the trails at a low resolution and let CSS blow them up
-        var pixels = Math.max(1, Math.round(this.size * this.ogPixelsPerUnit));
-
-        this.background.setDimension(pixels, pixels, pixels / this.size, true);
+    // The lines are kept at the largest size the field has had, and only shown smaller:
+    // resizing the window (or going full screen and back) never blurs or loses them
+    if (lines !== this.background.element.width) {
+        this.background.setDimension(lines, lines, lines / this.size, true);
     } else {
-        this.background.setDimension(width, width, scale, true);
+        this.background.setScale(lines / this.size);
     }
 
     this.background.element.style.width  = width + 'px';
@@ -571,5 +612,10 @@ Game.prototype.onResize = function()
         if (typeof(avatar.input) !== 'undefined') {
             avatar.input.setWidth(x);
         }
+    }
+
+    // Resizing empties the heads' canvases: between rounds no frame would draw them again
+    if (this.started && !this.frame) {
+        this.drawIdle();
     }
 };

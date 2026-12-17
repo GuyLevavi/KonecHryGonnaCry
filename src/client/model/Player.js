@@ -56,6 +56,14 @@ Player.prototype.initControls = function()
 };
 
 /**
+ * Set both keys again, left then right
+ */
+Player.prototype.bindControls = function()
+{
+    PlayerControl.bindSequence(this.controls);
+};
+
+/**
  * Get controls mapping
  *
  * @return {Array}

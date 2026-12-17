@@ -46,10 +46,30 @@ BonusStack.prototype.apply = function(property, value)
             this.target.setRadius(Avatar.prototype.radius * Math.pow(2, value));
             break;
         case 'velocity':
-            this.target.setVelocity(value);
+            this.target.plainVelocity = value;
+            this.target.setVelocity(value * this.target.speedFactor);
             break;
+        case 'speed':
+            // Flash power-ups: each one doubles or halves the speed
+            this.target.speedFactor = Math.pow(Achtung.speedFactor, value);
+            this.target.setVelocity((this.target.plainVelocity || this.getDefaultProperty('velocity')) * this.target.speedFactor);
+            break;
+        case 'turn':
+            // Flash power-ups: each one widens or tightens the turning circle by 1.5
+            this.target.setTurnFactor(Math.pow(Achtung.turnFactor, value));
+            break;
+        case 'borderless':
+            this.target.setTunnel(value > 0);
+            break;
+        case 'directionInLoop':
+            this.target.directionInLoop = value;
+            this.target.updateBaseAngularVelocity();
+            this.target.setSquare(!value);
+            break;
+
         case 'inverse':
-            this.target.setInverse(value%2 !== 0);
+            // Like the Flash game, two Reverses at once do not cancel out
+            this.target.setInverse(value > 0);
             break;
         case 'invincible':
             this.target.setInvincible(value ? true : false);
@@ -84,7 +104,9 @@ BonusStack.prototype.getDefaultProperty = function(property)
         case 'radius':
         case 'hidden':
         case 'cheese':
-        case 'drunk':
+        case 'speed':
+        case 'turn':
+        case 'borderless':
             return 0;
         case 'velocity':
             return Avatar.prototype.velocity + (this.target.potatoBoost || 0);

@@ -7,6 +7,8 @@ function PlayerControl(value, icon)
 
     this.icon      = icon;
     this.listening = false;
+    this.pending   = false;
+    this.onDone    = null;
     this.mappers   = new Collection();
 
     this.start = this.start.bind(this);
@@ -98,6 +100,9 @@ PlayerControl.prototype.toggle = function()
  */
 PlayerControl.prototype.start = function()
 {
+    this.listening = true;
+    this.pending   = false;
+
     for (var i = this.mappers.items.length - 1; i >= 0; i--) {
         this.mappers.items[i].start();
     }
@@ -108,7 +113,62 @@ PlayerControl.prototype.start = function()
  */
 PlayerControl.prototype.stop = function()
 {
+    var wasListening = this.listening;
+
+    this.listening = false;
+
     for (var i = this.mappers.items.length - 1; i >= 0; i--) {
         this.mappers.items[i].stop();
     }
+
+    if (wasListening && this.onDone) {
+        var callback = this.onDone;
+        this.onDone = null;
+        callback();
+    }
+};
+
+/**
+ * Bind a set of controls one after the other, like the Flash game:
+ * every key waits for a new press, left first, then right.
+ * Called again while binding, it cancels.
+ *
+ * @param {Array} controls
+ */
+PlayerControl.bindSequence = function(controls)
+{
+    var binding = false, i;
+
+    for (i = 0; i < controls.length; i++) {
+        binding = binding || controls[i].listening || controls[i].pending;
+    }
+
+    for (i = 0; i < controls.length; i++) {
+        controls[i].onDone  = null;
+        controls[i].pending = false;
+        if (controls[i].listening) {
+            controls[i].stop();
+        }
+    }
+
+    if (binding) {
+        return;
+    }
+
+    for (i = 1; i < controls.length; i++) {
+        controls[i].pending = true;
+    }
+
+    var next = function (index) {
+        if (index >= controls.length) { return; }
+
+        controls[index].onDone = function () {
+            // The key that set this one must not also set the next one
+            setTimeout(function () { if (controls[index + 1] && controls[index + 1].pending) { next(index + 1); } }, 0);
+        };
+
+        controls[index].start();
+    };
+
+    next(0);
 };

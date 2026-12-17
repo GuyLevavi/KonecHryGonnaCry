@@ -82,11 +82,15 @@ Island.prototype.getBody = function(body)
  */
 Island.prototype.bodiesTouch = function(bodyA, bodyB)
 {
-    var distance = this.getDistance(bodyA.x, bodyA.y, bodyB.x, bodyB.y),
-        radius   = bodyA.radius + bodyB.radius,
-        match    = bodyA.match(bodyB);
+    var distance = this.getDistance(bodyA.x, bodyA.y, bodyB.x, bodyB.y);
 
-    return distance < radius && match;
+    if (bodyB.head && bodyA instanceof AvatarBody) {
+        return distance < Island.getExtent(bodyA) + Island.getExtent(bodyB) &&
+            bodyA.match(bodyB) &&
+            Island.headTouches(bodyA, bodyB);
+    }
+
+    return distance < bodyA.radius + bodyB.radius && bodyA.match(bodyB);
 };
 
 /**
@@ -102,10 +106,88 @@ Island.prototype.bodiesTouch = function(bodyA, bodyB)
  */
 Island.prototype.bodyInBound = function(body, fromX, fromY, toX, toY)
 {
-    return body.x + body.radius > fromX &&
-           body.x - body.radius < toX   &&
-           body.y + body.radius > fromY &&
-           body.y - body.radius < toY;
+    var extent = Island.getExtent(body);
+
+    return body.x + extent > fromX &&
+           body.x - extent < toX   &&
+           body.y + extent > fromY &&
+           body.y - extent < toY;
+};
+
+/**
+ * How far a body reaches from its point
+ *
+ * @param {Body} body
+ *
+ * @return {Number}
+ */
+Island.getExtent = function(body)
+{
+    return typeof(body.extent) === 'number' ? body.extent : body.radius;
+};
+
+/**
+ * Does a moving head touch a piece of line? Like the Flash collision test: the area the head
+ * swept this step (as wide as its line, less a quarter pixel each side) against the line's
+ * drawn area (flat ends). Head-on, a curve dies when its centre reaches the other line's edge;
+ * side by side, when the two lines' edges meet.
+ *
+ * @param {AvatarBody} line
+ * @param {Body} head
+ *
+ * @return {Boolean}
+ */
+Island.headTouches = function(line, head)
+{
+    var a = head.getBox();
+
+    if (line.segment) {
+        return Island.boxesTouch(a, {
+            x: line.centerX, y: line.centerY, ux: line.axisX, uy: line.axisY,
+            hl: line.halfLength, hw: line.radius
+        });
+    }
+
+    return Island.boxTouchesDisc(a, line.x, line.y, line.radius);
+};
+
+/**
+ * Two oriented boxes overlap (separating axis test)
+ *
+ * @return {Boolean}
+ */
+Island.boxesTouch = function(a, b)
+{
+    var dx = b.x - a.x, dy = b.y - a.y,
+        axes = [[a.ux, a.uy], [-a.uy, a.ux], [b.ux, b.uy], [-b.uy, b.ux]],
+        i, ax, ay, ra, rb;
+
+    for (i = 0; i < axes.length; i++) {
+        ax = axes[i][0]; ay = axes[i][1];
+        ra = a.hl * Math.abs(a.ux * ax + a.uy * ay) + a.hw * Math.abs(-a.uy * ax + a.ux * ay);
+        rb = b.hl * Math.abs(b.ux * ax + b.uy * ay) + b.hw * Math.abs(-b.uy * ax + b.ux * ay);
+        if (Math.abs(dx * ax + dy * ay) >= ra + rb) {
+            return false;
+        }
+    }
+
+    return true;
+};
+
+/**
+ * An oriented box overlaps a disc
+ *
+ * @return {Boolean}
+ */
+Island.boxTouchesDisc = function(a, x, y, radius)
+{
+    var dx = x - a.x, dy = y - a.y,
+        u  = dx * a.ux + dy * a.uy,
+        v  = -dx * a.uy + dy * a.ux,
+        cu = Math.max(-a.hl, Math.min(a.hl, u)),
+        cv = Math.max(-a.hw, Math.min(a.hw, v));
+
+    return (u - cu) * (u - cu) + (v - cv) * (v - cv) < radius * radius;
 };
 
 /**

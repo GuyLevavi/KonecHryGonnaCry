@@ -15,12 +15,12 @@
           nodejs = pkgs.nodejs_22;
           app = pkgs.buildNpmPackage {
             pname = "konec-hry";
-            version = "1.1.0";
+            version = "1.3.0";
             src = pkgs.lib.cleanSourceWith {
               src = ./.;
               filter = path: type:
                 let base = baseNameOf path; in
-                !(builtins.elem base [ "node_modules" "dist" "bin" "result" ".git" ]);
+                !(builtins.elem base [ "node_modules" "npm-cache" "dist" "bin" "result" ".git" ]);
             };
             inherit nodejs;
             npmDepsHash = "sha256-71vYSfgI3gZar7pGodno4GylgFAQ5vyWk7GhBMkeRsg=";

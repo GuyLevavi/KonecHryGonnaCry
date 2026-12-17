@@ -5,7 +5,7 @@
 
     h2 small {
         font-size: 13px;
-        color: #ff2d6f;
+        color: $header-background-from;
         text-transform: uppercase;
         margin-left: 8px;
     }
@@ -95,7 +95,7 @@
         &.active {
             background: #222;
             color: #fff;
-            border-bottom-color: #ff2d6f;
+            border-bottom-color: $header-background-from;
         }
 
         &.custom {

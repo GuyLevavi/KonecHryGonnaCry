@@ -20,7 +20,7 @@ vm.runInContext(files.map(f => readFileSync(join(root, f), 'utf8')).join('\n'), 
 vm.runInContext(`function resetConfig(config) {
     config.experiments = config.getDefaultExperiments();
     config.setArcade(false);
-    config.setOg(false);
+    config.setLook('curvytron');
     for (var bonus in config.bonuses) { config.bonuses[bonus] = true; }
 }`, ctx);
 
@@ -32,8 +32,10 @@ const makeGame = vm.runInContext(`(function (mode, players, options) {
     resetConfig(room.config);
     room.config.setMode(mode);
     room.config.setArcade(!!options.arcade);
-    if (typeof(options.mapSize) === 'number') { room.config.setVariable('mapSize', options.mapSize); }
+    // The mode tests were written on the old x1.2 default map; Achtung's default is x1
+    room.config.setVariable('mapSize', typeof(options.mapSize) === 'number' ? options.mapSize : 0.1);
     if (typeof(options.holeSize) === 'number') { room.config.setVariable('holeSize', options.holeSize); }
+    for (var rule in (options.rules || {})) { room.config.setVariable(rule, options.rules[rule] ? 1 : 0); }
     for (var i = 0; i < players; i++) { room.addPlayer(new Player({ id: i }, 'P' + i)); }
     var game = new Game(room);
     game.inRound = true;
@@ -50,12 +52,14 @@ const events = (game, name) => { const list = []; game.on(name, d => list.push(d
 const place = (avatar, x, y, angle) => { avatar.setPosition(x, y); avatar.setAngle(angle); };
 
 test('map size setting scales the map, and modes add their own factor', () => {
-    const base = makeGame('classic', 6).size;
-    assert.equal(base, Math.round(113.137 * 1.2), 'default map is x1.2');
-    assert.equal(makeGame('classic', 6, { mapSize: 0 }).size, 113);
-    assert.equal(makeGame('classic', 6, { mapSize: 1 }).size, 339);
-    assert.equal(makeGame('classic', 6, { mapSize: -1 }).size, 57);
-    assert.equal(makeGame('royale', 6).size, Math.round(113.137 * 1.2 * 1.6));
+    const field = 760 * 16 / 90;
+    assert.equal(new ctx.Room('m').config.getVariable('mapSize'), 0, 'new rooms: map size x1');
+    assert.equal(makeGame('classic', 6, { mapSize: 0 }).size, Math.round(field), 'Classic plays on Achtung\'s 760 px field');
+    assert.equal(makeGame('classic', 2, { mapSize: 0 }).size, Math.round(field), 'the same field for 2 or 6 players');
+    assert.equal(makeGame('classic', 6, { mapSize: 1 }).size, Math.round(field * 3));
+    assert.equal(makeGame('classic', 6, { mapSize: -1 }).size, Math.round(field / 2));
+    assert.equal(makeGame('swap', 6, { mapSize: 0 }).size, 113, 'other modes still grow with the players');
+    assert.equal(makeGame('royale', 6, { mapSize: 0 }).size, Math.round(113.137 * 1.6));
 });
 
 test('arcade bonuses only spawn with Extended Arcade on', () => {
@@ -92,8 +96,12 @@ test('royale zone plan shrinks every phase and ends at zero', () => {
     assert.equal(zone.done, false);
 });
 
-test('hot potato: appears after 1.5s, passes on contact, explodes the carrier', () => {
-    const game = makeGame('potato', 3);
+const V1_POTATO = { potatoHunt: false, potatoBlast: false };
+const V1_SWAP = { swapPreview: false, swapSpeedUp: false };
+const V1_ROYALE = { royaleFastStorm: false, royaleLoot: false, royaleRedeploy: false };
+
+test('hot potato (v1 rules): appears after 1.5s, passes on contact, explodes the carrier', () => {
+    const game = makeGame('potato', 3, { rules: V1_POTATO });
     const [a, b, c] = game.avatars.items;
     game.avatars.items.forEach(av => { av.velocity = 0; av.updateVelocities(); });
     place(a, 20, 20, 0); place(b, 60, 60, 0); place(c, 20, 60, 0);
@@ -123,6 +131,79 @@ test('hot potato: appears after 1.5s, passes on contact, explodes the carrier', 
     assert.equal(blasts.length, 1);
 });
 
+// Potato game with a holder already chosen, nothing moving
+const potatoGame = (players, rules) => {
+    const game = makeGame('potato', players, { rules });
+    game.avatars.items.forEach(av => { av.velocity = 0; av.updateVelocities(); });
+    game.avatars.items.forEach((av, i) => place(av, 15 + i * 30, 15, 0));
+    game.update(1600);
+    return game;
+};
+
+test('hot potato: the bomb hunts the nearest rival and shows the target', () => {
+    const game = potatoGame(3);
+    const [a, b, c] = game.avatars.items;
+    const modes = events(game, 'mode');
+    game.mode.setHolder(null); game.mode.give(a, 9000, true);
+    place(a, 50, 50, Math.PI / 2); place(b, 80, 50, 0); place(c, 50, 100, 0);
+    game.update(16);
+    assert.equal(game.mode.target, b, 'nearest rival is the target');
+    assert.ok(a.angle < Math.PI / 2, 'carrier turned towards the target');
+    assert.equal(modes.at(-1).target, b.id, 'clients are told who is hunted');
+    const off = potatoGame(3, { potatoHunt: false });
+    const h = off.mode.holder;
+    place(h, 50, 50, 1);
+    off.update(16);
+    assert.equal(h.angle, 1, 'no pull with the rule off');
+});
+
+test('hot potato: each blast shortens the next fuse, down to the minimum', () => {
+    const game = potatoGame(8);
+    const first = game.mode.fuseMax;
+    assert.equal(first, game.mode.huntFuseStart);
+    game.mode.blasts = 2;
+    assert.equal(game.mode.getNewFuse(), first - 2 * game.mode.huntFuseStep);
+    game.mode.blasts = 20;
+    assert.equal(game.mode.getNewFuse(), game.mode.huntFuseMin);
+    assert.equal(potatoGame(3, { potatoHunt: false }).mode.fuseMax, game.mode.fuseTime);
+});
+
+test('hot potato: the blast kills bystanders, credited to the carrier', () => {
+    const game = potatoGame(3);
+    const [a, b, c] = game.avatars.items;
+    const deaths = []; game.avatars.items.forEach(av => av.on('die', d => deaths.push([av, d])));
+    game.mode.setHolder(null); game.mode.give(a, 100, true); game.mode.cooldown = 1e9;
+    place(a, 50, 50, 0); place(b, 58, 50, 0); place(c, 90, 90, 0);
+    game.update(120);
+    assert.ok(!a.alive && !b.alive && c.alive);
+    const blast = deaths.find(([av]) => av === b)[1];
+    assert.equal(blast.reason, 'blast');
+    assert.equal(blast.killer, a);
+    const off = potatoGame(3, { potatoBlast: false });
+    const [x, y] = off.avatars.items;
+    off.mode.setHolder(null); off.mode.give(x, 100, true); off.mode.cooldown = 1e9;
+    place(x, 50, 50, 0); place(y, 58, 50, 0);
+    off.update(120);
+    assert.ok(!x.alive && y.alive, 'only the carrier dies with the rule off');
+});
+
+test('hot potato: no tag-back for 2s', () => {
+    const game = potatoGame(2);
+    const [a, b] = game.avatars.items;
+    game.mode.setHolder(null); game.mode.give(a, 8000, true); game.mode.cooldown = 0;
+    place(a, 50, 50, 0); place(b, 54, 50, 0);
+    game.update(16);
+    assert.equal(game.mode.holder, b, 'passed');
+    game.update(1100);
+    place(a, 50, 50, 0); place(b, 54, 50, 0);
+    game.update(16);
+    assert.equal(game.mode.holder, b, 'cannot pass straight back');
+    game.update(1000);
+    place(a, 50, 50, 0); place(b, 54, 50, 0);
+    game.update(16);
+    assert.equal(game.mode.holder, a, 'can pass back after the immunity');
+});
+
 test('black hole pulls curves and swallows them', () => {
     const game = makeGame('blackhole', 2);
     const [a, b] = game.avatars.items;
@@ -137,7 +218,7 @@ test('black hole pulls curves and swallows them', () => {
 });
 
 test('body swap: warns, then moves every living curve to the place of another one', () => {
-    const game = makeGame('swap', 3);
+    const game = makeGame('swap', 3, { rules: V1_SWAP });
     const modes = events(game, 'mode');
     game.avatars.items.forEach((av, i) => { place(av, 20 + i * 20, 50, i); av.velocity = 0; av.updateVelocities(); });
     const before = game.avatars.items.map(av => [av.x, av.y]);
@@ -151,6 +232,90 @@ test('body swap: warns, then moves every living curve to the place of another on
     assert.ok(game.avatars.items.every(av => av.alive), 'grace time protects the swap');
 });
 
+test('body swap: the warning shows the plan, and the swap follows it', () => {
+    const game = makeGame('swap', 4);
+    const modes = events(game, 'mode');
+    game.avatars.items.forEach((av, i) => { place(av, 20 + i * 20, 50, i); av.velocity = 0; av.updateVelocities(); });
+    const before = new Map(game.avatars.items.map(av => [av.id, [av.x, av.y]]));
+    game.update(game.mode.timer - 2900);
+    const warning = modes.at(-1);
+    assert.ok(warning.delay > 2000 && warning.plan.length === 4, '3s warning with a plan');
+    game.update(3000);
+    for (const [who, body] of warning.plan) {
+        assert.deepEqual([game.avatars.getById(who).x, game.avatars.getById(who).y], before.get(body));
+    }
+});
+
+test('body swap: a crash right after a swap is credited to the body\'s last owner', () => {
+    const game = makeGame('swap', 2);
+    const [a, b] = game.avatars.items;
+    const deaths = []; a.on('die', d => deaths.push(d));
+    game.avatars.items.forEach((av, i) => { place(av, 30 + i * 30, 50, 0); av.velocity = 0; av.updateVelocities(); });
+    game.update(game.mode.timer + 10);
+    game.update(500);
+    for (let i = 0; i < 10; i++) { game.world.addBody(new ctx.AvatarBody(a.x - 1 + i * 0.3, a.y, b)); }
+    a.printing = true; // drawing its line, not in a hole (a curve in a hole is not tested)
+    game.update(16);
+    assert.ok(!a.alive);
+    assert.equal(deaths[0].reason, 'setup');
+    assert.equal(deaths[0].killer, b);
+});
+
+test('body swap: swaps speed up, down to every 5s', () => {
+    const game = makeGame('swap', 2);
+    assert.equal(game.mode.getInterval(), 12000);
+    game.mode.count = 3;
+    assert.equal(game.mode.getInterval(), 7500);
+    game.mode.count = 50;
+    assert.equal(game.mode.getInterval(), 5000);
+    const off = makeGame('swap', 2, { rules: { swapSpeedUp: false } });
+    off.mode.count = 50;
+    assert.ok(off.mode.getInterval() >= 9000);
+});
+
+test('royale: fast storm starts closing after 10s and lasts about 2 minutes', () => {
+    const fast = makeGame('royale', 4).zone;
+    assert.equal(fast.segments[0][6], 10000);
+    const total = fast.segments.reduce((t, s) => t + s[6] + s[7], 0);
+    assert.ok(total > 100000 && total < 130000, 'total ' + total);
+    assert.equal(makeGame('royale', 4, { rules: V1_ROYALE }).zone.segments[0][6], 13000);
+});
+
+test('royale: loot only drops inside the next zone', () => {
+    const game = makeGame('royale', 4);
+    const zone = game.zone;
+    for (let i = 0; i < 30; i++) {
+        const [x, y] = game.bonusManager.getRandomPosition(ctx.BaseBonus.prototype.radius, game.bonusManager.bonusPopingMargin);
+        assert.ok(Math.hypot(x - zone.nextX, y - zone.nextY) <= Math.max(zone.nextRadius, 8) + 0.01, 'inside the next zone');
+    }
+});
+
+test('royale: an early death redeploys once on the zone edge, and holds the round', () => {
+    const game = makeGame('royale', 2);
+    const [a, b] = game.avatars.items;
+    const modes = events(game, 'mode');
+    game.avatars.items.forEach(av => { av.velocity = 0; av.updateVelocities(); });
+    place(a, game.zone.x, game.zone.y, 0); place(b, game.zone.x + 20, game.zone.y, 0);
+    game.kill(b, null, 0);
+    game.checkRoundEnd();
+    assert.ok(game.inRound, 'round held while b is on the way back');
+    game.update(4100);
+    assert.ok(b.alive, 'back');
+    assert.equal(modes.filter(m => m.type === 'redeploy').length, 2, 'announced, then placed');
+    const d = Math.hypot(b.x - game.zone.x, b.y - game.zone.y);
+    assert.ok(d > game.zone.radius * 0.6 && d < game.zone.radius, 'on the zone edge');
+    game.update(2100);
+    assert.ok(b.printManager.active, 'prints again after the ghost time');
+    game.kill(b, null, 0);
+    game.update(5000);
+    assert.ok(!b.alive, 'only once');
+    const late = makeGame('royale', 3);
+    late.update(31000);
+    late.kill(late.avatars.items[0], null, 0);
+    late.update(5000);
+    assert.ok(!late.avatars.items[0].alive, 'not after 30s');
+});
+
 test('bomb clears trails around the catcher', () => {
     const game = makeGame('classic', 2, { arcade: true });
     const [a] = game.avatars.items;
@@ -162,39 +327,19 @@ test('bomb clears trails around the catcher', () => {
     assert.ok(game.world.getBody(new ctx.Body(50, 30, 0.5)) === null);
 });
 
-test('hide and drunk apply to opponents and wear off', async () => {
+test('hide applies to opponents and wears off; Drunk is gone', async () => {
     const game = makeGame('classic', 2, { arcade: true });
     const [a, b] = game.avatars.items;
-    for (const Bonus of [ctx.BonusEnemyHide, ctx.BonusEnemyDrunk]) {
-        const bonus = new Bonus(0, 0);
-        bonus.id = Bonus.name;
-        bonus.duration = 20;
-        bonus.applyTo(a, game);
-    }
-    assert.equal(b.hidden, true); assert.equal(b.drunk, 1);
-    assert.equal(a.hidden, false); assert.equal(a.drunk, 0);
+    const bonus = new ctx.BonusEnemyHide(0, 0);
+    bonus.id = 'hide';
+    bonus.duration = 20;
+    bonus.applyTo(a, game);
+    assert.equal(b.hidden, true);
+    assert.equal(a.hidden, false);
     await new Promise(r => setTimeout(r, 60));
-    assert.equal(b.hidden, false); assert.equal(b.drunk, 0);
-});
-
-test('drunk steering reacts late, sober steering right away', () => {
-    const game = makeGame('classic', 2, { arcade: true });
-    const [a, b] = game.avatars.items;
-    place(a, 30, 30, 0); place(b, 60, 60, 0);
-    a.steer(1);
-    assert.ok(a.angularVelocity > 0, 'sober: turns at once');
-    a.steer(0);
-    const drunk = new ctx.BonusEnemyDrunk(0, 0);
-    drunk.id = 'drunk'; drunk.duration = 100000;
-    drunk.applyTo(b, game);
-    assert.equal(a.drunk, 1);
-    a.steer(1);
-    assert.equal(a.angularVelocity, 0, 'drunk: not yet');
-    a.update(a.drunkDelay / 2);
-    assert.equal(a.angularVelocity, 0, 'drunk: still not yet');
-    a.update(a.drunkDelay / 2 + 1);
-    assert.ok(a.angularVelocity > 0, 'drunk: turns after the delay');
-    clearTimeout(drunk.timeout);
+    assert.equal(b.hidden, false);
+    assert.equal(typeof(ctx.BonusEnemyDrunk), 'undefined');
+    assert.equal(game.room.config.bonusExists('BonusEnemyDrunk'), false);
 });
 
 test('cheese punches holes in opponents\' trails only', async () => {
@@ -216,15 +361,15 @@ test('cheese punches holes in opponents\' trails only', async () => {
     assert.ok(blasts.every(([, y, r]) => y !== 90 && r >= 2), 'holes are on opponent trails and wide enough');
 });
 
-test('hole size: smaller by default, adjustable, can be turned off', () => {
+test('hole size: Achtung by default, adjustable, can be turned off', () => {
     const holes = (holeSize) => {
         const game = makeGame('classic', 2, typeof(holeSize) === 'number' ? { holeSize } : {});
         const pm = game.avatars.items[0].printManager;
         return pm.holeFactor;
     };
-    assert.equal(holes(), 0.7);
+    assert.equal(holes(), 1);
     assert.ok(holes(1) > 1.5);
-    assert.ok(holes(-0.5) < 0.7 && holes(-0.5) > 0);
+    assert.ok(holes(-0.5) < 1 && holes(-0.5) > 0);
     assert.equal(holes(-1), 0);
     const game = makeGame('classic', 2, { holeSize: -1 });
     const [a] = game.avatars.items;
@@ -244,17 +389,17 @@ test('colors: named palette only, no duplicates, new players get the most differ
     const p = new ctx.Player({ id: 0 }, 'X', '#123456');
     assert.ok(ctx.Palette.has(p.color), 'unknown hex replaced by a palette color');
     assert.equal(p.setColor('#abcdef'), false);
-    assert.equal(p.setColor('#FF2800'), true);
-    assert.equal(p.color, '#ff2800');
+    assert.equal(p.setColor('#FF0000'), true);
+    assert.equal(p.color, '#ff0000');
     assert.equal(p.getColorName(), 'Fred');
     const used = [];
     for (let i = 0; i < 17; i++) { used.push(ctx.Palette.getFree(used)); }
     assert.equal(new Set(used).size, 17, 'every new player gets a different color');
-    assert.equal(used[0], '#ff2800');
-    assert.equal(ctx.Palette.closest('#fe0000'), '#ff2800');
-    room.addPlayer(new ctx.Player({ id: 1 }, 'A', '#ff2800'));
-    assert.equal(room.isColorAvailable('#FF2800'), false);
-    assert.equal(room.isColorAvailable('#00cb00'), true);
+    assert.equal(used[0], '#ff0000');
+    assert.equal(ctx.Palette.closest('#fe0000'), '#ff0000');
+    room.addPlayer(new ctx.Player({ id: 1 }, 'A', '#ff0000'));
+    assert.equal(room.isColorAvailable('#FF0000'), false);
+    assert.equal(room.isColorAvailable('#00ff00'), true);
 });
 
 test('closing walls makes a temporary zone, bubbles pop more bonuses', () => {

@@ -2,22 +2,29 @@
     <section id="game-wrapper">
         <aside id="game-infos">
             <header><a href="/#/" class="logo"><img src="images/logo.svg" alt="Konec Hry" id="logo" /> Konec Hry</a></header>
-            <div class="maxScore"><i class="icon-trophy"></i><span ng-if="game.room.config.mode != 'royale'">{{ game.maxScore }}</span></div>
-            <h3 title="{{ ::game.name }}">{{ ::game.name }}<small class="game-mode-name" ng-if="game.room.config.mode != 'classic'"> {{ ::game.room.config.getModeInfo().name }}</small></h3>
-
-            <span id="sound" class="btn-toggle sound pull-right" ng-class="{ active: sound.active }" ng-click="toggleSound()">
-                <i class="icon-volume"></i>
-            </span>
-            <span id="radio-sound" class="btn-toggle radio-sound pull-right" ng-class="{ active: radio.enabled }" ng-click="toggleRadio()">
-                <i class="icon-radio"></i>
-            </span>
+            <div class="maxScore">
+                <span class="goal-label">goal</span>
+                <span class="goal-number" ng-if="game.room.config.mode != 'royale'">{{ game.maxScore }}</span>
+                <span class="goal-number" ng-if="game.room.config.mode == 'royale'"><i class="icon-trophy"></i></span>
+                <span class="goal-diff" ng-if="game.room.config.mode != 'royale'">2 points diff</span>
+            </div>
+            <div class="room-line">
+                <h3 title="{{ ::game.name }}" dir="auto">{{ ::game.name }}<small class="game-mode-name" ng-if="game.room.config.mode != 'classic'"> {{ ::game.room.config.getModeInfo().name }}</small></h3>
+                <span id="radio-sound" class="btn-toggle radio-sound" ng-class="{ active: radio.enabled }" ng-click="toggleRadio()" title="Music">
+                    <i class="icon-radio"></i>
+                </span>
+                <span id="sound" class="btn-toggle sound" ng-class="{ active: sound.active }" ng-click="toggleSound()" title="Sound">
+                    <i class="icon-volume"></i>
+                </span>
+            </div>
 
             <div class="game-players" ng-controller="PlayerListController">
                 <div ng-repeat="avatar in ::avatars track by avatar.id" id="avatar-{{ ::avatar.id }}" class="player" style="--og-color: {{ ::avatar.player.color }};">
                     <span class="line-color-preview" style="background-color: {{ ::avatar.player.color }};"></span>
                     <span class="arrow" style="border-left-color: {{ ::avatar.player.color }};" ng-if="avatar.local"></span>
                     <span class="round-points" id="avatar-round-score-{{ ::avatar.id }}"></span>
-                    <span class="player-name" title="{{ ::avatar.name }}">{{ ::avatar.name }}</span>
+                    <span class="player-name" title="{{ ::avatar.name }}" dir="auto">{{ ::avatar.name }}</span>
+                    <span class="jumps" id="avatar-jumps-{{ ::avatar.id }}"></span>
                     <span class="score" id="avatar-score-{{ ::avatar.id }}">0</span>
                 </div>
             </div>
@@ -36,6 +43,7 @@
             </footer>
 
             <div class="room-chat" ng-controller="ChatController">
+                <button type="button" class="chat-toggle" ng-click="toggleChat()">{{ chatHidden ? '▸ Show chat' : '▾ Hide chat' }}</button>
                 <div class="chat-wrapper" ng-include="'js/views/chat/chat.html'"></div>
             </div>
         </aside>

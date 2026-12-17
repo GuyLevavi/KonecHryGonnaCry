@@ -69,15 +69,18 @@
                             <input type="text" ng-model="player.name" ng-blur="setName(player)" class="form-control player-name" name="name" maxlength="{{ ::nameMaxLength }}" />
                         </td>
                         <td class="col-color">
-                            <select ng-model="player.color" ng-change="setColor(player)" class="form-control player-color color-select" name="color" style="border-color: {{ player.color }}; color: {{ player.color }};">
-                                <option ng-repeat="entry in ::palette track by entry.color" value="{{ ::entry.color }}" ng-disabled="!isColorFree(entry.color, player)" ng-selected="entry.color == player.color" style="color: {{ ::entry.color }};">&#9679; {{ ::entry.name }}</option>
-                            </select>
+                            <div class="color-picker" ng-init="picker = { open: false }">
+                                <button type="button" class="form-control player-color color-current" ng-click="picker.open = !picker.open" style="border-color: {{ player.color }}; color: {{ player.color }};">&#9679; {{ player.getColorName() }}</button>
+                                <div class="color-grid" ng-if="picker.open">
+                                    <span ng-repeat="entry in ::palette track by entry.color" class="swatch" ng-class="{ 'active': entry.color == player.color, 'taken': !isColorFree(entry.color, player) }" title="{{ ::entry.name }}" style="background-color: {{ ::entry.color }};" ng-click="pickColor(player, entry.color) && (picker.open = false)"></span>
+                                </div>
+                            </div>
                         </td>
                         <td class="col-keys">
                             <button class="btn btn-default control"
                                 ng-repeat="control in ::player.controls track by $index"
-                                ng-click="control.toggle()"
-                                ng-class="{ 'active': control.mapper.listening }"
+                                ng-click="player.bindControls()"
+                                ng-class="{ 'active': control.mapper.listening || control.pending }"
                             >
                                 {{ control.mapper.view }}
                             </button>

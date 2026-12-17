@@ -2,14 +2,14 @@
 /// BASE
 ///////////////////////////
 $font-raleway: "Lato", "Helvetica Neue", "Helvetica";
-$background-color: #F3F3F3;
+$background-color: #000;
 $base-font-family: $font-raleway;
 $base-font-size: 18px;
 $base-line-height: $base-font-size * 1.75; // 26px
 $base-font-weight: 300;
-$text-color: #666;
+$text-color: #bbb;
 $link-color: $text-color;
-$link-hover-color: darken($text-color, 25%);
+$link-hover-color: #ffff00;
 $container-max-width: 1200px;
 $base-margin: 20px;
 $bold-font-weight: 700;
@@ -93,8 +93,8 @@ $header-background-6-from: #ff8069;
 $header-background-6-to: #ff6e90;
 
 // Konec Hry brand gradient
-$header-background-from: #ff2d6f;
-$header-background-to: #7b2cff;
+$header-background-from: #ffff00;
+$header-background-to: #ffff00;
 
 $header-color: #FFF;
 $game-header-height: 120px;
@@ -290,7 +290,7 @@ $hr-border:                     #DDD;
 /// GAME
 ///////////////////////////
 $game-background:               #222;
-$aside-width:                   375px;
+$aside-width:                   240px;
 $aside-border-size:             4px;
 $aside-background:              $game-background;
 

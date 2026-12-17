@@ -14,7 +14,7 @@ DefaultPreset.prototype.constructor = DefaultPreset;
  *
  * @type {String}
  */
-DefaultPreset.prototype.name = 'All';
+DefaultPreset.prototype.name = 'Curvytron';
 
 /**
  * Bonuses
@@ -37,7 +37,6 @@ DefaultPreset.prototype.bonuses = [
     'BonusSelfBomb',
     'BonusEnemyHide',
     'BonusEnemyCheese',
-    'BonusEnemyDrunk',
     'BonusGameClosingWalls',
     'BonusGameBubbles'
 ];

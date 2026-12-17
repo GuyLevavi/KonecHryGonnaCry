@@ -9,10 +9,15 @@ function BonusManager(game, bonuses, rate)
 
     this.world           = new World(this.game.size, 1);
     this.popingTimeout   = null;
-    this.bonusTypes      = bonuses;
+    this.flashInterval   = null;
+    this.morePowerUps    = false;
+    // Flash power-ups spawn the Flash way (each one on its own every frame); the rest on Curvytron's timer
+    this.flashTypes      = bonuses.filter(function (type) { return type.prototype.chance > 0; });
+    this.bonusTypes      = bonuses.filter(function (type) { return !(type.prototype.chance > 0); });
     this.bonusPopingTime = this.bonusPopingTime - ((this.bonusPopingTime/2) * rate);
 
     this.popBonus = this.popBonus.bind(this);
+    this.flashFrame = this.flashFrame.bind(this);
 }
 
 BonusManager.prototype = Object.create(BaseBonusManager.prototype);
@@ -30,6 +35,75 @@ BonusManager.prototype.start = function()
     if (this.bonusTypes.length) {
         this.popingTimeout = setTimeout(this.popBonus, this.getRandomPopingTime());
     }
+
+    if (this.flashTypes.length) {
+        this.flashInterval = setInterval(this.flashFrame, 1000 / Achtung.fps);
+    }
+};
+
+/**
+ * One Flash frame: every power-up type gets its own roll, 1 in (chance * fps), or four times
+ * likelier while "More" is on. No cap and no overlap check, like the original.
+ */
+BonusManager.prototype.flashFrame = function()
+{
+    // Nothing new appears once the round is over: the Flash game freezes
+    if (!this.game.inRound) { return; }
+
+    var types = this.getFlashSpawns(Math.random), i;
+
+    for (i = 0; i < types.length; i++) {
+        this.spawnFlash(types[i]);
+    }
+};
+
+/**
+ * Which Flash power-ups spawn this frame
+ *
+ * @param {Function} random
+ *
+ * @return {Array}
+ */
+BonusManager.prototype.getFlashSpawns = function(random)
+{
+    var factor = this.morePowerUps ? Achtung.morePowerUps : 1,
+        spawns = [],
+        i;
+
+    for (i = 0; i < this.flashTypes.length; i++) {
+        if (random() < factor / this.flashTypes[i].prototype.chance / Achtung.fps) {
+            spawns.push(this.flashTypes[i]);
+        }
+    }
+
+    return spawns;
+};
+
+/**
+ * Spawn a Flash power-up anywhere on the field, at least its radius from the walls
+ *
+ * @param {Function} BonusType
+ *
+ * @return {Boolean}
+ */
+BonusManager.prototype.spawnFlash = function(BonusType)
+{
+    var radius = BonusType.prototype.radius;
+
+    return this.add(new BonusType(
+        this.game.world.getRandomPoint(radius),
+        this.game.world.getRandomPoint(radius)
+    ));
+};
+
+/**
+ * "More" power-up on or off
+ *
+ * @param {Boolean} more
+ */
+BonusManager.prototype.setMorePowerUps = function(more)
+{
+    this.morePowerUps = more ? true : false;
 };
 
 /**
@@ -41,6 +115,12 @@ BonusManager.prototype.stop = function()
         this.popingTimeout = clearTimeout(this.popingTimeout);
     }
 
+    if (this.flashInterval) {
+        this.flashInterval = clearInterval(this.flashInterval);
+    }
+
+    this.morePowerUps = false;
+
     BaseBonusManager.prototype.stop.call(this);
 };
 
@@ -49,6 +129,7 @@ BonusManager.prototype.stop = function()
  */
 BonusManager.prototype.clear = function()
 {
+    this.morePowerUps = false;
     this.world.clear();
     BaseBonusManager.prototype.clear.call(this);
 };
@@ -61,7 +142,9 @@ BonusManager.prototype.popBonus = function ()
     if (this.bonusTypes.length) {
         this.popingTimeout = setTimeout(this.popBonus, this.getRandomPopingTime());
 
-        this.spawnRandom();
+        if (this.game.inRound) {
+            this.spawnRandom();
+        }
     }
 };
 

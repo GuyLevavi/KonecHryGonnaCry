@@ -95,7 +95,7 @@ Chat.prototype.setElement = function(element)
 {
     this.element = element;
     this.element.addEventListener('scroll', this.onActivity);
-    setTimeout(this.scrollDown, 0);
+    this.scrollDownSoon();
 };
 
 /**
@@ -107,8 +107,12 @@ Chat.prototype.addMessage = function(message)
 {
     this.sources.add(message);
 
-    if (BaseChat.prototype.addMessage.call(this, message) && this.auto) {
-        this.scrollDown();
+    // Follow new messages unless the reader has scrolled up. Measure before the message is added,
+    // then scroll once the page has drawn it.
+    var follow = this.isAtBottom();
+
+    if (BaseChat.prototype.addMessage.call(this, message) && follow) {
+        this.scrollDownSoon();
     }
 };
 
@@ -131,6 +135,29 @@ Chat.prototype.scrollDown = function()
     if (this.element) {
         this.element.scrollTop = this.element.scrollHeight;
     }
+};
+
+/**
+ * Scroll down after the new message is on the page
+ */
+Chat.prototype.scrollDownSoon = function()
+{
+    setTimeout(this.scrollDown, 0);
+    setTimeout(this.scrollDown, 60);
+};
+
+/**
+ * Is the feed scrolled to (or near) the bottom?
+ *
+ * @return {Boolean}
+ */
+Chat.prototype.isAtBottom = function()
+{
+    if (!this.element || !this.element.clientHeight) {
+        return true;
+    }
+
+    return this.element.scrollHeight - this.element.scrollTop - this.element.clientHeight < 40;
 };
 
 /**
@@ -233,7 +260,7 @@ Chat.prototype.onRoomMaster = function(e)
 Chat.prototype.onActivity = function(e)
 {
     if (this.element) {
-        this.auto = this.element.scrollTop === this.element.scrollHeight - this.element.clientHeight;
+        this.auto = this.isAtBottom();
     }
 };
 

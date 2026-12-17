@@ -229,6 +229,11 @@ BaseGame.prototype.setSize = function()
  */
 BaseGame.prototype.getSize = function(players)
 {
+    if (this.room.config.getMode() === 'classic') {
+        // Achtung's field: 760 x 760 px, the same for 2 or 6 players
+        return Math.round(Achtung.toUnits(Achtung.field) * this.room.config.getMapSizeFactor());
+    }
+
     var square = this.perPlayerSize * this.perPlayerSize,
         size   = Math.sqrt(square + ((players - 1) * square / 5));
 

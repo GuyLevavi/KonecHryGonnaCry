@@ -1,5 +1,5 @@
 /**
- * Experiment: one extra (portals, guns, echoes, jump, revenge riders...), run by the ExperimentManager.
+ * Experiment: one extra (Jump or Awards), run by the ExperimentManager.
  *
  * @param {ExperimentManager} manager
  */
@@ -15,20 +15,6 @@ function Experiment(manager)
  * @type {String}
  */
 Experiment.prototype.name = 'experiment';
-
-/**
- * Pickup type this experiment drops on the map, or null
- *
- * @type {String|null}
- */
-Experiment.prototype.pickup = null;
-
-/**
- * Pickup weight: 1 is normal, under 1 is rarer
- *
- * @type {Number}
- */
-Experiment.prototype.pickupWeight = 1;
 
 /**
  * New round: reset everything
@@ -53,33 +39,13 @@ Experiment.prototype.onStop = function() {};
 Experiment.prototype.update = function(step) {};
 
 /**
- * A curve caught this experiment's pickup
- *
- * @param {Avatar} avatar
- */
-Experiment.prototype.onPickup = function(avatar) {};
-
-/**
  * A curve died
  *
  * @param {Avatar} victim
- * @param {Avatar|null} killer
+ * @param {Avatar|null} killer Whose trail it was (can be the victim)
  * @param {String|null} reason
  */
 Experiment.prototype.onKill = function(victim, killer, reason) {};
-
-/**
- * Can this experiment save a curve from crashing into a body?
- *
- * @param {Avatar} avatar
- * @param {Body} body
- *
- * @return {Boolean}
- */
-Experiment.prototype.absorb = function(avatar, body)
-{
-    return false;
-};
 
 /**
  * Steering input (also from dead players)
