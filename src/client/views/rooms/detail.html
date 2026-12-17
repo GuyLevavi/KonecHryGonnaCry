@@ -5,6 +5,12 @@
             <i class="icon-params" ng-click="toggleParameters()" ng-class="{'active': displayParameters}"></i>
         </h2>
 
+        <div class="invite" ng-if="inviteLink">
+            <label for="invite-link" class="invite-label">Invite friends</label>
+            <input type="text" id="invite-link" class="form-control invite-link" readonly ng-value="inviteLink" onclick="this.select()" />
+            <button type="button" class="btn btn-default invite-copy" ng-click="copyInvite()">{{ inviteCopied ? 'Copied!' : 'Copy link' }}</button>
+        </div>
+
         <div id="room-parameters" ng-controller="RoomConfigController" ng-if="displayParameters">
             <ng-include src="'js/views/rooms/parameters.html'"></ng-include>
         </div>
@@ -101,7 +107,7 @@
                             </button>
                         </td>
                         <td class="col-icon">
-                            <span ng-if="!player.client.active" class="icon inactive icon-clock pull-left"></span>
+                            <span ng-if="!player.client.active || player.held" class="icon inactive icon-clock pull-left" title="{{ player.held ? 'Reconnecting...' : 'Away' }}"></span>
                             <span ng-if="player.isMaster()" class="icon icon-crown pull-left"></span>
                         </td>
                         <td class="col-player">

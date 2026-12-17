@@ -278,11 +278,51 @@
             }
         }
 
+        .join-requests {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+
+            .join-request {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin-bottom: 8px;
+                padding: 10px 14px;
+                background: rgba(0, 0, 0, 0.85);
+                border: 1px solid rgba(255, 255, 255, 0.5);
+                color: #FFF;
+                font-size: 15px;
+            }
+
+            .join-name {
+                font-weight: 700;
+            }
+        }
+
         .spectating {
             position: absolute;
             top: 20px;
             width: 100%;
             z-index: 120;
+
+            .btn-ask-join {
+                margin: 10px auto;
+                font-size: 16px;
+                color: #FFF;
+                background: rgba(0, 0, 0, 0.6);
+                border-color: #FFF;
+            }
+
+            p {
+                opacity: 0.75;
+            }
+
+            .join-error {
+                color: #FFD54A;
+                opacity: 1;
+            }
 
             h2 {
                 font-size: 26px;
@@ -817,4 +857,37 @@
     85% { border-color: rgba(255, 255, 0, 0.776); }
     90% { border-color: rgba(255, 255, 0, 0.89); }
     95% { border-color: rgba(255, 255, 0, 1.0); }
+}
+
+#game-infos {
+    .host-controls {
+        padding: 8px 10px;
+
+        .btn {
+            color: #FFF;
+            background: transparent;
+            border-color: rgba(255, 255, 255, 0.6);
+            padding: 4px 10px;
+        }
+
+        .confirm-stop span {
+            display: block;
+            color: #FFF;
+            margin-bottom: 6px;
+        }
+
+        .btn-stop-confirm {
+            border-color: #FF5A5A;
+            color: #FF8A8A;
+        }
+    }
+
+    .player.away {
+        opacity: 0.45;
+    }
+
+    .player.reconnecting .player-name::after {
+        content: ' (reconnecting)';
+        font-size: 0.8em;
+    }
 }

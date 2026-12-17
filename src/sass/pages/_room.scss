@@ -1,5 +1,32 @@
 .room {
 
+    .invite {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 20px 0;
+
+        .invite-label {
+            margin: 0;
+            color: #FFF;
+            font-weight: 400;
+            white-space: nowrap;
+        }
+
+        .invite-link {
+            flex: 1;
+            min-width: 0;
+            color: #FFF;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            cursor: text;
+        }
+
+        .invite-copy {
+            white-space: nowrap;
+        }
+    }
+
     .touch {
         text-align: center;
         margin: 20px;

@@ -6,7 +6,7 @@ curvytronApp.service('Profile', ['$rootScope', Profile]);
 curvytronApp.service('SoundManager', ['Profile', SoundManager]);
 curvytronApp.service('ActivityWatcher', ['SocketClient', ActivityWatcher]);
 curvytronApp.service('RoomRepository', ['SocketClient', RoomRepository]);
-curvytronApp.service('GameRepository', ['SocketClient', 'RoomRepository', 'SoundManager', GameRepository]);
+curvytronApp.service('GameRepository', ['SocketClient', 'RoomRepository', 'SoundManager', 'Profile', GameRepository]);
 curvytronApp.service('Chat', ['SocketClient', 'RoomRepository', Chat]);
 curvytronApp.service('Radio', ['Profile', Radio]);
 curvytronApp.service('Notifier', ['SoundManager', 'ActivityWatcher', Notifier]);
@@ -31,7 +31,7 @@ curvytronApp.controller(
 );
 curvytronApp.controller(
     'GameController',
-    ['$scope', '$routeParams', '$location', 'SocketClient', 'GameRepository', 'Chat', 'Radio', 'SoundManager', GameController]
+    ['$scope', '$routeParams', '$location', 'SocketClient', 'GameRepository', 'Chat', 'Radio', 'SoundManager', 'Profile', GameController]
 );
 curvytronApp.controller(
     'ChatController',

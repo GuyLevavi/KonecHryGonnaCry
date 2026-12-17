@@ -57,6 +57,7 @@ function RoomController($scope, $routeParams, $location, client, repository, pro
     this.onLaunchCancel   = this.onLaunchCancel.bind(this);
     this.launch           = this.launch.bind(this);
     this.start            = this.start.bind(this);
+    this.copyInvite       = this.copyInvite.bind(this);
 
     this.$scope.$on('$destroy', this.leaveRoom);
 
@@ -80,6 +81,9 @@ function RoomController($scope, $routeParams, $location, client, repository, pro
     this.$scope.displayParameters = false;
     this.$scope.$parent.profile   = true;
     this.$scope.launching         = false;
+    this.$scope.copyInvite        = this.copyInvite;
+    this.$scope.inviteCopied      = false;
+    this.$scope.inviteLink        = null;
 
     this.repository.start();
     gamepadListener.start();
@@ -124,7 +128,9 @@ RoomController.prototype.onJoined = function(result)
         this.$scope.room = this.room;
 
         this.attachEvents();
+        this.takeBackPlayers();
         this.addProfileUser();
+        this.updateInviteLink();
         this.requestDigestScope();
     } else {
         console.error('Could not join room %s: %s', result.name, result.error);
@@ -280,7 +286,85 @@ RoomController.prototype.kickPlayer = function(player)
 RoomController.prototype.onConfigOpen = function(e)
 {
     this.$location.search('password', this.room.config.password);
+    this.updateInviteLink();
     this.applyScope();
+};
+
+/**
+ * Players the room kept for us (we left or lost the connection): set them up as ours again
+ */
+RoomController.prototype.takeBackPlayers = function()
+{
+    var players = this.room.getLocalPlayers();
+
+    for (var player, i = players.items.length - 1; i >= 0; i--) {
+        player = players.items[i];
+        player.profile = this.profile.name === player.name;
+
+        if (player.profile) {
+            this.profile.on('change', this.updateProfile);
+            this.setProfileControls(player);
+        }
+    }
+
+    if (!players.isEmpty()) {
+        this.updateCurrentMessage();
+    }
+};
+
+/**
+ * Update the invite link
+ */
+RoomController.prototype.updateInviteLink = function()
+{
+    this.$scope.inviteLink   = this.repository.getInviteLink();
+    this.$scope.inviteCopied = false;
+};
+
+/**
+ * Copy the invite link
+ */
+RoomController.prototype.copyInvite = function()
+{
+    var controller = this,
+        link = this.repository.getInviteLink(),
+        done = function () {
+            controller.$scope.inviteCopied = true;
+            controller.digestScope();
+        };
+
+    if (!link) { return; }
+
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(link).then(done, function () { controller.copyInviteFallback(link, done); });
+    } else {
+        this.copyInviteFallback(link, done);
+    }
+};
+
+/**
+ * Copy without the clipboard API (plain http on a LAN)
+ *
+ * @param {String} link
+ * @param {Function} done
+ */
+RoomController.prototype.copyInviteFallback = function(link, done)
+{
+    var input = document.getElementById('invite-link');
+
+    if (!input) { return; }
+
+    input.value = link;
+    input.focus();
+    input.select();
+
+    try {
+        if (document.execCommand('copy')) {
+            done();
+        }
+    } catch (error) {
+        // The link stays selected: Ctrl+C copies it
+    }
 };
 
 /**
@@ -462,6 +546,9 @@ RoomController.prototype.start = function(e)
  */
 RoomController.prototype.addProfileUser = function()
 {
+    // During a game, joining is up to the host: the game page has the "Ask to join" button
+    if (this.room.inGame) { return; }
+
     if (this.room.isNameAvailable(this.profile.name)) {
         this.profile.on('change', this.updateProfile);
         this.addPlayer(this.profile.name, this.profile.color);

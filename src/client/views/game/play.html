@@ -19,13 +19,22 @@
             </div>
 
             <div class="game-players" ng-controller="PlayerListController">
-                <div ng-repeat="avatar in ::avatars track by avatar.id" id="avatar-{{ ::avatar.id }}" class="player" style="--og-color: {{ ::avatar.player.color }};">
+                <div ng-repeat="avatar in avatars track by avatar.id" id="avatar-{{ ::avatar.id }}" class="player" ng-class="{ away: !avatar.present, reconnecting: avatar.player.held }" title="{{ avatar.player.held ? 'Lost the connection: waiting for them to come back' : '' }}" style="--og-color: {{ ::avatar.player.color }};">
                     <span class="line-color-preview" style="background-color: {{ ::avatar.player.color }};"></span>
                     <span class="arrow" style="border-left-color: {{ ::avatar.player.color }};" ng-if="avatar.local"></span>
                     <span class="round-points" id="avatar-round-score-{{ ::avatar.id }}"></span>
                     <span class="player-name" title="{{ ::avatar.name }}" dir="auto">{{ ::avatar.name }}</span>
                     <span class="jumps" id="avatar-jumps-{{ ::avatar.id }}"></span>
                     <span class="score" id="avatar-score-{{ ::avatar.id }}">0</span>
+                </div>
+            </div>
+
+            <div class="host-controls" ng-if="master && game.started">
+                <button type="button" class="btn btn-default btn-stop-game" ng-if="!host.confirmStop" ng-click="host.confirmStop = true">Stop game</button>
+                <div class="confirm-stop" ng-if="host.confirmStop">
+                    <span>Stop for everyone and go back to the room?</span>
+                    <button type="button" class="btn btn-default btn-stop-confirm" ng-click="stopGame()">Stop</button>
+                    <button type="button" class="btn btn-default" ng-click="host.confirmStop = false">Keep playing</button>
                 </div>
             </div>
 
@@ -56,6 +65,23 @@
                     <li class="one-message"></li>
                     <li class="one-message"></li>
                 </ul>
+            </div>
+
+            <div class="spectating" ng-if="spectating && game.started">
+                <h2><i class="icon-viewer"></i> You are watching</h2>
+                <p ng-if="join.state !== 'pending'">Want in? Ask the host: you play from the next round.</p>
+                <button type="button" class="btn btn-default btn-ask-join" ng-if="!join.state" ng-click="askToJoin()">Ask to join</button>
+                <p ng-if="join.state === 'pending'">Waiting for the host to let you in...</p>
+                <p class="join-error" ng-if="join.error">{{ join.error }}</p>
+            </div>
+
+            <div class="join-requests" ng-if="master && joinRequests.length">
+                <div class="join-request" ng-repeat="request in joinRequests track by request.id">
+                    <span class="join-name" style="color: {{ request.color }}">{{ request.name }}</span>
+                    <span class="join-text">wants to join</span>
+                    <button type="button" class="btn btn-default btn-join-accept" ng-click="answerJoin(request, true)">Let in</button>
+                    <button type="button" class="btn btn-default btn-join-deny" ng-click="answerJoin(request, false)">No</button>
+                </div>
             </div>
 
             <div class="waiting" ng-if="!spectating && !game.isReady()" ng-controller="WaitingController">

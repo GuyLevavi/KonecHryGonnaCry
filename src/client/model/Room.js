@@ -58,8 +58,10 @@ Room.prototype.getGameUrl = function()
  */
 Room.prototype.closeGame = function()
 {
+    this.inGame = false;
+
     for (var i = this.players.items.length - 1; i >= 0; i--) {
-        if (!this.players.items[i].avatar.present) {
+        if (this.players.items[i].avatar && !this.players.items[i].avatar.present) {
             this.removePlayer(this.players.items[i]);
         }
     }
