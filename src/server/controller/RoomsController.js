@@ -109,14 +109,40 @@ RoomsController.prototype.emitAllRooms = function(client)
  */
 RoomsController.prototype.onCreateRoom = function(client, data, callback)
 {
-    var name = data.name.substr(0, Room.prototype.maxLength).trim(),
-        room = this.repository.create(name);
+    var name     = this.getName(data),
+        existing = name ? this.repository.get(name) : null,
+        room     = existing || this.repository.create(name);
 
+    // A room by that name already there: go to it instead of failing
     callback(room ? {success: true, room: room.serialize(false)} : {success: false});
 
-    if (room) {
+    if (room && !existing) {
         this.emit('room:new', {room: room});
     }
+};
+
+/**
+ * Clean room name from client data
+ *
+ * @param {Object} data
+ *
+ * @return {String}
+ */
+RoomsController.prototype.getName = function(data)
+{
+    return data && typeof(data.name) === 'string' ? data.name.substr(0, Room.prototype.maxLength).trim() : '';
+};
+
+/**
+ * Clean client token from client data: it lets a player who left take their place back
+ *
+ * @param {Object} data
+ *
+ * @return {String|null}
+ */
+RoomsController.prototype.getToken = function(data)
+{
+    return data && typeof(data.token) === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(data.token) ? data.token : null;
 };
 
 /**
@@ -128,15 +154,27 @@ RoomsController.prototype.onCreateRoom = function(client, data, callback)
  */
 RoomsController.prototype.onJoinRoom = function(client, data, callback)
 {
-    var room = this.repository.get(data.name);
+    var name = this.getName(data),
+        room = name ? this.repository.get(name) : null;
+
+    client.token = this.getToken(data);
+
+    if (!room && name) {
+        // Invite links and links to a room that closed since: open it again
+        room = this.repository.create(name);
+
+        if (room) {
+            this.emit('room:new', {room: room});
+        }
+    }
 
     if (!room) {
-        return callback({success: false, error: 'Unknown room "' + data.name + '".'});
+        return callback({success: false, error: 'Unknown room "' + name + '".'});
     }
 
     var password = typeof(data.password) !== 'undefined' ? data.password : null;
 
-    if (!room.config.allow(password)) {
+    if (!room.config.allow(password) && !room.controller.knows(client.token)) {
         return callback({success: false, error: 'Wrong password.'});
     }
 
@@ -174,7 +212,7 @@ RoomsController.prototype.onRoomClose = function(data)
     room.removeListener('game:end', this.onRoomGame);
     room.removeListener('player:join', this.onRoomPlayer);
     room.removeListener('player:leave', this.onRoomPlayer);
-    room.config.on('room:config:open', this.onRoomConfigOpen);
+    room.config.removeListener('room:config:open', this.onRoomConfigOpen);
 
     this.socketGroup.addEvent('room:close', {name: room.name});
 };

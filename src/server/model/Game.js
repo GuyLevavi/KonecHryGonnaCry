@@ -243,6 +243,78 @@ Game.prototype.removeAvatar = function(avatar)
 };
 
 /**
+ * Add a curve for a player who joins the game in progress: it plays from the next round
+ *
+ * @param {Avatar} avatar
+ */
+Game.prototype.addAvatar = function(avatar)
+{
+    if (!this.avatars || this.avatars.exists(avatar)) { return false; }
+
+    avatar.clear();
+    avatar.printManager.holeFactor = this.room.config.getHoleSizeFactor();
+    avatar.on('point', this.onPoint);
+    avatar.ready   = true;
+    avatar.alive   = false;
+    avatar.present = true;
+    avatar.spawned = false;
+
+    this.avatars.add(avatar);
+    this.emit('player:join', {player: avatar.player});
+
+    return true;
+};
+
+/**
+ * A player who left comes back: their curve plays again from the next round
+ *
+ * @param {Avatar} avatar
+ */
+Game.prototype.returnAvatar = function(avatar)
+{
+    if (!avatar || !this.avatars || !this.avatars.exists(avatar) || avatar.present) { return false; }
+
+    avatar.present = true;
+    avatar.ready   = true;
+    avatar.alive   = false;
+    this.emit('player:return', {player: avatar.player});
+
+    return true;
+};
+
+/**
+ * How many players the room is waiting for (left during the game, may come back)
+ *
+ * @return {Number}
+ */
+Game.prototype.countHeld = function()
+{
+    return this.room.controller && this.room.controller.held ? this.room.controller.held.count() : 0;
+};
+
+/**
+ * Start the round loop (not once the game is over)
+ */
+Game.prototype.start = function()
+{
+    if (!this.ended) {
+        BaseGame.prototype.start.call(this);
+    }
+};
+
+/**
+ * New round (not once the game is over)
+ *
+ * @param {Number} time
+ */
+Game.prototype.newRound = function(time)
+{
+    if (!this.ended) {
+        BaseGame.prototype.newRound.call(this, time);
+    }
+};
+
+/**
  * Is any of the head's collision rectangle outside the field? Like the Flash game: head-on, a curve
  * dies when its centre reaches the wall; along a wall, when its line's edge does.
  *
@@ -318,12 +390,14 @@ Game.prototype.getTrailBody = function(avatar, x, y)
 Game.prototype.isWon = function()
 {
     var present = this.getPresentAvatars().count(),
-        forced  = this.mode.isWon();
+        forced  = this.mode.isWon(),
+        // Players who lost the connection still count while the room waits for them to come back
+        waiting = present + this.countHeld();
 
     if (forced !== null) { return forced; }
 
     if (present <= 0) { return true; }
-    if (this.avatars.count() > 1 && present <= 1) { return true; }
+    if (this.avatars.count() > 1 && waiting <= 1) { return true; }
 
     var players = this.sortAvatars(this.getPresentAvatars()),
         leader  = players.items[0],
@@ -805,6 +879,10 @@ Game.prototype.onStop = function()
 
     BaseGame.prototype.onStop.call(this);
 
+    if (this.ended) {
+        return;
+    }
+
     var won = this.isWon();
 
     if (won) {
@@ -832,14 +910,26 @@ Game.prototype.setBorderless = function(borderless)
 
 /**
  * FIN DU GAME
+ *
+ * @param {Boolean} stopped The host stopped the game (it may not even have started)
  */
-Game.prototype.end = function()
+Game.prototype.end = function(stopped)
 {
-    if (this.started && this.experiments) {
+    if (this.ended) {
+        return;
+    }
+
+    if (stopped === true) {
+        this.stopped = true;
+        this.ended   = true;
+        this.started = true;
+        this.inRound = false;
+    } else if (this.started && this.experiments) {
         this.experiments.onEnd();
     }
 
     if (BaseGame.prototype.end.call(this)) {
+        this.ended = true;
         this.avatars.clear();
         this.world.clear();
         this.zone = null;

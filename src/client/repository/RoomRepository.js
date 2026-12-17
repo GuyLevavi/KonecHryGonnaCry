@@ -35,6 +35,8 @@ function RoomRepository(client)
     this.onKick           = this.onKick.bind(this);
     this.onVote           = this.onVote.bind(this);
     this.onClientActivity = this.onClientActivity.bind(this);
+    this.onPlayerClient   = this.onPlayerClient.bind(this);
+    this.onPlayerHeld     = this.onPlayerHeld.bind(this);
     this.forwardEvent     = this.forwardEvent.bind(this);
 }
 
@@ -70,6 +72,11 @@ RoomRepository.prototype.attachEvents = function()
     this.client.on('vote:new', this.onVote);
     this.client.on('vote:close', this.onVote);
     this.client.on('client:activity', this.onClientActivity);
+    this.client.on('player:client', this.onPlayerClient);
+    this.client.on('player:held', this.onPlayerHeld);
+    this.client.on('join:request', this.forwardEvent);
+    this.client.on('join:close', this.forwardEvent);
+    this.client.on('join:answer', this.forwardEvent);
 };
 
 /**
@@ -101,6 +108,11 @@ RoomRepository.prototype.detachEvents = function()
     this.client.off('vote:new', this.onVote);
     this.client.off('vote:close', this.onVote);
     this.client.off('client:activity', this.onClientActivity);
+    this.client.off('player:client', this.onPlayerClient);
+    this.client.off('player:held', this.onPlayerHeld);
+    this.client.off('join:request', this.forwardEvent);
+    this.client.off('join:close', this.forwardEvent);
+    this.client.off('join:answer', this.forwardEvent);
 };
 
 /**
@@ -118,7 +130,7 @@ RoomRepository.prototype.join = function(name, password, callback)
         return callback({success: true, room: repository.room});
     }
 
-    this.client.addEvent('room:join', {name: name, password: password}, function (result) {
+    this.client.addEvent('room:join', {name: name, password: password, token: this.client.token}, function (result) {
         if (result.success) {
             var clients  = repository.createClients(result.clients),
                 master   = clients.getById(result.master),
@@ -176,23 +188,33 @@ RoomRepository.prototype.createRoom = function(data, clients)
     var room = new Room(data.name),
         length = data.players.length;
 
-    for (var client, i =  0; i < length; i++) {
+    for (var client, player, i =  0; i < length; i++) {
         client = clients.getById(data.players[i].client);
 
-        if (client) {
-            room.addPlayer(new Player(
-                data.players[i].id,
-                client,
-                data.players[i].name,
-                data.players[i].color,
-                data.players[i].ready
-            ));
-        } else {
-            console.error('Could not find a client:', data.players[i].client, clients);
+        if (!client) {
+            // A player whose client left: the room keeps their place until they come back
+            client = new Client(data.players[i].client, false);
         }
+
+        player = new Player(
+            data.players[i].id,
+            client,
+            data.players[i].name,
+            data.players[i].color,
+            data.players[i].ready
+        );
+        player.held = data.players[i].held ? true : false;
+
+        // Our own players, given back after we left or lost the connection
+        if (client.id === this.client.id) {
+            player.setLocal(true);
+        }
+
+        room.addPlayer(player);
     }
 
     this.applyConfig(room.config, data.config);
+    room.inGame = data.game ? true : false;
 
     return room;
 };
@@ -498,7 +520,107 @@ RoomRepository.prototype.launch = function()
  */
 RoomRepository.prototype.onClientAdd = function(e)
 {
-    this.clients.add(new Client(e.detail));
+    var id = e.detail && typeof(e.detail) === 'object' ? (e.detail.client ? e.detail.client.id : e.detail.id) : e.detail;
+
+    if (typeof(id) !== 'undefined' && id !== null && !this.clients.getById(id)) {
+        this.clients.add(new Client(id));
+    }
+};
+
+/**
+ * On a player back with a new client (they left, or lost the connection, and came back)
+ *
+ * @param {Event} e
+ */
+RoomRepository.prototype.onPlayerClient = function(e)
+{
+    var player = this.room ? this.room.players.getById(e.detail.player) : null,
+        client = this.clients.getById(e.detail.client);
+
+    if (!player) { return; }
+
+    if (!client) {
+        client = new Client(e.detail.client);
+        this.clients.add(client);
+    }
+
+    if (player.client) {
+        player.client.players.remove(player);
+    }
+
+    player.client   = client;
+    player.held     = false;
+    player.position = client.id + '-' + player.id;
+    client.players.add(player);
+
+    this.emit('player:held', {player: player});
+};
+
+/**
+ * On a player kept for a client that left during the game
+ *
+ * @param {Event} e
+ */
+RoomRepository.prototype.onPlayerHeld = function(e)
+{
+    var player = this.room ? this.room.players.getById(e.detail.player) : null;
+
+    if (player) {
+        player.held = e.detail.held ? true : false;
+        this.emit('player:held', {player: player});
+    }
+};
+
+/**
+ * Ask the host to join the game in progress
+ *
+ * @param {String} name
+ * @param {String} color
+ * @param {Function} callback
+ */
+RoomRepository.prototype.askToJoin = function(name, color, callback)
+{
+    this.addPlayer(name, color, callback);
+};
+
+/**
+ * Answer someone who asks to join the game (host only)
+ *
+ * @param {Number} id
+ * @param {Boolean} accept
+ * @param {Function} callback
+ */
+RoomRepository.prototype.answerJoin = function(id, accept, callback)
+{
+    this.client.addEvent('room:join:answer', {id: id, accept: accept ? true : false}, callback || function () {});
+};
+
+/**
+ * Stop the game in progress and bring everyone back to the room (host only)
+ *
+ * @param {Function} callback
+ */
+RoomRepository.prototype.stopGame = function(callback)
+{
+    this.client.addEvent('room:game:stop', null, callback || function () {});
+};
+
+/**
+ * Invite link to this room (with the password of a private room)
+ *
+ * @return {String}
+ */
+RoomRepository.prototype.getInviteLink = function()
+{
+    if (!this.room) { return null; }
+
+    var link = window.location.origin + window.location.pathname + '#' + this.room.getUrl();
+
+    if (!this.room.config.open && this.room.config.password) {
+        link += '?password=' + encodeURIComponent(this.room.config.password);
+    }
+
+    return link;
 };
 
 /**
@@ -521,13 +643,27 @@ RoomRepository.prototype.onClientRemove = function(e)
 RoomRepository.prototype.onJoinRoom = function(e)
 {
     var data   = e.detail,
-        player = new Player(
-            data.player.id,
-            this.clients.getById(data.player.client),
-            data.player.name,
-            data.player.color,
-            data.player.ready
-        );
+        client = this.clients.getById(data.player.client),
+        player;
+
+    if (!this.room || this.room.players.getById(data.player.id)) { return; }
+
+    if (!client) {
+        client = new Client(data.player.client);
+        this.clients.add(client);
+    }
+
+    player = new Player(
+        data.player.id,
+        client,
+        data.player.name,
+        data.player.color,
+        data.player.ready
+    );
+
+    if (client.id === this.client.id) {
+        player.setLocal(true);
+    }
 
     if (this.room.addPlayer(player)) {
         this.emit('player:join', {player: player});
@@ -749,6 +885,9 @@ RoomRepository.prototype.onConfigBonus = function(e)
  */
 RoomRepository.prototype.onGameStart = function(e)
 {
+    if (!this.room) { return; }
+
+    this.room.inGame = true;
     this.room.newGame();
     this.emit('room:game:start');
 };

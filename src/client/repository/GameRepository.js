@@ -4,15 +4,16 @@
  * @param {SocketClient} client
  * @param {RoomRepository} parent
  * @param {SoundManager} sound
- * @param {Notifier} notifier
+ * @param {Profile} profile
  */
-function GameRepository(client, parent, sound, notifier)
+function GameRepository(client, parent, sound, profile)
 {
     EventEmitter.call(this);
 
     this.client     = client;
     this.parent     = parent;
     this.sound      = sound;
+    this.profile    = profile;
     this.compressor = new Compressor();
     this.game       = null;
 
@@ -36,6 +37,8 @@ function GameRepository(client, parent, sound, notifier)
     this.onMaxScore   = this.onMaxScore.bind(this);
     this.onEnd        = this.onEnd.bind(this);
     this.onLeave      = this.onLeave.bind(this);
+    this.onJoin       = this.onJoin.bind(this);
+    this.onReturn     = this.onReturn.bind(this);
     this.onSpectate   = this.onSpectate.bind(this);
     this.onZone       = this.onZone.bind(this);
     this.onMode       = this.onMode.bind(this);
@@ -90,6 +93,8 @@ GameRepository.prototype.attachEvents = function()
     this.client.on('max-score', this.onMaxScore);
     this.client.on('end', this.onEnd);
     this.client.on('game:leave', this.onLeave);
+    this.client.on('game:join', this.onJoin);
+    this.client.on('game:return', this.onReturn);
     this.client.on('spectate', this.onSpectate);
     this.client.on('zone', this.onZone);
     this.client.on('mode', this.onMode);
@@ -119,6 +124,8 @@ GameRepository.prototype.detachEvents = function()
     this.client.off('max-score', this.onMaxScore);
     this.client.off('end', this.onEnd);
     this.client.off('game:leave', this.onLeave);
+    this.client.off('game:join', this.onJoin);
+    this.client.off('game:return', this.onReturn);
     this.client.off('spectate', this.onSpectate);
     this.client.off('zone', this.onZone);
     this.client.off('mode', this.onMode);
@@ -375,9 +382,81 @@ GameRepository.prototype.onBorderless = function(e)
  */
 GameRepository.prototype.onEnd = function(e)
 {
+    var stopped = e.detail && e.detail.stopped ? true : false;
+
     this.game.end();
-    this.sound.play('win');
-    this.emit('end');
+
+    if (!stopped) {
+        this.sound.play('win');
+    }
+
+    this.emit('end', {stopped: stopped});
+};
+
+/**
+ * On a new player in the game (the host let them in): they play from the next round
+ *
+ * @param {Event} e
+ */
+GameRepository.prototype.onJoin = function(e)
+{
+    var room   = this.parent.room,
+        player = room ? room.players.getById(e.detail.avatar) : null,
+        avatar;
+
+    if (!player || this.game.avatars.getById(player.id)) { return; }
+
+    if (player.client && player.client.id === this.client.id) {
+        player.setLocal(true);
+
+        // We were watching (every curve showed as local): now only ours is
+        for (var a = this.game.avatars.items.length - 1; a >= 0; a--) {
+            this.game.avatars.items[a].local = this.game.avatars.items[a].player.local ? true : false;
+
+            if (this.game.avatars.items[a].elements.root) {
+                this.game.avatars.items[a].elements.root.classList.toggle('local', this.game.avatars.items[a].local);
+            }
+        }
+
+        if (this.profile && this.profile.name === player.name && this.profile.controls) {
+            player.profile = true;
+
+            for (var i = Math.min(this.profile.controls.length, player.controls.length) - 1; i >= 0; i--) {
+                player.controls[i].loadMapping(this.profile.controls[i].getMapping());
+            }
+        }
+    }
+
+    avatar         = player.getAvatar();
+    avatar.ready   = true;
+    avatar.alive   = false;
+    avatar.present = true;
+    avatar.on('die', this.game.onDie);
+    avatar.setOg(this.game.og);
+
+    if (this.game.canvas) {
+        avatar.setScale(this.game.canvas.scale);
+    }
+
+    this.game.avatars.add(avatar);
+    this.emit('game:join', {avatar: avatar});
+};
+
+/**
+ * On a player back in the game (after leaving or losing the connection)
+ *
+ * @param {Event} e
+ */
+GameRepository.prototype.onReturn = function(e)
+{
+    var avatar = this.game.avatars.getById(e.detail.avatar);
+
+    if (avatar) {
+        avatar.present = true;
+        avatar.ready   = true;
+        avatar.setScore(e.detail.score);
+        this.emit('game:return', {avatar: avatar});
+    }
 };
 
 /**
@@ -456,11 +535,32 @@ GameRepository.prototype.onSpectate = function(e)
 {
     var data = e.detail;
 
+    var playing = this.game.avatars.match(function () { return this.local; }) ? true : false,
+        avatar, i;
+
     this.game.maxScore = data.maxScore;
 
-    for (var i = this.game.avatars.items.length - 1; i >= 0; i--) {
-        this.game.avatars.items[i].local = true;
+    for (i = this.game.avatars.items.length - 1; i >= 0; i--) {
+        // Watching only: every curve shows like a local one. Back in the game: only ours.
+        if (!playing) {
+            this.game.avatars.items[i].local = true;
+        }
         this.game.avatars.items[i].ready = true;
+    }
+
+    if (data.absent) {
+        for (i = data.absent.length - 1; i >= 0; i--) {
+            avatar = this.game.avatars.getById(data.absent[i]);
+
+            if (avatar) {
+                avatar.destroy();
+            }
+        }
+    }
+
+    if (data.size && data.size !== this.game.size) {
+        this.game.size = data.size;
+        this.game.onResize();
     }
 
     if (data.inRound) {
@@ -473,5 +573,5 @@ GameRepository.prototype.onSpectate = function(e)
         this.game.start();
     }
 
-    this.emit('spectate');
+    this.emit('spectate', {playing: playing});
 };

@@ -26,6 +26,7 @@ function GameController(game)
     this.onRoundNew    = this.onRoundNew.bind(this);
     this.onRoundEnd    = this.onRoundEnd.bind(this);
     this.onPlayerLeave = this.onPlayerLeave.bind(this);
+    this.onPlayerReturn = this.onPlayerReturn.bind(this);
     this.onClear       = this.onClear.bind(this);
     this.onBorderless  = this.onBorderless.bind(this);
     this.onMaxScore    = this.onMaxScore.bind(this);
@@ -62,6 +63,7 @@ GameController.prototype.loadGame = function()
     this.game.on('end', this.onEnd);
     this.game.on('clear', this.onClear);
     this.game.on('player:leave', this.onPlayerLeave);
+    this.game.on('player:return', this.onPlayerReturn);
     this.game.on('round:new', this.onRoundNew);
     this.game.on('round:end', this.onRoundEnd);
     this.game.on('borderless', this.onBorderless);
@@ -92,6 +94,7 @@ GameController.prototype.unloadGame = function()
     this.game.removeListener('end', this.onEnd);
     this.game.removeListener('clear', this.onClear);
     this.game.removeListener('player:leave', this.onPlayerLeave);
+    this.game.removeListener('player:return', this.onPlayerReturn);
     this.game.removeListener('round:new', this.onRoundNew);
     this.game.removeListener('round:end', this.onRoundEnd);
     this.game.removeListener('borderless', this.onBorderless);
@@ -151,6 +154,24 @@ GameController.prototype.onPlayerLeave = function(data)
 };
 
 /**
+ * On player back in the game (after leaving or losing the connection)
+ */
+GameController.prototype.onPlayerReturn = function(data)
+{
+    this.socketGroup.addEvent('game:return', {avatar: data.player.id, score: data.player.avatar.score});
+};
+
+/**
+ * On a new player in the game (the host let them in)
+ *
+ * @param {Avatar} avatar
+ */
+GameController.prototype.onAvatarJoin = function(avatar)
+{
+    this.socketGroup.addEvent('game:join', {avatar: avatar.id});
+};
+
+/**
  * Detach events
  *
  * @param {SocketClient} client
@@ -200,6 +221,7 @@ GameController.prototype.detachEvents = function(client)
         if (avatar) {
             avatar.removeListener('die', this.onDie);
             avatar.removeListener('position', this.onPosition);
+            avatar.removeListener('angle', this.onAngle);
             avatar.removeListener('point', this.onPoint);
             avatar.removeListener('score', this.onScore);
             avatar.removeListener('score:round', this.onRoundScore);
@@ -230,12 +252,19 @@ GameController.prototype.attachSpectator = function(client)
         events = [['spectate', {
             inRound: this.game.inRound,
             rendered: this.game.rendered ? true : false,
-            maxScore: this.game.maxScore
+            maxScore: this.game.maxScore,
+            size: this.game.size,
+            absent: []
         }]],
         avatar, data, bonus, i;
 
     for (i = this.game.avatars.items.length - 1; i >= 0; i--) {
         avatar = this.game.avatars.items[i];
+
+        if (!avatar.present) {
+            events[0][1].absent.push(avatar.id);
+        }
+
         events.push(['position', [avatar.id, this.compressor.compress(avatar.x), this.compressor.compress(avatar.y)]]);
 
         for (var property in properties) {
@@ -247,6 +276,9 @@ GameController.prototype.attachSpectator = function(client)
         if (!avatar.alive) {
             events.push(['die', {avatar: avatar.id}]);
         }
+
+        events.push(['score', [avatar.id, avatar.score]]);
+        events.push(['score:round', [avatar.id, avatar.roundScore]]);
     }
 
     if (this.game.inRound) {
@@ -624,6 +656,10 @@ GameController.prototype.onBlast = function(data)
  */
 GameController.prototype.onEnd = function(data)
 {
-    this.socketGroup.addEvent('end');
+    if (this.waiting) {
+        this.waiting = clearTimeout(this.waiting);
+    }
+
+    this.socketGroup.addEvent('end', {stopped: this.game.stopped ? true : false});
     this.unloadGame();
 };
