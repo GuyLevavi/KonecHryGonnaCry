@@ -21,9 +21,9 @@ function MetricController($scope, client)
 
     // Hydrate scope:
     this.$scope.fps          = 0;
-    this.$scope.fpsColor     = 'gray';
+    this.$scope.fpsColor     = '#9a9a9a';
     this.$scope.latency      = 0;
-    this.$scope.latencyColor = 'gray';
+    this.$scope.latencyColor = '#9a9a9a';
     this.$scope.spectators   = 0;
 
     this.$scope.$on('$destroy', this.detachEvents);
@@ -79,11 +79,11 @@ MetricController.prototype.onFPS = function(event)
  */
 MetricController.prototype.getFPSColor = function(fps)
 {
-    if (fps >= 55) { return 'green'; }
+    if (fps >= 55) { return '#3ddc84'; }
     if (fps >= 40) { return 'orange'; }
-    if (fps >= 1) { return 'red'; }
+    if (fps >= 1) { return '#ff5c5c'; }
 
-    return 'gray';
+    return '#9a9a9a';
 };
 
 /**
@@ -111,10 +111,10 @@ MetricController.prototype.onLatency = function(event)
  */
 MetricController.prototype.getLatencyColor = function(latency)
 {
-    if (latency <= 100) { return 'green'; }
+    if (latency <= 100) { return '#3ddc84'; }
     if (latency <= 250) { return 'orange'; }
 
-    return 'red';
+    return '#ff5c5c';
 };
 
 /**
