@@ -303,7 +303,7 @@ RoomController.prototype.onJoin = function(e)
         if (player.profile) {
             this.setProfileControls(player);
         } else if (this.room.players.filter(function () { return this.local; }).count() > 1) {
-            player.bindControls();
+            player.bindControls(this.room.config.isExperimentOn('jump'));
             this.digestScope();
         }
 

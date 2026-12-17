@@ -341,6 +341,8 @@ Avatar.prototype.destroy = function()
 Avatar.prototype.clear = function()
 {
     BaseAvatar.prototype.clear.call(this);
+    // New round: forget the last round's line now, so none of it is drawn on the new map
+    this.trail.reset();
     this.ghosts.length = 0;
     this.updateWidth();
     this.drawHead();

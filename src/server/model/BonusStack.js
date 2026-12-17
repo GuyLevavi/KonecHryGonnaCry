@@ -62,9 +62,13 @@ BonusStack.prototype.apply = function(property, value)
             this.target.setTunnel(value > 0);
             break;
         case 'directionInLoop':
+            var wasLoop = this.target.directionInLoop;
             this.target.directionInLoop = value;
             this.target.updateBaseAngularVelocity();
             this.target.setSquare(!value);
+            if (wasLoop !== value) {
+                this.target.onSteerModeChange();
+            }
             break;
 
         case 'inverse':

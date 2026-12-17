@@ -24,9 +24,14 @@ function Game(room)
     window.addEventListener('error', this.stop);
     window.addEventListener('resize', this.onResize);
 
+    var jump = room.config.isExperimentOn('jump');
+
     for (var avatar, i = this.avatars.items.length - 1; i >= 0; i--) {
         this.avatars.items[i].on('die', this.onDie);
         this.avatars.items[i].setOg(this.og);
+        if (this.avatars.items[i].input) {
+            this.avatars.items[i].input.setJumpEnabled(jump);
+        }
     }
 }
 
@@ -253,7 +258,8 @@ Game.prototype.draw = function(step)
         avatar = this.avatars.items[i];
         if (avatar.present && (avatar.alive || avatar.changed)) {
             if (avatar.alive) {
-                avatar.update(this.frame ? step : 0);
+                // Once the round is over the server stops every curve: don't keep moving the heads ahead
+                avatar.update(this.frame && this.inRound ? step : 0);
             }
 
             this.drawTail(avatar);

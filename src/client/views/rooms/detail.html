@@ -79,8 +79,10 @@
                         <td class="col-keys">
                             <button class="btn btn-default control"
                                 ng-repeat="control in ::player.controls track by $index"
-                                ng-click="player.bindControls()"
-                                ng-class="{ 'active': control.mapper.listening || control.pending }"
+                                ng-if="$index < 2 || room.config.isExperimentOn('jump')"
+                                ng-click="player.bindControls(room.config.isExperimentOn('jump'))"
+                                ng-class="{ 'active': control.mapper.listening || control.pending, 'control-jump': $index == 2 }"
+                                title="{{ $index == 2 ? 'Jump' : ($index == 0 ? 'Left' : 'Right') }}"
                             >
                                 {{ control.mapper.view }}
                             </button>
