@@ -314,6 +314,12 @@
             margin-left: 10px;
         }
 
+        // The Jump key: thin border, so it reads apart from the turn keys
+        &.control-jump {
+            margin-left: 6px;
+            border-width: 1px;
+        }
+
         &.active {
             font-size: 0;
 
@@ -365,7 +371,7 @@
 
     .col-player { width: auto; }
     .col-color { width: 150px; }
-    .col-keys { width: 120px; }
+    .col-keys { width: 120px; white-space: nowrap; }
     .col-ready { width: 150px; }
     .col-remove {
         width: 32px;

@@ -42,7 +42,32 @@ Avatar.prototype.update = function(step)
  */
 Avatar.prototype.steer = function(factor)
 {
+    this.steering = factor ? factor : 0;
     this.updateAngularVelocity(factor);
+};
+
+/**
+ * Key held by the player: -1 left, 1 right, 0 none
+ *
+ * @type {Number}
+ */
+Avatar.prototype.steering = 0;
+
+/**
+ * Square turns came on or went off while a key may be held.
+ * Square on: a held key gives one right angle now, then the press is used up.
+ * Square off: a key still held turns smoothly again.
+ */
+Avatar.prototype.onSteerModeChange = function()
+{
+    if (this.directionInLoop) {
+        if (this.steering && this.angularVelocity === 0) {
+            this.updateAngularVelocity(this.steering);
+        }
+    } else if (this.angularVelocity !== 0) {
+        // Same sign as the turn in progress (Reverse already applied), now a right angle
+        this.setAngularVelocity((this.angularVelocity > 0 ? 1 : -1) * this.angularVelocityBase);
+    }
 };
 
 /**

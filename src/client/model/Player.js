@@ -46,7 +46,8 @@ Player.prototype.initControls = function()
     if (!this.controls) {
         this.controls = [
             new PlayerControl(37, 'icon-left-dir'),
-            new PlayerControl(39, 'icon-right-dir')
+            new PlayerControl(39, 'icon-right-dir'),
+            new PlayerControl(38, 'icon-up-dir')
         ];
 
         for (var i = this.controls.length - 1; i >= 0; i--) {
@@ -56,11 +57,13 @@ Player.prototype.initControls = function()
 };
 
 /**
- * Set both keys again, left then right
+ * Set the keys again, left then right, then jump when the Jump extra is on
+ *
+ * @param {Boolean} withJump
  */
-Player.prototype.bindControls = function()
+Player.prototype.bindControls = function(withJump)
 {
-    PlayerControl.bindSequence(this.controls);
+    PlayerControl.bindSequence(withJump ? this.controls : this.controls.slice(0, 2));
 };
 
 /**
@@ -86,7 +89,8 @@ Player.prototype.setTouch = function()
 {
     var touch = document.createTouch(window, window, new Date().getTime(), 0, 0, 0, 0);
 
-    for (var i = this.controls.length - 1; i >= 0; i--) {
+    // Touch has a left and a right half: no jump key
+    for (var i = 1; i >= 0; i--) {
         this.controls[i].mappers.getById('touch').setValue(touch);
     }
 };
@@ -108,7 +112,9 @@ Player.prototype.onControlChange = function(e)
  */
 Player.prototype.getBinding = function()
 {
-    return [this.controls[0].mapper.value, this.controls[1].mapper.value];
+    var jump = this.controls[2].mapper.id === 'touch' ? null : this.controls[2].mapper.value;
+
+    return [this.controls[0].mapper.value, this.controls[1].mapper.value, jump];
 };
 
 /**

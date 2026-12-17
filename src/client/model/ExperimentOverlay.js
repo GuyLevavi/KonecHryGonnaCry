@@ -191,7 +191,7 @@ ExperimentOverlay.prototype.drawAvatars = function(ctx, scale, now)
 
             ctx.fillStyle   = avatar.color;
             ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth   = 2;
+            ctx.lineWidth   = 1;
             ctx.beginPath();
             ctx.arc(x, y - height * r * 4, r * (1 + height * 1.2), 0, Math.PI * 2, false);
             ctx.fill();
@@ -217,12 +217,20 @@ ExperimentOverlay.prototype.drawJumpPips = function(ctx, x, y, left, color)
         start = x - (total - 1) * 4,
         i;
 
+    // Thin rings: filled while the jump is still there, empty once it is used
+    ctx.lineWidth = 1;
+
     for (i = 0; i < total; i++) {
         ctx.beginPath();
         ctx.arc(start + i * 8, y, 2.5, 0, Math.PI * 2, false);
-        ctx.globalAlpha = i < left ? 0.9 : 0.2;
-        ctx.fillStyle   = i < left ? color : '#ffffff';
-        ctx.fill();
+        if (i < left) {
+            ctx.globalAlpha = 0.9;
+            ctx.fillStyle   = color;
+            ctx.fill();
+        }
+        ctx.globalAlpha = i < left ? 0.9 : 0.4;
+        ctx.strokeStyle = i < left ? '#ffffff' : color;
+        ctx.stroke();
     }
 
     ctx.globalAlpha = 1;

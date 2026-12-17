@@ -17,11 +17,30 @@ Trail.prototype = Object.create(BaseTrail.prototype);
 Trail.prototype.constructor = Trail;
 
 /**
- * Distance tolerance
+ * Smallest distance between two points that counts as a jump (wrap through an open wall)
  *
  * @type {Number}
  */
 Trail.prototype.tolerance = 1;
+
+/**
+ * Time of travel between two points that still counts as one line (ms). The server sends a
+ * position every frame, so a fast curve (three Fast power-ups go 8 times the speed) moves
+ * further than the fixed tolerance between two of them: that is still one line, not a jump.
+ *
+ * @type {Number}
+ */
+Trail.prototype.toleranceTime = 250;
+
+/**
+ * Distance between two points over which the line is cut
+ *
+ * @return {Number}
+ */
+Trail.prototype.getTolerance = function()
+{
+    return Math.max(this.tolerance, (this.avatar.velocity || 0) * this.toleranceTime / 1000);
+};
 
 /**
  * Get last segment
@@ -73,7 +92,9 @@ Trail.prototype.addPoint = function(x, y)
         lastX  = last ? last[0] : this.lastX,
         lastY  = last ? last[1] : this.lastY;
 
-    if (lastX !== null && (Math.abs(lastX - x) > this.tolerance || Math.abs(lastY - y) > this.tolerance)) {
+    var tolerance = this.getTolerance();
+
+    if (lastX !== null && (Math.abs(lastX - x) > tolerance || Math.abs(lastY - y) > tolerance)) {
         this.clear();
         this.queue.length = 0;
         this.queue.push([x, y]);
@@ -92,4 +113,18 @@ Trail.prototype.addPoint = function(x, y)
 Trail.prototype.clear = function()
 {
     this.clearAsked = true;
+};
+
+/**
+ * Forget everything right away (new round): nothing left over gets drawn
+ */
+Trail.prototype.reset = function()
+{
+    BaseTrail.prototype.clear.call(this);
+    this.clearAsked   = false;
+    this.queue.length = 0;
+    this.nextFresh    = true;
+    this.lastFresh    = true;
+    this.joinPoint    = null;
+    this.lastJoin     = null;
 };

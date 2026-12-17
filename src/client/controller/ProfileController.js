@@ -107,6 +107,7 @@ ProfileController.prototype.toggleProfile = function()
  */
 ProfileController.prototype.blurControls = function()
 {
-    this.controls[0].blur();
-    this.controls[1].blur();
+    for (var i = this.controls.length - 1; i >= 0; i--) {
+        this.controls[i].blur();
+    }
 };

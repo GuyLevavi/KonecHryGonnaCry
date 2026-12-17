@@ -556,6 +556,34 @@ test('Square: a quick second tap the same way waits until the curve has cleared 
     close((a.angle - start) / (Math.PI / 2), -1, 1e-9, 'the same way after 3 frames');
 });
 
+test('Square while a key is held: one right angle at once, then the held key does nothing more', () => {
+    for (const dir of [1, -1]) {
+        const env = makeGame(2); const [a] = env.avatars;
+        a.steer(dir); a.update(16);
+        const start = a.angle;
+        pickUp(env, 'BonusSelfFlashSquare', a);
+        a.update(16);
+        close((a.angle - start) / (Math.PI / 2), dir, 1e-9, 'one right angle the way held');
+        for (let t = 0; t < 1000; t += 16) { a.update(16); }
+        close((a.angle - start) / (Math.PI / 2), dir, 1e-9, 'and no more while it stays held');
+        env.clock.tick(15000);
+        const after = a.angle;
+        a.update(100);
+        assert.ok(dir * (a.angle - after) > 0, 'Square over, the key still held turns smoothly again');
+        a.steer(0);
+    }
+});
+
+test('Square with Reverse while a key is held: the right angle goes the reversed way', () => {
+    const env = makeGame(2); const [a, b] = env.avatars;
+    pickUp(env, 'BonusEnemyFlashReverse', b);
+    a.steer(-1); a.update(16);
+    const start = a.angle;
+    pickUp(env, 'BonusSelfFlashSquare', a);
+    a.update(16);
+    close((a.angle - start) / (Math.PI / 2), 1, 1e-9, 'left held, reversed: one right angle right');
+});
+
 test('a curve that crashes on a power-up still takes it, like the Flash game', () => {
     const env = makeGame(2); const [a, b] = env.avatars; const g = env.game;
     g.onStart();

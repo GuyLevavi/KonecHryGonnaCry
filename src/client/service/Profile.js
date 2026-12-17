@@ -12,13 +12,14 @@ function Profile()
     this.loading  = false;
     this.controls = [
         new PlayerControl(37, 'icon-left-dir'),
-        new PlayerControl(39, 'icon-right-dir')
+        new PlayerControl(39, 'icon-right-dir'),
+        new PlayerControl(38, 'icon-up-dir')
     ];
 
     // Binding
     this.onControlChange = this.onControlChange.bind(this);
 
-    var labels = ['Left', 'Right'];
+    var labels = ['Left', 'Right', 'Jump'];
 
     for (var i = this.controls.length - 1; i >= 0; i--) {
         this.controls[i].label = labels[i];
@@ -171,7 +172,7 @@ Profile.prototype.setColor = function(color)
  */
 Profile.prototype.setControls = function(controls)
 {
-    for (var i = controls.length - 1; i >= 0; i--) {
+    for (var i = Math.min(controls.length, this.controls.length) - 1; i >= 0; i--) {
         this.controls[i].loadMapping(controls[i]);
     }
     this.persist();

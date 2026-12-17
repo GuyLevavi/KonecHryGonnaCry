@@ -7,8 +7,9 @@ function PlayerInput(avatar, binding)
 
     this.avatar  = avatar;
     this.key     = false;
-    this.active  = [false, false];
-    this.pressedAt = [0, 0];
+    this.active  = [false, false, false];
+    this.pressedAt = [0, 0, 0];
+    this.jumpEnabled = true;
     this.move    = 0;
     this.width   = 0;
     this.binding = typeof(binding) !== 'undefined' ? binding : this.defaultBinding;
@@ -30,7 +31,36 @@ PlayerInput.prototype.constructor = PlayerInput;
  *
  * @type {Object}
  */
-PlayerInput.prototype.defaultBinding = [37, 39];
+PlayerInput.prototype.defaultBinding = [37, 39, 38];
+
+/**
+ * Index of the jump key in the binding
+ *
+ * @type {Number}
+ */
+PlayerInput.prototype.jumpIndex = 2;
+
+/**
+ * Turn the jump key on or off (the Jump extra)
+ *
+ * @param {Boolean} enabled
+ */
+PlayerInput.prototype.setJumpEnabled = function(enabled)
+{
+    this.jumpEnabled = enabled ? true : false;
+};
+
+/**
+ * Has this player a key of its own for jumps?
+ *
+ * @return {Boolean}
+ */
+PlayerInput.prototype.hasJumpKey = function()
+{
+    var key = this.binding[this.jumpIndex];
+
+    return typeof(key) !== 'undefined' && key !== null;
+};
 
 /**
  * Attach events
@@ -189,7 +219,7 @@ PlayerInput.prototype.onTouch = function(e)
         tests = [],
         t, i, x;
 
-    for (i = this.binding.length - 1; i >= 0; i--) {
+    for (i = Math.min(this.binding.length, this.jumpIndex) - 1; i >= 0; i--) {
         if (this.binding[i] instanceof Touch) {
             tests.push({index: i, result: false});
         }
@@ -217,6 +247,17 @@ PlayerInput.prototype.onTouch = function(e)
  */
 PlayerInput.prototype.setActive = function(index, pressed)
 {
+    if (index === this.jumpIndex) {
+        // The jump key: one jump per press, it doesn't steer
+        if (this.active[index] !== pressed) {
+            this.active[index] = pressed;
+            if (pressed && this.jumpEnabled) {
+                this.emit('jump', {avatar: this.avatar});
+            }
+        }
+        return;
+    }
+
     if (this.active[index] !== pressed) {
         this.active[index] = pressed;
         if (pressed) { this.pressedAt[index] = Date.now(); }
@@ -252,8 +293,9 @@ PlayerInput.prototype.resolve = function()
 {
     var move = this.direction ? this.direction : false;
 
-    // Jump only when both keys go down together, so rolling from one key to the other doesn't jump
-    if (this.active[0] && this.active[1] && Math.abs(this.pressedAt[0] - this.pressedAt[1]) <= this.jumpWindow) {
+    // Without a jump key of its own: jump when both keys go down together, so rolling from one
+    // key to the other doesn't jump
+    if (this.jumpEnabled && !this.hasJumpKey() && this.active[0] && this.active[1] && Math.abs(this.pressedAt[0] - this.pressedAt[1]) <= this.jumpWindow) {
         this.emit('jump', {avatar: this.avatar});
     }
 
