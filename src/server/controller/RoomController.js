@@ -17,6 +17,9 @@ function RoomController(room)
     this.roomMaster  = null;
     this.launching   = null;
     this.closing     = null;
+    this.closed      = false;
+    this.idling      = null;
+    this.idleWarned  = false;
     this.held        = new Collection([], 'id');
     this.memory      = {};
     this.requests    = new Collection([], 'id', true);
@@ -34,6 +37,8 @@ function RoomController(room)
     this.onPlayersClear   = this.onPlayersClear.bind(this);
     this.launch           = this.launch.bind(this);
     this.onGameEnd        = this.onGameEnd.bind(this);
+    this.warnIdle         = this.warnIdle.bind(this);
+    this.closeIdle        = this.closeIdle.bind(this);
 
     this.callbacks = {
         onTalk: function (data) { controller.onTalk(this, data[0], data[1]); },
@@ -47,6 +52,7 @@ function RoomController(room)
         onActivity: function () { controller.onActivity(this); },
 
         onConfigOpen: function (data) { controller.onConfigOpen(this, data[0], data[1]); },
+        onConfigMaxPlayers: function (data) { controller.onConfigMaxPlayers(this, data[0], data[1]); },
         onConfigMaxScore: function (data) { controller.onConfigMaxScore(this, data[0], data[1]); },
         onConfigVariable: function (data) { controller.onConfigVariable(this, data[0], data[1]); },
         onConfigBonus: function (data) { controller.onConfigBonus(this, data[0], data[1]); },
@@ -58,6 +64,7 @@ function RoomController(room)
         onConfigExperiment: function (data) { controller.onConfigExperiment(this, data[0], data[1]); },
         onLaunch: function (data) { controller.onLaunch(this); },
         onGameStop: function (data) { controller.onGameStop(this, data ? data[1] : null); },
+        onRoomClose: function (data) { controller.onRoomClose(this, data ? data[1] : null); },
         onJoinAnswer: function (data) { controller.onJoinAnswer(this, data[0], data[1]); }
     };
 
@@ -74,6 +81,21 @@ RoomController.prototype.constructor = RoomController;
  * @type {Number}
  */
 RoomController.prototype.timeToClose = 10000;
+
+/**
+ * Time before closing a room where every player is away (0: never).
+ * Browsers say "away" after a minute without any input.
+ *
+ * @type {Number}
+ */
+RoomController.prototype.idleTime = 600000;
+
+/**
+ * How long before that everyone in the room is warned
+ *
+ * @type {Number}
+ */
+RoomController.prototype.idleWarning = 60000;
 
 /**
  * How long the players of someone who left (or lost the connection) during a game wait for them to come back
@@ -118,7 +140,10 @@ RoomController.prototype.unloadRoom = function()
     this.kickManager.removeListener('vote:new', this.onVoteNew);
     this.kickManager.removeListener('vote:close', this.onVoteClose);
     this.kickManager.clear();
+    this.closed = true;
     this.cancelClose();
+    this.cancelIdle();
+    this.launching = clearTimeout(this.launching);
 
     for (var i = this.held.items.length - 1; i >= 0; i--) {
         clearTimeout(this.held.items[i].holdTimer);
@@ -154,6 +179,7 @@ RoomController.prototype.attach = function(client, callback)
         callback({success: false, error: 'Client ' + client.id + ' already in the room.'});
     }
     this.checkIntegrity();
+    this.checkIdle();
 };
 
 /**
@@ -179,6 +205,7 @@ RoomController.prototype.detach = function(client)
         this.emit('client:remove', { room: this.room, client: client});
     }
     this.checkIntegrity();
+    this.checkIdle();
 };
 
 /**
@@ -249,6 +276,8 @@ RoomController.prototype.removePlayer = function(player)
                 this.removeRoomMaster();
             }
         }
+
+        this.checkIdle();
     }
 };
 
@@ -276,6 +305,7 @@ RoomController.prototype.setRoomMaster = function(client)
         this.roomMaster.on('close', this.removeRoomMaster);
         this.roomMaster.on('room:leave', this.removeRoomMaster);
         this.roomMaster.on('room:config:open', this.callbacks.onConfigOpen);
+        this.roomMaster.on('room:config:max-players', this.callbacks.onConfigMaxPlayers);
         this.roomMaster.on('room:config:max-score', this.callbacks.onConfigMaxScore);
         this.roomMaster.on('room:config:variable', this.callbacks.onConfigVariable);
         this.roomMaster.on('room:config:bonus', this.callbacks.onConfigBonus);
@@ -287,6 +317,7 @@ RoomController.prototype.setRoomMaster = function(client)
         this.roomMaster.on('room:config:experiment', this.callbacks.onConfigExperiment);
         this.roomMaster.on('room:launch', this.callbacks.onLaunch);
         this.roomMaster.on('room:game:stop', this.callbacks.onGameStop);
+        this.roomMaster.on('room:close', this.callbacks.onRoomClose);
         this.roomMaster.on('room:join:answer', this.callbacks.onJoinAnswer);
         this.socketGroup.addEvent('room:master', {client: client.id});
         this.sendRequests();
@@ -302,6 +333,7 @@ RoomController.prototype.removeRoomMaster = function()
         this.roomMaster.removeListener('close', this.removeRoomMaster);
         this.roomMaster.removeListener('room:leave', this.removeRoomMaster);
         this.roomMaster.removeListener('room:config:open', this.callbacks.onConfigOpen);
+        this.roomMaster.removeListener('room:config:max-players', this.callbacks.onConfigMaxPlayers);
         this.roomMaster.removeListener('room:config:max-score', this.callbacks.onConfigMaxScore);
         this.roomMaster.removeListener('room:config:variable', this.callbacks.onConfigVariable);
         this.roomMaster.removeListener('room:config:bonus', this.callbacks.onConfigBonus);
@@ -313,6 +345,7 @@ RoomController.prototype.removeRoomMaster = function()
         this.roomMaster.removeListener('room:config:experiment', this.callbacks.onConfigExperiment);
         this.roomMaster.removeListener('room:launch', this.callbacks.onLaunch);
         this.roomMaster.removeListener('room:game:stop', this.callbacks.onGameStop);
+        this.roomMaster.removeListener('room:close', this.callbacks.onRoomClose);
         this.roomMaster.removeListener('room:join:answer', this.callbacks.onJoinAnswer);
         this.roomMaster = null;
         this.nominateRoomMaster();
@@ -602,7 +635,7 @@ RoomController.prototype.restore = function(client)
  */
 RoomController.prototype.createPlayer = function(client, name, color)
 {
-    if (this.getRankedError(client) || !this.room.isNameAvailable(name)) { return null; }
+    if (this.room.isFull() || this.getRankedError(client) || !this.room.isNameAvailable(name)) { return null; }
 
     if (!Palette.has(color) || !this.room.isColorAvailable(color)) {
         color = Palette.getFree(this.room.getUsedColors());
@@ -623,6 +656,7 @@ RoomController.prototype.createPlayer = function(client, name, color)
     client.players.add(player);
     this.emit('player:add', { room: this.room, player: player});
     this.nominateRoomMaster();
+    this.checkIdle();
 
     return player;
 };
@@ -685,6 +719,93 @@ RoomController.prototype.checkForClose = function()
 
         this.room.close();
     }
+};
+
+/**
+ * Is every player away? (people only watching count when nobody plays)
+ *
+ * @return {Boolean}
+ */
+RoomController.prototype.isIdle = function()
+{
+    var playing = this.clients.filter(function () { return this.isPlaying(); }),
+        clients = playing.isEmpty() ? this.clients : playing;
+
+    return !clients.isEmpty() && !clients.match(function () { return this.active; });
+};
+
+/**
+ * Start or cancel the countdown that closes a room where every player is away
+ */
+RoomController.prototype.checkIdle = function()
+{
+    if (this.closed || !this.idleTime) { return; }
+
+    if (!this.isIdle()) {
+        this.cancelIdle();
+    } else if (!this.idling) {
+        this.idling = setTimeout(this.warnIdle, Math.max(0, this.idleTime - this.idleWarning));
+    }
+};
+
+/**
+ * Tell everyone that the room is about to close
+ */
+RoomController.prototype.warnIdle = function()
+{
+    var delay = Math.min(this.idleTime, this.idleWarning);
+
+    this.idleWarned = true;
+    this.idling     = setTimeout(this.closeIdle, delay);
+    this.socketGroup.addEvent('room:idle', {closesIn: delay});
+};
+
+/**
+ * Nobody came back: close the room
+ */
+RoomController.prototype.closeIdle = function()
+{
+    this.closeRoom('idle');
+};
+
+/**
+ * Cancel the idle countdown
+ */
+RoomController.prototype.cancelIdle = function()
+{
+    this.idling = clearTimeout(this.idling);
+
+    if (this.idleWarned) {
+        this.idleWarned = false;
+        this.socketGroup.addEvent('room:idle', {closesIn: null});
+    }
+};
+
+/**
+ * Close the room and send everyone in it home
+ *
+ * @param {String} reason "host" or "idle"
+ * @param {SocketClient} client Who closed it
+ */
+RoomController.prototype.closeRoom = function(reason, client)
+{
+    if (this.closed) { return; }
+
+    this.closed = true;
+    this.cancelIdle();
+
+    // Before the end of the game: browsers must leave, not go back to the room
+    this.socketGroup.addEvent('room:closed', {name: this.room.name, reason: reason, by: client ? client.id : null});
+
+    if (this.room.game) {
+        this.room.game.end(true);
+    }
+
+    for (var i = this.clients.items.length - 1; i >= 0; i--) {
+        this.detach(this.clients.items[i]);
+    }
+
+    this.room.close();
 };
 
 /**
@@ -770,6 +891,9 @@ RoomController.prototype.onActivity = function(client)
         client: client.id,
         active: client.active
     });
+
+    this.nominateRoomMaster();
+    this.checkIdle();
 };
 
 /**
@@ -801,6 +925,10 @@ RoomController.prototype.onPlayerAdd = function(client, data, callback)
         return callback({success: false, error: 'This username is already used.'});
     }
 
+    if (this.room.isFull()) {
+        return callback({success: false, full: true, error: this.getFullMessage()});
+    }
+
     if (this.room.game) {
         return this.requestJoin(client, name, color, callback);
     }
@@ -810,6 +938,16 @@ RoomController.prototype.onPlayerAdd = function(client, data, callback)
     } else {
         return callback({success: false, error: 'Could not add player.'});
     }
+};
+
+/**
+ * What to tell someone when there is no spot left
+ *
+ * @return {String}
+ */
+RoomController.prototype.getFullMessage = function()
+{
+    return 'The room is full (' + this.room.players.count() + '/' + this.room.config.maxPlayers + ').';
 };
 
 /**
@@ -917,7 +1055,7 @@ RoomController.prototype.answerRequest = function(request, accept, reason)
         player = this.addPlayerToGame(client, request.name, request.color);
 
         if (!player) {
-            reason = 'Could not join the game.';
+            reason = this.room.isFull() ? this.getFullMessage() : 'Could not join the game.';
         }
     }
 
@@ -1115,10 +1253,10 @@ RoomController.prototype.onKickVote = function(client, data, callback)
  */
 RoomController.prototype.onConfigOpen = function(client, data, callback)
 {
-    var success = this.isRoomMaster(client) && this.room.config.setOpen(data.open);
+    var success = this.isRoomMaster(client) && data && this.room.config.setOpen(data.open, data.password);
 
     callback({
-        success: success,
+        success: success ? true : false,
         open: this.room.config.open,
         password: this.room.config.password
     });
@@ -1128,6 +1266,24 @@ RoomController.prototype.onConfigOpen = function(client, data, callback)
             open: this.room.config.open,
             password: this.room.config.password
         });
+    }
+};
+
+/**
+ * On config player limit. Players already in stay, even above the limit.
+ *
+ * @param {SocketClient} client
+ * @param {Object} data
+ * @param {Function} callback
+ */
+RoomController.prototype.onConfigMaxPlayers = function(client, data, callback)
+{
+    var success = this.isRoomMaster(client) && data && this.room.config.setMaxPlayers(data.maxPlayers) ? true : false;
+
+    callback({success: success, maxPlayers: this.room.config.maxPlayers});
+
+    if (success) {
+        this.socketGroup.addEvent('room:config:max-players', {maxPlayers: this.room.config.maxPlayers});
     }
 };
 
@@ -1348,6 +1504,25 @@ RoomController.prototype.onGameStop = function(client, callback)
 };
 
 /**
+ * On the host closing the room
+ *
+ * @param {SocketClient} client
+ * @param {Function} callback
+ */
+RoomController.prototype.onRoomClose = function(client, callback)
+{
+    var success = this.isRoomMaster(client) && !this.room.isRankedMatchRunning();
+
+    if (typeof(callback) === 'function') {
+        callback({success: success});
+    }
+
+    if (success) {
+        this.closeRoom('host', client);
+    }
+};
+
+/**
  * On launch
  *
  * @param {SocketClient} client
@@ -1382,7 +1557,7 @@ RoomController.prototype.onPlayerLeave = function(data)
 {
     this.socketGroup.addEvent('room:leave', {player: data.player.id});
 
-    if (this.room.isReady()) {
+    if (!this.closed && this.room.isReady()) {
         this.room.newGame();
     }
 };

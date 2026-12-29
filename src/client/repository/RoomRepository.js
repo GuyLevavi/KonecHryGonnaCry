@@ -27,6 +27,8 @@ function RoomRepository(client, account)
     this.onPlayerName     = this.onPlayerName.bind(this);
     this.onConfigOpen     = this.onConfigOpen.bind(this);
     this.onConfigMaxScore = this.onConfigMaxScore.bind(this);
+    this.onConfigMaxPlayers = this.onConfigMaxPlayers.bind(this);
+    this.onRoomClosed     = this.onRoomClosed.bind(this);
     this.onConfigVariable = this.onConfigVariable.bind(this);
     this.onConfigBonus    = this.onConfigBonus.bind(this);
     this.onConfigMode     = this.onConfigMode.bind(this);
@@ -62,6 +64,8 @@ RoomRepository.prototype.attachEvents = function()
     this.client.on('player:name', this.onPlayerName);
     this.client.on('room:config:open', this.onConfigOpen);
     this.client.on('room:config:max-score', this.onConfigMaxScore);
+    this.client.on('room:config:max-players', this.onConfigMaxPlayers);
+    this.client.on('room:closed', this.onRoomClosed);
     this.client.on('room:config:variable', this.onConfigVariable);
     this.client.on('room:config:bonus', this.onConfigBonus);
     this.client.on('room:config:mode', this.onConfigMode);
@@ -99,6 +103,8 @@ RoomRepository.prototype.detachEvents = function()
     this.client.off('player:name', this.onPlayerName);
     this.client.off('room:config:open', this.onConfigOpen);
     this.client.off('room:config:max-score', this.onConfigMaxScore);
+    this.client.off('room:config:max-players', this.onConfigMaxPlayers);
+    this.client.off('room:closed', this.onRoomClosed);
     this.client.off('room:config:variable', this.onConfigVariable);
     this.client.off('room:config:bonus', this.onConfigBonus);
     this.client.off('room:config:mode', this.onConfigMode);
@@ -156,6 +162,7 @@ RoomRepository.prototype.join = function(name, password, callback)
             callback({
                 success: false,
                 name: name,
+                password: result.password ? true : false,
                 error: typeof(result.error) !== 'undefined' ? result.error : 'Unknown error'
             });
         }
@@ -236,6 +243,7 @@ RoomRepository.prototype.applyConfig = function(config, data)
     config.setOpen(data.open);
     config.setPassword(data.password);
     config.setMaxScore(data.maxScore);
+    config.setMaxPlayers(data.maxPlayers);
     config.setMode(data.mode);
     config.setArcade(data.arcade);
     config.setLook(data.look);
@@ -414,11 +422,23 @@ RoomRepository.prototype.setReady = function(player, callback)
  * Set config open
  *
  * @param {Boolean} open
+ * @param {String|null} password Password for a private room, null for a random one
  * @param {Function} callback
  */
-RoomRepository.prototype.setConfigOpen = function(open, callback)
+RoomRepository.prototype.setConfigOpen = function(open, password, callback)
 {
-    this.client.addEvent('room:config:open', {open: open ? true : false}, callback);
+    this.client.addEvent('room:config:open', {open: open ? true : false, password: password}, callback);
+};
+
+/**
+ * Set config player limit
+ *
+ * @param {Number|null} maxPlayers
+ * @param {Function} callback
+ */
+RoomRepository.prototype.setConfigMaxPlayers = function(maxPlayers, callback)
+{
+    this.client.addEvent('room:config:max-players', {maxPlayers: maxPlayers}, callback);
 };
 
 /**
@@ -647,6 +667,14 @@ RoomRepository.prototype.stopGame = function(callback)
 };
 
 /**
+ * Close the room for everyone (host only)
+ */
+RoomRepository.prototype.closeRoom = function()
+{
+    this.client.addEvent('room:close', null, function () {});
+};
+
+/**
  * Invite link to this room (with the password of a private room)
  *
  * @return {String}
@@ -817,10 +845,35 @@ RoomRepository.prototype.onConfigOpen = function(e)
 {
     var data = e.detail;
 
+    // With a name, it's news for the room list: maybe about another room
+    if (!this.room || typeof(data.name) !== 'undefined') { return; }
+
     this.room.config.setOpen(data.open);
     this.room.config.setPassword(data.password);
 
     this.emit('room:config:open', {open: data.open, password: data.password});
+};
+
+/**
+ * On config player limit
+ *
+ * @param {Event} e
+ */
+RoomRepository.prototype.onConfigMaxPlayers = function(e)
+{
+    this.room.config.setMaxPlayers(e.detail.maxPlayers);
+    this.emit('config:max-players', {maxPlayers: e.detail.maxPlayers});
+};
+
+/**
+ * On the room closed (by the host, or because everyone was away)
+ *
+ * @param {Event} e
+ */
+RoomRepository.prototype.onRoomClosed = function(e)
+{
+    this.emit('room:closed', e.detail);
+    this.stop();
 };
 
 /**

@@ -18,6 +18,8 @@ function RoomConfigController($scope, repository, account)
     this.togglePreset = this.togglePreset.bind(this);
     this.setOpen      = this.setOpen.bind(this);
     this.setMaxScore  = this.setMaxScore.bind(this);
+    this.setPassword  = this.setPassword.bind(this);
+    this.setMaxPlayers = this.setMaxPlayers.bind(this);
     this.setVariable  = this.setVariable.bind(this);
     this.setMode      = this.setMode.bind(this);
     this.toggleArcade = this.toggleArcade.bind(this);
@@ -32,6 +34,8 @@ function RoomConfigController($scope, repository, account)
     this.$scope.togglePreset = this.togglePreset;
     this.$scope.setOpen      = this.setOpen;
     this.$scope.setMaxScore  = this.setMaxScore;
+    this.$scope.setPassword  = this.setPassword;
+    this.$scope.setMaxPlayers = this.setMaxPlayers;
     this.$scope.setVariable  = this.setVariable;
     this.$scope.setMode      = this.setMode;
     this.$scope.toggleArcade = this.toggleArcade;
@@ -45,6 +49,7 @@ function RoomConfigController($scope, repository, account)
 
     this.repository.on('config:open', this.digestScope);
     this.repository.on('config:max-score', this.digestScope);
+    this.repository.on('config:max-players', this.digestScope);
     this.repository.on('config:variable', this.digestScope);
     this.repository.on('config:bonus', this.digestScope);
     this.repository.on('config:mode', this.digestScope);
@@ -152,15 +157,48 @@ RoomConfigController.prototype.applyPreset = function(preset)
 
 /**
  * Set open
+ *
+ * @param {Boolean} open
+ * @param {String} password
  */
-RoomConfigController.prototype.setOpen = function(open)
+RoomConfigController.prototype.setOpen = function(open, password)
 {
     if (this.repository.amIMaster()) {
-        var config = this.config;
+        var config = this.config,
+            controller = this;
 
-        this.repository.setConfigOpen(open, function (result) {
+        this.repository.setConfigOpen(open, password || null, function (result) {
             config.setOpen(result.open);
             config.setPassword(result.password);
+            controller.digestScope();
+        });
+    }
+};
+
+/**
+ * Set the host's own password
+ *
+ * @param {String} password
+ */
+RoomConfigController.prototype.setPassword = function(password)
+{
+    this.setOpen(false, password);
+};
+
+/**
+ * Set the player limit
+ *
+ * @param {Number|null} maxPlayers
+ */
+RoomConfigController.prototype.setMaxPlayers = function(maxPlayers)
+{
+    if (this.repository.amIMaster()) {
+        var config = this.config,
+            controller = this;
+
+        this.repository.setConfigMaxPlayers(maxPlayers, function (result) {
+            config.setMaxPlayers(result.maxPlayers);
+            controller.digestScope();
         });
     }
 };

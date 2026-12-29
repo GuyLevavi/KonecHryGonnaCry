@@ -127,3 +127,21 @@ body.game-mode {
     display: none;
   }
 }
+
+// Messages about the room, above any page (the game too)
+.page-notice {
+    position: fixed;
+    z-index: 1000;
+    top: 15px;
+    left: 50%;
+    max-width: 90%;
+    padding: 10px 20px;
+    @include transform(translateX(-50%));
+    background: #000;
+    border: 2px solid #FFFF00;
+    color: #FFF;
+    font-weight: 400;
+    text-align: center;
+
+    .btn { margin-left: 10px; color: #FFF; }
+}

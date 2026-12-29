@@ -1,5 +1,15 @@
 <section>
-    <div class="container room">
+    <div class="container room room-password" ng-if="passwordPrompt">
+        <h2 class="header">{{ passwordPrompt.name }}</h2>
+        <form ng-submit="submitPassword()">
+            <label for="room-password">This room has a password</label>
+            <input type="text" id="room-password" class="form-control" ng-model="passwordPrompt.value" maxlength="{{ ::passwordMaxLength }}" autocomplete="off" autofocus />
+            <button type="submit" class="btn btn-default">Enter</button>
+            <a href="#/" class="btn btn-link">Back</a>
+            <p class="room-error" ng-if="passwordPrompt.error">{{ passwordPrompt.error }}</p>
+        </form>
+    </div>
+    <div class="container room" ng-hide="passwordPrompt">
         <h2 class="header">
             {{ ::room.name }}
             <span class="ranked-tag" ng-if="room.config.ranked">Ranked</span>
@@ -12,11 +22,17 @@
             <button type="button" class="btn btn-default invite-copy" ng-click="copyInvite()">{{ inviteCopied ? 'Copied!' : 'Copy link' }}</button>
         </div>
 
-        <p class="room-notice" id="room-notice" ng-if="joinError">
-            {{ joinError }}
-            <a ng-if="room.config.ranked && !accounts.account" ng-href="{{ accounts.getSignInUrl() }}" target="_self">Sign in</a>
-        </p>
-        <p class="room-notice" ng-if="room.config.ranked && room.players.items.length < 2">A ranked match needs at least 2 signed-in players.</p>
+        <p class="room-notice" ng-if="room.config.ranked && !accounts.account">This room is ranked. <a ng-href="{{ accounts.getSignInUrl() }}" target="_self">Sign in</a> to play, or stay and watch.</p>
+        <p class="room-notice" ng-if="room.config.ranked && accounts.account && room.players.items.length < 2">A ranked match needs at least 2 signed-in players.</p>
+
+        <div class="host-close" ng-if="master">
+            <button type="button" class="btn btn-default btn-close-room" ng-if="!host.confirmClose" ng-click="host.confirmClose = true">Close room</button>
+            <span ng-if="host.confirmClose">
+                Close the room and send everyone home?
+                <button type="button" class="btn btn-default btn-close-confirm" ng-click="closeRoom()">Close it</button>
+                <button type="button" class="btn btn-default" ng-click="host.confirmClose = false">Keep it open</button>
+            </span>
+        </div>
 
         <div id="room-parameters" ng-controller="RoomConfigController" ng-if="displayParameters">
             <ng-include src="'js/views/rooms/parameters.html'"></ng-include>
@@ -38,11 +54,14 @@
                 <ng-pluralize count="room.players.items.length" when="{
                     '0': 'No player',
                     'one': '1 player',
-                    'other': '{} players'}"
-                />
+                    'other': '{} players'}"></ng-pluralize>
+                <span class="count-limit" ng-if="room.config.maxPlayers">(limit {{ room.config.maxPlayers }})</span>
             </p>
         </h3>
         <div class="clearfix"></div>
+
+        <p class="room-error" ng-if="playerError">{{ playerError }}</p>
+        <p class="room-full" ng-if="waitingForSpot">The room is full ({{ room.players.items.length }}/{{ room.config.maxPlayers }}): you are watching. You get in as soon as a spot is free.</p>
 
         <div class="room-details">
 

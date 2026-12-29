@@ -9,6 +9,7 @@ function BaseRoomConfig(room)
     this.maxScore = null;
     this.open     = true;
     this.password = null;
+    this.maxPlayers = null;
     this.mode     = 'classic';
     this.arcade   = false;
     this.look     = this.defaultLook;
@@ -72,6 +73,20 @@ BaseRoomConfig.prototype.constructor = BaseRoomConfig;
  * @type {Number}
  */
 BaseRoomConfig.prototype.passwordLength = 4;
+
+/**
+ * Longest password the host can choose
+ *
+ * @type {Number}
+ */
+BaseRoomConfig.prototype.passwordMaxLength = 20;
+
+/**
+ * Highest player limit the host can set
+ *
+ * @type {Number}
+ */
+BaseRoomConfig.prototype.playersLimit = 99;
 
 /**
  * Default "Map size" setting: x1.2 of the original Curvytron map
@@ -415,6 +430,22 @@ BaseRoomConfig.prototype.setMaxScore = function(maxScore)
 };
 
 /**
+ * Set the player limit (nothing or 0: no limit)
+ *
+ * @param {Number} maxPlayers
+ *
+ * @return {Boolean}
+ */
+BaseRoomConfig.prototype.setMaxPlayers = function(maxPlayers)
+{
+    maxPlayers = parseInt(maxPlayers, 10);
+
+    this.maxPlayers = maxPlayers > 0 ? Math.min(maxPlayers, this.playersLimit) : null;
+
+    return true;
+};
+
+/**
  * Variable exists
  *
  * @param {String} variable
@@ -547,7 +578,19 @@ BaseRoomConfig.prototype.getDefaultMaxScore = function()
  */
 BaseRoomConfig.prototype.allow = function(password)
 {
-    return this.open || this.password === password;
+    return this.open || this.password === this.cleanPassword(password);
+};
+
+/**
+ * Clean a password typed by someone
+ *
+ * @param {String} password
+ *
+ * @return {String|null} null when there is nothing usable
+ */
+BaseRoomConfig.prototype.cleanPassword = function(password)
+{
+    return typeof(password) === 'string' ? password.trim().substr(0, this.passwordMaxLength).trim() || null : null;
 };
 
 /**
@@ -583,6 +626,7 @@ BaseRoomConfig.prototype.serialize = function()
         ranked: this.ranked,
         experiments: this.experiments,
         open: this.open,
-        password: this.password
+        password: this.password,
+        maxPlayers: this.maxPlayers
     };
 };

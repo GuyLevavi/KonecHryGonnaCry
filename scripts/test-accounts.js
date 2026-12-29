@@ -223,6 +223,7 @@ test('cheat: the host can\'t stop, kick or change anything in a ranked match', (
     goRanked(a);
     const game = start(room, [a, b]);
     assert.equal(call(a, 'room:game:stop', null).success, false);
+    assert.equal(call(a, 'room:close', null).success, false);
     assert.equal(call(a, 'player:kick', { player: b.players.getFirst().id }).success, false);
     assert.equal(call(a, 'room:config:ranked', { ranked: false }).success, false);
     assert.equal(room.game, game);
