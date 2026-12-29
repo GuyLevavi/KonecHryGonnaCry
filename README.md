@@ -103,6 +103,10 @@ npm start            # then open http://<your-ip>:8020 on every machine
 
 Set `PORT=9000` to use another port (it overrides `config.json`).
 
+## Sign-in, stats and ranked matches
+
+Everybody is a guest until you set up sign-in. With it, players sign in with an account they already have (OpenShift, Keycloak, Entra ID, AD FS or anything else that speaks OpenID Connect), ranked rooms change a rating, and there are leaderboards for ranked and casual games. Guests can still play casual rooms. See [doc/sso.md](doc/sso.md).
+
 ## Offline / airgapped packages
 
 `scripts/package-offline.sh` builds the game and writes the zips to `dist/`. You need internet only while it runs. The outputs don't need it at all. Set `NODE_LINUX` / `NODE_WIN` to official Node.js downloads to bundle Node in the zip, and `IMAGE_BASE` to also save the container image.

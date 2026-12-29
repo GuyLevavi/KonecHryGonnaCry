@@ -17,7 +17,7 @@ function SingleSignOn(config, secret, fetcher)
     this.clientId     = String(config.clientId);
     this.clientSecret = config.clientSecret ? String(config.clientSecret) : null;
     this.publicUrl    = String(config.publicUrl).replace(/\/+$/, '');
-    this.scopes       = config.scopes || 'openid profile email';
+    this.scopes       = config.scopes || 'openid profile';
     this.nameClaim    = config.nameClaim || null;
     this.secret       = secret;
     this.fetch        = fetcher || fetch;

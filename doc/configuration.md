@@ -30,6 +30,22 @@ Details of `config.json`:
 | idleMinutes | Minutes before a room where every player is away closes (0: never). The `IDLE_MINUTES` environment variable overrides it | 10 | Number | Optional |
 | googleAnalyticsId | Google Analytics Identifier | null | String | Optional |
 
+__Sign-in, stats and ranked matches:__
+
+Off until a provider is set up. [Sign-in](sso.md) explains what to set and where to get the values. The environment variable wins over `config.json`.
+
+| Variable | Environment | Description | Default value |
+| -------- | ----------- | ----------- | ------------- |
+| auth.provider | `SSO_PROVIDER` | `oidc`, or `openshift` for the login of the cluster the game runs on | oidc |
+| auth.publicUrl | `PUBLIC_URL` | The address players open, for example `https://games.example.com` | null |
+| auth.issuer | `OIDC_ISSUER` | The provider's address | null |
+| auth.clientId | `OIDC_CLIENT_ID` | The game's id at the provider | null |
+| auth.clientSecret | `OIDC_CLIENT_SECRET` | The game's password at the provider | null |
+| auth.scopes | `OIDC_SCOPES` | What to ask the provider for | openid profile |
+| auth.nameClaim | `OIDC_NAME_CLAIM` | Which field holds the name to show | name, then the username |
+| auth.sessionSecret | `SESSION_SECRET` | Key for the sign-in cookies. Made and kept in `dataDir` if empty | null |
+| dataDir | `DATA_DIR` | Folder for ratings and stats. Keep it across restarts | data |
+
 __Inspector:__
 
 The inspector watch the server to provides statistics like:

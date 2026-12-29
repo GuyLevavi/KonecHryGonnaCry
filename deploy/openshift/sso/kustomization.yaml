@@ -1,0 +1,11 @@
+# The game with sign-in through this cluster's own login (doc: ../SIGN-IN.md):
+#   SSO=openshift IMAGE=... ./scripts/deploy.sh
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../manifests
+  - serviceaccount.yaml
+  - pvc.yaml
+patches:
+  - path: data.yaml
+  - path: openshift-login.yaml

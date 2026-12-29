@@ -1,0 +1,14 @@
+# Match history (ratings and stats) and the key that keeps people signed in. A few MB even after years.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: konec-hry-data
+  labels:
+    app.kubernetes.io/name: konec-hry
+    app.kubernetes.io/part-of: konec-hry
+spec:
+  accessModes: ["ReadWriteOnce"]
+  # storageClassName: <name>   # only if the cluster has no default one (oc get storageclass)
+  resources:
+    requests:
+      storage: 1Gi
