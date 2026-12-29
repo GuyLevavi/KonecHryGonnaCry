@@ -124,7 +124,7 @@ RoomsController.prototype.onCreateRoom = function(client, data, callback)
 };
 
 /**
- * Clean room name from client data
+ * Clean room name from client data. Slashes and percent signs would break the room's link.
  *
  * @param {Object} data
  *
@@ -132,7 +132,7 @@ RoomsController.prototype.onCreateRoom = function(client, data, callback)
  */
 RoomsController.prototype.getName = function(data)
 {
-    return data && typeof(data.name) === 'string' ? data.name.substr(0, Room.prototype.maxLength).trim() : '';
+    return data && typeof(data.name) === 'string' ? data.name.replace(/[/\\]/g, '-').replace(/%/g, '').substr(0, Room.prototype.maxLength).trim() : '';
 };
 
 /**
@@ -182,6 +182,11 @@ RoomsController.prototype.onJoinRoom = function(client, data, callback)
 
     if (!room.config.allow(password) && !room.controller.knows(client.token)) {
         return callback({success: false, error: 'Wrong password.', password: true});
+    }
+
+    // One room at a time
+    if (this.repository.rooms.match(function () { return this !== room && this.controller.clients.exists(client); })) {
+        client.emit('room:leave');
     }
 
     room.controller.attach(client, callback);

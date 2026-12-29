@@ -16,6 +16,7 @@ function Ranking(directory)
     this.players = new Map();
     this.recent  = [];
     this.matches = [];
+    this.torn    = false;
 
     if (this.file) {
         fs.mkdirSync(directory, {recursive: true});
@@ -103,17 +104,23 @@ Ranking.prototype.load = function()
  */
 Ranking.prototype.record = function(match)
 {
-    var changes, file;
+    var changes, file, line;
 
     match   = Object.assign({at: Date.now()}, match);
     changes = this.apply(match);
 
     if (this.file) {
         try {
+            // After a failed write, start on a new line: half a match may be in the way
+            line = Buffer.from((this.torn ? '\n' : '') + JSON.stringify(match) + '\n');
             file = fs.openSync(this.file, 'a');
-            fs.writeSync(file, JSON.stringify(match) + '\n');
+
+            if (fs.writeSync(file, line) !== line.length) { throw new Error('the disk is full'); }
+
             fs.fsyncSync(file);
+            this.torn = false;
         } catch (error) {
+            this.torn = true;
             console.error('Ranking: a match could not be saved and will be lost at the next restart!', error.message);
         } finally {
             if (file) { fs.closeSync(file); }

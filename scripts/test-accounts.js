@@ -341,6 +341,233 @@ test('casual: who joins mid-game is counted, kills and crashes are too', () => {
     assert.equal(ranking.getPrivateStats('key-Bob').others, 1);
 });
 
+// ---- Found by the 1.6 review
+
+const readyUp = (clients) => clients.forEach(c => call(c, 'room:ready', { player: c.players.getFirst().id }));
+const later = (ms) => new Promise(r => setTimeout(r, ms));
+// Shorter pauses between rounds, and less time to come back
+const quick = async (away, fn) => {
+    const { warmupTime, warmdownTime } = ctx.BaseGame.prototype;
+    ctx.BaseGame.prototype.warmupTime = ctx.BaseGame.prototype.warmdownTime = 5;
+    ctx.MatchRecord.awayTime = away;
+    try { await fn(); } finally {
+        Object.assign(ctx.BaseGame.prototype, { warmupTime, warmdownTime });
+        ctx.MatchRecord.awayTime = 60000;
+    }
+};
+
+test('a game that ends while someone is away goes back to the lobby, it doesn\'t start another', () => {
+    for (const ranked of [true, false]) {
+        const { ranking, room, clients: [a, b, c] } = setup('Ann', 'Bob', 'Cid');
+        if (ranked) { goRanked(a); }
+        readyUp([a, b, c]);
+        const game = room.game;
+        [a, b, c].forEach(x => x.emit('ready'));
+        game.start();
+        avatarOf(a).setScore(30);
+        c.onClose();
+        finish(game);
+        assert.equal(room.game, undefined);
+        assert.equal(ranking.matches.length, 1);
+        assert.deepEqual(plain(room.players.items.map(p => p.ready)), [false, false]);
+    }
+});
+
+test('one account is in a room once, whatever browser it comes from', () => {
+    const { ranking, room, enter, clients: [a, b, c] } = setup('Ann', 'Bob', 'Cid');
+    const game = start(room, [a, b, c]);
+    const player = a.players.getFirst();
+    a.onClose();
+    const back = connect('Bob');
+    back.token = a.token;
+    enter(back);
+    assert.equal(player.client, back, 'same browser: the curve is theirs again');
+    assert.equal(player.account, null, 'but as a guest');
+    avatarOf(b).setScore(30);
+    finish(game);
+    assert.deepEqual(plain(ranking.matches[0].match.players.map(p => p.name)).sort(), ['Bob', 'Cid', null].sort());
+    player.account = b.account;
+    assert.match(goRanked(b).error, /twice/);
+});
+
+test('signing out mid-game and joining again elsewhere counts once', () => {
+    const { ranking, room, enter, clients: [a, b, c] } = setup('Ann', 'Bob', 'Cid');
+    const game = start(room, [a, b, c]);
+    a.onClose();
+    const guest = connect(null);
+    guest.token = a.token;
+    enter(guest);
+    const again = connect('Ann');
+    again.token = 'ann-second-browser';
+    enter(again);
+    call(again, 'player:add', { name: 'Ann2' });
+    const request = room.controller.requests.getFirst();
+    if (request) { room.controller.answerRequest(request, true); }
+    assert.equal(room.players.count(), 4);
+    avatarOf(b).setScore(30);
+    finish(game);
+    assert.equal(ranking.matches[0].match.players.filter(p => p.key === 'key-Ann').length, 1);
+});
+
+test('a problem with the stats doesn\'t stop the game from ending', () => {
+    const { ranking, room, clients } = setup('Ann', 'Bob');
+    goRanked(clients[0]);
+    const game = start(room, clients);
+    ranking.record = () => { throw new Error('broken'); };
+    avatarOf(clients[0]).setScore(30);
+    finish(game);
+    assert.equal(room.game, undefined);
+});
+
+test('casual lets people in mid-game with the host\'s OK, ranked doesn\'t, however they ask', () => {
+    for (const ranked of [false, true]) {
+        const { room, enter, clients: [a, b] } = setup('Ann', 'Bob');
+        if (ranked) { goRanked(a); }
+        const game = start(room, [a, b]);
+        const late = connect('Cid');
+        enter(late);
+        const answer = call(late, 'player:add', { name: 'late' });
+        assert.equal(answer.success, !ranked);
+        if (ranked) { assert.match(answer.error, /running/); }
+        call(a, 'join:answer', { id: answer.request, accept: true });
+        call(a, 'room:join:answer', { id: answer.request, accept: true });
+        assert.equal(game.avatars.count(), ranked ? 2 : 3);
+        if (ranked) {
+            assert.equal(room.controller.addPlayerToGame(late, 'late', null), null);
+            assert.equal(game.avatars.count(), 2);
+        }
+        assert.equal(call(a, 'player:add', { name: 'second' }).success, false, 'who plays already gets no second curve');
+        assert.equal(avatarOf(a).present, true);
+        game.end(true);
+    }
+});
+
+test('cheat: nobody is pulled into a ranked match', () => {
+    const { room, clients: [a, b] } = setup('Ann', 'Bob');
+    call(b, 'room:ready', { player: b.players.getFirst().id });
+    goRanked(a);
+    assert.equal(b.players.getFirst().ready, false, 'ready for casual is not ready for ranked');
+    assert.deepEqual(got(b, 'player:ready').pop(), { player: b.players.getFirst().id, ready: false });
+    a.emit('room:launch');
+    assert.equal(room.controller.launching, null);
+    readyUp([a]);
+    assert.equal(room.game, undefined);
+    readyUp([b]);
+    assert.ok(room.game);
+    room.game.end(true);
+});
+
+test('cheat: leaving in the countdown costs the round too', () => {
+    const { room, clients: [a, b] } = setup('Ann', 'Bob');
+    goRanked(a);
+    const game = room.newGame();
+    [a, b].forEach(c => c.emit('ready'));
+    assert.ok(!game.frame, 'still counting down');
+    b.onClose();
+    assert.equal(avatarOf(a).score, 1);
+    game.end(true);
+});
+
+test('cheat: nobody turns faster than the others', () => {
+    const { room, clients: [a, b] } = setup('Ann', 'Bob');
+    const game = start(room, [a, b]);
+    const avatar = avatarOf(a);
+    a.emit('player:move', { avatar: avatar.player.id, move: 1 });
+    const normal = avatar.angularVelocity;
+    assert.ok(normal);
+    a.emit('player:move', { avatar: avatar.player.id, move: 10 });
+    assert.equal(avatar.angularVelocity, normal);
+    a.emit('player:move', { avatar: avatar.player.id, move: 'x' });
+    assert.equal(avatar.angularVelocity, 0);
+    game.end(true);
+});
+
+test('time away in one game doesn\'t count in the next', () => {
+    const { room, clients: [a, b] } = setup('Ann', 'Bob');
+    b.players.getFirst().awayTime = 100000;
+    goRanked(a);
+    const game = start(room, [a, b]);
+    assert.equal(room.controller.getHoldTime(b.players.getFirst()), 60000);
+    game.end(true);
+});
+
+test('cheat: the winner leaving before the results is still the winner', () => quick(60000, async () => {
+    const { ranking, room, clients: [a, b] } = setup('Ann', 'Bob');
+    goRanked(a);
+    const game = start(room, [a, b]);
+    avatarOf(a).setScore(30); avatarOf(b).setScore(2);
+    game.endRound();
+    a.onClose(); b.onClose();
+    await later(60);
+    assert.equal(room.game, undefined);
+    assert.deepEqual(plain(ranking.matches[0].match.players.map(p => p.name)), ['Ann', 'Bob']);
+}));
+
+test('cheat: when everyone leaves, the first to go loses. All at once: the score decides', () => quick(80, async () => {
+    for (const outage of [false, true]) {
+        const { ranking, room, clients: [a, b] } = setup('Ann', 'Bob');
+        ctx.MatchRecord.outageTime = outage ? 10000 : 10;
+        room.controller.timeToClose = 10;
+        goRanked(a);
+        start(room, [a, b]);
+        avatarOf(b).setScore(8); avatarOf(a).setScore(1);
+        b.onClose();
+        await later(30);
+        a.onClose();
+        await later(250);
+        ctx.MatchRecord.outageTime = 10000;
+        assert.equal(ranking.matches.length, 1);
+        assert.deepEqual(plain(ranking.matches[0].match.players.map(p => p.name)), outage ? ['Bob', 'Ann'] : ['Ann', 'Bob']);
+    }
+}));
+
+test('ranked: everyone drops out and comes back, the match goes on', () => quick(5000, async () => {
+    const { ranking, room, enter, clients: [a, b] } = setup('Ann', 'Bob');
+    room.controller.timeToClose = 10;
+    goRanked(a);
+    const game = start(room, [a, b]);
+    a.onClose(); b.onClose();
+    await later(60);
+    assert.equal(room.game, game, 'waits for them');
+    const back = ['Ann', 'Bob'].map(connect);
+    back.forEach(enter);
+    await later(60);
+    assert.equal(room.game, game);
+    assert.equal(ranking.matches.length, 0);
+    assert.equal(game.getAliveAvatars().count(), 2, 'both are playing again');
+    game.end(true);
+}));
+
+test('someone who leaves while loading doesn\'t block the start', () => {
+    const { room, clients: [a, b, c] } = setup('Ann', 'Bob', 'Cid');
+    goRanked(a);
+    const game = room.newGame();
+    a.emit('ready'); b.emit('ready');
+    assert.ok(!game.started);
+    c.onClose();
+    assert.ok(game.started);
+    game.end(true);
+});
+
+test('Battle Royale: the last one alive gets the win, whatever the score', () => {
+    const { ranking, room, clients: [a, b] } = setup('Ann', 'Bob');
+    const game = start(room, [a, b]);
+    avatarOf(b).setScore(9);
+    game.gameWinner = avatarOf(a);
+    game.end();
+    assert.deepEqual(plain(ranking.matches[0].match.players.map(p => p.name)), ['Ann', 'Bob']);
+});
+
+test('a match written in half doesn\'t take the next one with it', () => {
+    const dir = temp(), ranking = new ctx.Ranking(dir);
+    appendFileSync(join(dir, 'matches.jsonl'), '{"at":123,"pla');
+    ranking.torn = true;
+    ranking.record({ ranked: true, mode: 'classic', seconds: 1, players: [{ key: 'a', name: 'Ann', place: 1 }, { key: 'b', name: 'Bob', place: 2 }] });
+    assert.equal(ranking.torn, false);
+    assert.equal(new ctx.Ranking(dir).getPlayer('a').ranked.games, 1);
+    rmSync(dir, { recursive: true });
+});
+
 // ---- Sign-in
 
 const listen = (handler) => new Promise(done => { const s = http.createServer(handler).listen(0, '127.0.0.1', () => done(s)); });

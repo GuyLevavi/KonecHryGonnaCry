@@ -17,13 +17,13 @@ Room.prototype = Object.create(BaseRoom.prototype);
 Room.prototype.constructor = Room;
 
 /**
- * Can a game start? Ranked matches take at least two people.
+ * Can a game start? It takes someone to play, and two people for a ranked match.
  *
  * @return {Boolean}
  */
 Room.prototype.canStart = function()
 {
-    return !this.config.ranked || this.players.count() >= MatchRecord.minPlayers;
+    return this.players.count() >= (this.config.ranked ? MatchRecord.minPlayers : 1);
 };
 
 /**

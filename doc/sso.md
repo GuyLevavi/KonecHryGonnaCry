@@ -76,12 +76,13 @@ docker run -d -p 8020:8020 -v konec-hry-data:/data \
 - The host of a room switches **Ranked** on. The rules are then the Achtung preset, the same in every ranked room.
 - Everybody starts at 1000. After a match, each player is compared with every other player by final place. Beating someone rated higher gains more. What one player gains, others lose.
 - A player shows on the ranked leaderboard after 5 ranked matches, and drops off after 60 days without one. Their rating is kept.
-- The casual leaderboard counts games with at least two signed-in players, in any mode, and changes no rating.
+- The match starts when everyone is ready. Nobody can join a ranked match once it runs, only watch. In casual rooms the host can let people in mid-game.
+- The casual leaderboard counts games with at least two signed-in players, in any mode, and changes no rating. The 60 days apply there too.
 
 What stops cheating:
 
 - One account is one player. The server decides everything that happens in the match.
-- Leaving counts as last place. Someone who loses their connection has 60 seconds per match in total to come back.
+- Leaving counts as last place, also when everyone leaves: the first to go is last. If everyone drops out within 10 seconds, the score decides. Someone who loses their connection has 60 seconds per match in total to come back.
 - The host can't stop the match, kick anyone or change the rules while it runs.
 - After 10 matches in 24 hours between the same two people, each further one counts for less, so trading wins with a friend stops paying off.
 

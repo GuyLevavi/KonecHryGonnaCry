@@ -154,6 +154,11 @@ GameController.prototype.detach = function(client)
 GameController.prototype.onPlayerLeave = function(data)
 {
     this.socketGroup.addEvent('game:leave', data.player.id);
+
+    // They were the last one still loading: the others can start
+    if (this.waiting) {
+        this.checkReady();
+    }
 };
 
 /**
@@ -352,7 +357,7 @@ GameController.prototype.onReady = function(client)
  */
 GameController.prototype.checkReady = function()
 {
-    if (this.game.isReady()) {
+    if (!this.game.started && this.game.isReady() && !this.game.getPresentAvatars().isEmpty()) {
         this.waiting = clearTimeout(this.waiting);
         this.game.newRound();
     }
@@ -363,7 +368,7 @@ GameController.prototype.checkReady = function()
  */
 GameController.prototype.stopWaiting = function()
 {
-    if (this.waiting && !this.game.isReady()) {
+    if (this.waiting) {
         this.waiting = clearTimeout(this.waiting);
 
         var avatars = this.game.getLoadingAvatars();
@@ -384,11 +389,13 @@ GameController.prototype.stopWaiting = function()
  */
 GameController.prototype.onMove = function(client, data)
 {
-    var player = client.players.getById(data.avatar);
+    var player = data ? client.players.getById(data.avatar) : null,
+        // Left, right or nothing: no turning faster than everyone else
+        move   = data && data.move > 0 ? 1 : (data && data.move < 0 ? -1 : 0);
 
     if (player && player.avatar) {
-        player.avatar.steer(data.move);
-        this.game.experiments.onMove(player.avatar, data.move);
+        player.avatar.steer(move);
+        this.game.experiments.onMove(player.avatar, move);
     }
 };
 

@@ -107,7 +107,7 @@ RoomsController.prototype.joinRoom = function(room)
  */
 RoomsController.prototype.quickPlay = function()
 {
-    var room = this.repository.rooms.filter(function () { return !this.game && this.open && !this.isFull(); }).getRandomItem();
+    var room = this.repository.rooms.filter(function () { return !this.game && this.open && !this.ranked && !this.isFull(); }).getRandomItem();
 
     if (room) {
         this.joinRoom(room);

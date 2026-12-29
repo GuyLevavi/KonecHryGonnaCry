@@ -128,7 +128,7 @@ IMAGE=quay.example.internal/games/konec-hry:<ver> ./scripts/build-with-podman.sh
 # or inside the cluster with only oc (needs the Docker build strategy);
 # list the Node.js tags your cluster has with: oc get is nodejs -n openshift
 BASE_IMAGE=image-registry.openshift-image-registry.svc:5000/openshift/nodejs:<tag> \
-./scripts/build-in-cluster.sh      # -> image-registry.openshift-image-registry.svc:5000/konec-hry/konec-hry:1.3
+./scripts/build-in-cluster.sh      # -> image-registry.openshift-image-registry.svc:5000/konec-hry/konec-hry:1.6
 ```
 
 ## 6. Optional: sign-in, stats and ranked matches

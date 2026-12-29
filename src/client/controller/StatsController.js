@@ -52,6 +52,8 @@ StatsController.prototype.show = function(tab)
             controller.digestScope();
         })
         .catch(function () {
+            if ($scope.tab !== tab) { return; }
+
             $scope.error = 'Could not load the stats.';
             controller.digestScope();
         });

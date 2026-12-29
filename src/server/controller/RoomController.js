@@ -21,7 +21,7 @@ function RoomController(room)
     this.idling      = null;
     this.idleWarned  = false;
     this.held        = new Collection([], 'id');
-    this.memory      = {};
+    this.memory      = Object.create(null);
     this.requests    = new Collection([], 'id', true);
 
     this.onPlayerJoin     = this.onPlayerJoin.bind(this);
@@ -151,7 +151,7 @@ RoomController.prototype.unloadRoom = function()
 
     this.held.clear();
     this.requests.clear();
-    this.memory = {};
+    this.memory = Object.create(null);
 };
 
 /**
@@ -535,8 +535,10 @@ RoomController.prototype.reclaim = function(client)
 RoomController.prototype.canReclaim = function(client, player)
 {
     if (!this.room.isRankedMatchRunning()) {
-        // Signed out in the meantime: they go on as a guest
-        player.account = player.account && client.account;
+        // Signed out in the meantime, or signed in as someone else: they go on as a guest
+        if (player.account && !(client.account && client.account.key === player.account.key)) {
+            player.account = null;
+        }
 
         return true;
     }
@@ -668,6 +670,11 @@ RoomController.prototype.onGameEnd = function()
 {
     var player, memory, i;
 
+    // Before anyone is removed below: with everyone still "ready" from the lobby, that would start a new game
+    for (i = this.room.players.items.length - 1; i >= 0; i--) {
+        this.room.players.items[i].ready = false;
+    }
+
     for (i = this.held.items.length - 1; i >= 0; i--) {
         player = this.held.items[i];
         memory = this.memory[player.token];
@@ -713,6 +720,12 @@ RoomController.prototype.checkForClose = function()
     this.closing = null;
 
     if (this.clients.isEmpty()) {
+        // A ranked match goes on while someone may still come back, and is settled when nobody does
+        if (this.room.isRankedMatchRunning() && this.room.game.started) {
+            this.closing = setTimeout(this.checkForClose, this.timeToClose);
+            return;
+        }
+
         if (this.room.game) {
             this.room.game.end(true);
         }
@@ -853,7 +866,9 @@ RoomController.prototype.launch = function()
         this.launching = clearTimeout(this.launching);
     }
 
-    this.room.newGame();
+    if (!this.room.newGame()) {
+        this.socketGroup.addEvent('room:launch:cancel');
+    }
 };
 
 // Events:
@@ -961,6 +976,10 @@ RoomController.prototype.getFullMessage = function()
 RoomController.prototype.requestJoin = function(client, name, color, callback)
 {
     var game = this.room.game;
+
+    if (client.isPlaying()) {
+        return callback({success: false, error: 'You are already playing.'});
+    }
 
     if (!game || !game.avatars || !game.started) {
         return callback({success: false, error: 'The game is starting: wait for the first round.'});
@@ -1386,6 +1405,7 @@ RoomController.prototype.onConfigRanked = function(client, data, callback)
     if (!error) {
         this.room.config.setRanked(ranked);
         this.cancelLaunch();
+        this.clearReady();
         this.socketGroup.addEvent('room:config:all', {config: this.room.config.serialize()});
         this.emit('config:ranked', {room: this.room, ranked: ranked});
     }
@@ -1400,13 +1420,33 @@ RoomController.prototype.onConfigRanked = function(client, data, callback)
  */
 RoomController.prototype.getRankedObstacle = function()
 {
-    var guest = this.room.players.match(function () { return !this.account; });
+    var guest = this.room.players.match(function () { return !this.account; }),
+        keys  = this.room.players.items.map(function (player) { return player.account ? player.account.key : null; });
 
     if (!this.room.ranking) {
         return 'Ranked play needs sign-in, and this server has none set up.';
     }
 
-    return guest ? guest.name + ' plays as a guest. Ranked is for signed-in people, one player each.' : null;
+    if (guest) {
+        return guest.name + ' plays as a guest. Ranked is for signed-in people, one player each.';
+    }
+
+    return new Set(keys).size !== keys.length ? 'Someone is in twice. Ranked takes one player per person.' : null;
+};
+
+/**
+ * Nobody is ready any more: they agreed to play by other rules
+ */
+RoomController.prototype.clearReady = function()
+{
+    for (var player, i = this.room.players.items.length - 1; i >= 0; i--) {
+        player = this.room.players.items[i];
+
+        if (player.ready) {
+            player.ready = false;
+            this.socketGroup.addEvent('player:ready', {player: player.id, ready: false});
+        }
+    }
 };
 
 /**
@@ -1529,7 +1569,8 @@ RoomController.prototype.onRoomClose = function(client, callback)
  */
 RoomController.prototype.onLaunch = function(client)
 {
-    if (this.isRoomMaster(client)) {
+    // Ranked starts when everyone is ready: nobody gets pulled into a match they can only leave by losing
+    if (this.isRoomMaster(client) && !this.room.config.ranked) {
         if (this.launching) {
             this.cancelLaunch();
         } else if (this.room.canStart()) {

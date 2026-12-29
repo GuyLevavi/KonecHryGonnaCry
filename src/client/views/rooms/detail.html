@@ -23,7 +23,7 @@
         </div>
 
         <p class="room-notice" ng-if="room.config.ranked && !accounts.account">This room is ranked. <a ng-href="{{ accounts.getSignInUrl() }}" target="_self">Sign in</a> to play, or stay and watch.</p>
-        <p class="room-notice" ng-if="room.config.ranked && accounts.account && room.players.items.length < 2">A ranked match needs at least 2 signed-in players.</p>
+        <p class="room-notice" ng-if="room.config.ranked && accounts.account">A ranked match starts when everyone is ready, with at least 2 signed-in players. Nobody can join once it runs.</p>
 
         <div class="host-close" ng-if="master">
             <button type="button" class="btn btn-default btn-close-room" ng-if="!host.confirmClose" ng-click="host.confirmClose = true">Close room</button>
@@ -38,7 +38,7 @@
             <ng-include src="'js/views/rooms/parameters.html'"></ng-include>
         </div>
 
-        <button type="button" class="btn start-now" ng-click="launch()" ng-if="master || launching">
+        <button type="button" class="btn start-now" ng-click="launch()" ng-if="(master && !room.config.ranked) || launching">
             <span class="label" ng-if="!launching">Start now!</span>
             <span id="starter-count" ng-if="launching">{{ launching }}</span>
         </button>

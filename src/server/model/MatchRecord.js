@@ -15,6 +15,7 @@ function MatchRecord(game, ranking)
     this.mode    = game.room.config.getMode();
     this.start   = Date.now();
     this.entries = [];
+    this.places  = null;
 
     game.avatars.items.forEach(this.add, this);
 }
@@ -34,12 +35,22 @@ MatchRecord.minPlayers = 2;
 MatchRecord.awayTime = 60000;
 
 /**
+ * When everyone leaves within this time, it was the network, not someone quitting: the score decides
+ *
+ * @type {Number}
+ */
+MatchRecord.outageTime = 10000;
+
+/**
  * Add a curve
  *
  * @param {Avatar} avatar
  */
 MatchRecord.prototype.add = function(avatar)
 {
+    // The time away counts per match
+    avatar.player.awayTime = 0;
+
     this.entries.push({
         avatar: avatar, player: avatar.player, account: avatar.player.account, left: null,
         kills: 0, walls: 0, own: 0, others: 0
@@ -65,7 +76,9 @@ MatchRecord.prototype.get = function(avatar)
  */
 MatchRecord.prototype.onLeave = function(avatar)
 {
-    this.get(avatar).left = Date.now();
+    var entry = this.get(avatar);
+
+    if (entry) { entry.left = Date.now(); }
 };
 
 /**
@@ -73,18 +86,22 @@ MatchRecord.prototype.onLeave = function(avatar)
  *
  * @param {Avatar} avatar
  * @param {Avatar|null} killer
+ * @param {String|null} reason What did it, when it was neither a line nor a wall
  */
-MatchRecord.prototype.onDeath = function(avatar, killer)
+MatchRecord.prototype.onDeath = function(avatar, killer, reason)
 {
-    var entry = this.get(avatar);
+    var entry = this.get(avatar), by = killer ? this.get(killer) : null;
+
+    if (!entry || (killer && !by)) { return; }
 
     if (!killer) {
-        entry.walls++;
+        // Storm, black hole, hot potato: not a wall
+        entry.walls += reason ? 0 : 1;
     } else if (killer === avatar) {
         entry.own++;
     } else {
         entry.others++;
-        this.get(killer).kills++;
+        by.kills++;
     }
 };
 
@@ -101,15 +118,41 @@ MatchRecord.prototype.isGone = function(entry)
 };
 
 /**
- * Places, best first: by score, then those who left, the first to leave last
+ * Did everyone drop out at about the same time?
+ *
+ * @return {Boolean}
+ */
+MatchRecord.prototype.isOutage = function()
+{
+    var times = this.entries.map(function (entry) { return entry.left; });
+
+    return this.entries.every(function (entry) { return !entry.avatar.present; }) &&
+        Math.max.apply(null, times) - Math.min.apply(null, times) < MatchRecord.outageTime;
+};
+
+/**
+ * The match is won: whoever leaves from now on keeps their place
+ */
+MatchRecord.prototype.decide = function()
+{
+    this.places = this.places || this.getPlaces();
+};
+
+/**
+ * Places, best first: the winner, by score, then those who left, the first to leave last
  *
  * @return {Array} [{entry, place}]
  */
 MatchRecord.prototype.getPlaces = function()
 {
-    var match = this,
+    var match  = this,
+        winner = this.game.gameWinner,
+        outage = this.isOutage(),
         compare = function (a, b) {
-            var goneA = match.isGone(a), goneB = match.isGone(b);
+            var goneA = !outage && match.isGone(a), goneB = !outage && match.isGone(b);
+
+            // Battle Royale: the last one alive wins, whatever the score
+            if (winner && (a.avatar === winner) !== (b.avatar === winner)) { return a.avatar === winner ? -1 : 1; }
 
             if (goneA !== goneB) { return goneA ? 1 : -1; }
 
@@ -136,16 +179,20 @@ MatchRecord.prototype.getPlaces = function()
  */
 MatchRecord.prototype.settle = function()
 {
-    var match = this, places = this.getPlaces(), results;
+    var match = this, places = this.places || this.getPlaces(), results,
+        getAccount = function (entry) {
+            // Casual: who signed out on the way goes on as a guest
+            return match.ranked ? entry.account : entry.player.account;
+        };
 
-    if (this.entries.every(function (entry) { return !entry.avatar.present; })) {
+    if (!this.ranked && this.entries.every(function (entry) { return !entry.avatar.present; })) {
         return null;
     }
 
     if (!this.ranked) {
         places = places.filter(function (item) { return !match.isGone(item.entry); });
 
-        if (places.filter(function (item) { return item.entry.account; }).length < MatchRecord.minPlayers) {
+        if (places.filter(function (item) { return getAccount(item.entry); }).length < MatchRecord.minPlayers) {
             return null;
         }
     }
@@ -155,12 +202,12 @@ MatchRecord.prototype.settle = function()
         mode: this.mode,
         seconds: Math.round((Date.now() - this.start) / 1000),
         players: places.map(function (item) {
-            var entry = item.entry;
+            var entry = item.entry, account = getAccount(entry);
 
             // Guests take a place, but nothing about them is kept
             return {
-                key: entry.account ? entry.account.key : null,
-                name: entry.account ? entry.account.name : null,
+                key: account ? account.key : null,
+                name: account ? account.name : null,
                 place: item.place, score: entry.avatar.score,
                 kills: entry.kills, walls: entry.walls, own: entry.own, others: entry.others
             };

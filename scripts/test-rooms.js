@@ -414,6 +414,49 @@ test('idle timeout 0 never closes a room', async () => {
     assert.ok(repository.get('r'));
 });
 
+test('whatever a browser sends, the server goes on', () => {
+    const { repository, room, clients: [a, b] } = party('junk', 2);
+    const error = ctx.console.error;
+    ctx.console.error = () => {};
+    try {
+        for (const message of ['{', 'null', '5', '[null]', '[["player:add"]]', '[["room:config:max-players"]]', '[["room:config:ranked",{}]]',
+            '[["room:color",null,1]]', '[["player:move"]]', '[["whoami"]]', '[["close"]]', '[["error","x"]]', '[["players:clear"]]',
+            '[["room:config:max-players",{"maxPlayers":{"toString":1}},1]]']) {
+            a.onMessage({ data: message });
+        }
+    } finally { ctx.console.error = error; }
+    assert.equal(repository.get('r'), room);
+    assert.equal(room.players.count(), 2, 'still in, with their player');
+    assert.ok(room.controller.clients.exists(a));
+    assert.ok(room.controller.clients.exists(b));
+});
+
+test('entering another room leaves the first one', () => {
+    const { repository, join, clients: [a, b] } = party('two', 2);
+    const first = repository.get('r');
+    const game = startGame(first, [a, b]);
+    assert.equal(join(a, 'other').success, true);
+    assert.ok(!first.controller.clients.exists(a));
+    assert.ok(repository.get('other').controller.clients.exists(a));
+    a.onClose();
+    game.end(true);
+});
+
+test('a room name never breaks its own link', () => {
+    const { repository, join } = setup();
+    assert.equal(join(connect('tokenNAME1'), '24/7 100% fun').room.name, '24-7 100 fun');
+    assert.ok(repository.get('24-7 100 fun'));
+});
+
+test('a countdown with nobody left to play is called off', () => {
+    const { room, clients: [a] } = party('alone', 1);
+    a.emit('room:launch');
+    call(a, 'player:remove', { player: a.players.getFirst().id });
+    room.controller.launch();
+    assert.ok(!room.game);
+    assert.ok(got(a, 'room:launch:cancel').length);
+});
+
 let failed = 0;
 for (const [name, fn] of tests) {
     try { await fn(); console.log('ok   ' + name); } catch (error) { failed++; console.log('FAIL ' + name + '\n     ' + (error.stack || error)); }

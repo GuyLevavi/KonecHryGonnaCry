@@ -38,6 +38,43 @@ SocketClient.prototype.constructor = SocketClient;
 SocketClient.prototype.pingInterval = 1000;
 
 /**
+ * Events the server sends itself: never taken from a browser
+ *
+ * @type {Array}
+ */
+SocketClient.prototype.internalEvents = ['close', 'error', 'players:clear'];
+
+/**
+ * On message. Whatever a browser sends, it must not take the server down.
+ *
+ * @param {Event} e
+ */
+SocketClient.prototype.onMessage = function(e)
+{
+    try {
+        BaseSocketClient.prototype.onMessage.call(this, e);
+    } catch (error) {
+        console.error('Unreadable message ignored: %s', error.message);
+    }
+};
+
+/**
+ * On an event from the browser
+ *
+ * @param {Array} source
+ */
+SocketClient.prototype.onEvent = function(source)
+{
+    if (!Array.isArray(source) || this.internalEvents.indexOf(source[0]) >= 0) { return; }
+
+    try {
+        BaseSocketClient.prototype.onEvent.call(this, source);
+    } catch (error) {
+        console.error('Event "%s" failed:', String(source[0]).substr(0, 40), error);
+    }
+};
+
+/**
  * On ping logger latency value
  *
  * @param {Number} latency

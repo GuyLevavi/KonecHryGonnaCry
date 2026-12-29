@@ -208,22 +208,30 @@ BaseSocketClient.prototype.flush = function ()
 BaseSocketClient.prototype.onMessage = function (e)
 {
     var data = JSON.parse(e.data),
-        length = data.length,
-        name, source;
+        length = data.length;
 
     for (var i = 0; i < length; i++) {
-        source = data[i];
-        name = source[0];
+        this.onEvent(data[i]);
+    }
+};
 
-        if (typeof(name) === 'string') {
-            if (source.length === 3) {
-                this.emit(name, [source[1], this.createCallback(source[2])]);
-            } else {
-                this.emit(name, source[1]);
-            }
+/**
+ * On an event from the other side
+ *
+ * @param {Array} source
+ */
+BaseSocketClient.prototype.onEvent = function (source)
+{
+    var name = source[0];
+
+    if (typeof(name) === 'string') {
+        if (source.length === 3) {
+            this.emit(name, [source[1], this.createCallback(source[2])]);
         } else {
-            this.playCallback(name, typeof(source[1]) !== 'undefined' ? source[1] : null);
+            this.emit(name, source[1]);
         }
+    } else {
+        this.playCallback(name, typeof(source[1]) !== 'undefined' ? source[1] : null);
     }
 };
 

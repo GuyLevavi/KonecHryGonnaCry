@@ -67,8 +67,10 @@ function createAccounts(config, env)
         } else {
             file = path.join(directory, 'session.key');
 
-            if (!fs.existsSync(file)) {
-                fs.writeFileSync(file, crypto.randomBytes(32), {mode: 0o600});
+            // Missing, or damaged by a crash or a full disk
+            if (!fs.existsSync(file) || fs.statSync(file).size !== 32) {
+                fs.writeFileSync(file + '.new', crypto.randomBytes(32), {mode: 0o600});
+                fs.renameSync(file + '.new', file);
             }
 
             secret = fs.readFileSync(file);
