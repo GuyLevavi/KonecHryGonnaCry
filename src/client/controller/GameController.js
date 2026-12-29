@@ -26,6 +26,7 @@ function GameController($scope, $routeParams, $location, client, repository, cha
     this.assetsLoaded    = false;
     this.setup           = false;
     this.spectateMessage = null;
+    this.closed          = false;
 
     // Binding
     this.checkReady   = this.checkReady.bind(this);
@@ -43,6 +44,7 @@ function GameController($scope, $routeParams, $location, client, repository, cha
     this.onJoinClose  = this.onJoinClose.bind(this);
     this.onJoinAnswer = this.onJoinAnswer.bind(this);
     this.onEnd        = this.onEnd.bind(this);
+    this.onClosed     = this.onClosed.bind(this);
     this.askToJoin    = this.askToJoin.bind(this);
     this.answerJoin   = this.answerJoin.bind(this);
     this.stopGame     = this.stopGame.bind(this);
@@ -96,6 +98,7 @@ GameController.prototype.attachEvents = function()
     this.repository.on('game:join', this.onAvatarJoin);
     this.repository.on('game:return', this.onAvatarBack);
     this.repository.on('end', this.onEnd);
+    this.repository.parent.on('room:closed', this.onClosed);
     this.repository.parent.on('room:master', this.onMaster);
     this.repository.parent.on('player:held', this.requestDigestScope);
     this.repository.parent.on('join:request', this.onJoinRequest);
@@ -113,6 +116,7 @@ GameController.prototype.detachEvents = function()
     this.repository.off('game:join', this.onAvatarJoin);
     this.repository.off('game:return', this.onAvatarBack);
     this.repository.off('end', this.onEnd);
+    this.repository.parent.off('room:closed', this.onClosed);
     this.repository.parent.off('room:master', this.onMaster);
     this.repository.parent.off('player:held', this.requestDigestScope);
     this.repository.parent.off('join:request', this.onJoinRequest);
@@ -337,6 +341,14 @@ GameController.prototype.onEnd = function(e)
 };
 
 /**
+ * On the room closed: leave without asking (CurvytronController sends us home)
+ */
+GameController.prototype.onClosed = function()
+{
+    this.closed = true;
+};
+
+/**
  * Check loading is done
  */
 GameController.prototype.checkReady = function()
@@ -431,7 +443,7 @@ GameController.prototype.onUnload = function(e)
  */
 GameController.prototype.needConfirmation = function()
 {
-    return !this.$scope.spectating && this.game.started;
+    return !this.closed && !this.$scope.spectating && this.game.started;
 };
 
 /**
@@ -459,7 +471,7 @@ GameController.prototype.close = function()
  */
 GameController.prototype.backToRoom = function()
 {
-    if (!this.room) { return; }
+    if (!this.room || this.closed) { return; }
 
     this.$location.path(this.room.getUrl());
 

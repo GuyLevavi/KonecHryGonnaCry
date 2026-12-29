@@ -1,4 +1,5 @@
-// Room flows on the real server code: room links, reconnecting, joining a game in progress, host stop.
+// Room flows on the real server code: room links, reconnecting, joining a game in progress, host stop,
+// closing a room, player limit, passwords and the idle timeout.
 // Usage: node scripts/test-rooms.js
 import { readFileSync, globSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -33,7 +34,7 @@ const connect = (token) => {
     client.token = token;
     return client;
 };
-const call = (client, name, data) => { let answer = null; client.emit(name, [data, (r) => { answer = r; }]); return answer; };
+const call = (client, name, data) => { let answer = null; client.emit(name, [data, (r) => { answer = JSON.parse(JSON.stringify(r)); }]); return answer; };
 const got = (client, name) => client.sent.filter(e => e[0] === name).map(e => e[1]);
 
 const tests = [];
@@ -254,6 +255,163 @@ test('players held when the game ends are remembered for the lobby', () => {
     const back = connect('tokenBBBB11');
     join(back, 'r');
     assert.equal(back.players.getFirst().name, 'B');
+});
+
+// A room with players named after the clients' order; the first one is the host
+const party = (tag, count) => {
+    const { repository, rooms, join } = setup();
+    const clients = [];
+    for (let i = 0; i < count; i++) {
+        const c = connect('token' + tag + 'XX' + i);
+        join(c, 'r');
+        assert.equal(call(c, 'player:add', { name: 'P' + i }).success, true);
+        clients.push(c);
+    }
+    return { repository, rooms, join, clients, room: repository.get('r') };
+};
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+
+test('the host closes the room: everyone is sent home, and only the host can', () => {
+    const { repository, room, join, clients: [a, b, c] } = party('close', 3);
+    // The two others are ready: the host leaving must not start a game while closing
+    call(b, 'room:ready', { player: b.players.getFirst().id });
+    call(c, 'room:ready', { player: c.players.getFirst().id });
+    assert.notEqual((call(b, 'room:close', null) || {}).success, true);
+    assert.ok(repository.get('r'));
+    assert.equal(call(a, 'room:close', null).success, true);
+    assert.ok(!repository.get('r'));
+    assert.equal(room.game, undefined);
+    assert.equal(room.controller.clients.count(), 0);
+    assert.deepEqual(got(b, 'room:closed'), [{ name: 'r', reason: 'host', by: a.id }]);
+    // They can go on to another room, and the link opens a new one
+    assert.equal(join(b, 'r').success, true);
+    assert.notEqual(repository.get('r'), room);
+    assert.equal(repository.get('r').players.count(), 0);
+});
+
+test('closing the room during a game ends it, and tells browsers to leave before the game end', () => {
+    const { repository, room, clients: [a, b] } = party('closeg', 2);
+    const game = startGame(room, [a, b]);
+    call(a, 'room:close', null);
+    assert.equal(game.ended, true);
+    assert.ok(!repository.get('r'));
+    const names = b.sent.map(e => e[0]);
+    assert.ok(names.indexOf('room:closed') < names.indexOf('end'));
+});
+
+test('a launch countdown does not start a game in a closed room', async () => {
+    const { room, clients: [a] } = party('launch', 1);
+    room.launchTime = 10;
+    a.emit('room:launch');
+    call(a, 'room:close', null);
+    await wait(40);
+    assert.equal(room.game, undefined);
+});
+
+test('player limit: no more players once full, watching stays possible, and a freed spot can be taken', () => {
+    const { repository, room, join, clients: [a, b] } = party('limit', 2);
+    assert.notEqual((call(b, 'room:config:max-players', { maxPlayers: 9 }) || {}).success, true, 'only the host');
+    assert.deepEqual(call(a, 'room:config:max-players', { maxPlayers: 2 }), { success: true, maxPlayers: 2 });
+    assert.deepEqual(got(b, 'room:max-players').pop(), { name: 'r', maxPlayers: 2 }, 'the room list knows');
+    const c = connect('tokenlimitC');
+    assert.equal(join(c, 'r').success, true);
+    const refused = call(c, 'player:add', { name: 'C' });
+    assert.deepEqual([refused.success, refused.full], [false, true]);
+    assert.equal(call(a, 'player:add', { name: 'A2' }).success, false, 'local players count');
+    assert.equal(call(a, 'room:config:max-players', { maxPlayers: 1 }).maxPlayers, 1);
+    assert.equal(room.players.count(), 2, 'nobody is thrown out');
+    call(a, 'room:config:max-players', { maxPlayers: 2 });
+    call(b, 'player:remove', { player: b.players.getFirst().id });
+    assert.equal(call(c, 'player:add', { name: 'C' }).success, true);
+    for (const none of [null, 0, '', 'x', -3]) {
+        assert.equal(call(a, 'room:config:max-players', { maxPlayers: none }).maxPlayers, null);
+    }
+    assert.equal(repository.get('r').serialize(false).maxPlayers, null);
+});
+
+test('player limit during a game: no join requests when full, and a place held for someone reconnecting is kept', () => {
+    const { room, join, clients: [a, b] } = party('limitg', 2);
+    call(a, 'room:config:max-players', { maxPlayers: 3 });
+    const game = startGame(room, [a, b]);
+    const c = connect('tokenlimitgC'), d = connect('tokenlimitgD');
+    join(c, 'r'); join(d, 'r');
+    assert.equal(call(c, 'player:add', { name: 'C' }).pending, true);
+    assert.equal(call(d, 'player:add', { name: 'D' }).pending, true);
+    for (const r of got(a, 'join:request').slice()) { call(a, 'room:join:answer', { id: r.id, accept: true }); }
+    assert.equal(room.players.count(), 3);
+    assert.match(got(d, 'join:answer').pop().error, /full/);
+    b.onClose();
+    assert.equal(call(d, 'player:add', { name: 'D' }).full, true);
+    const back = connect(b.token);
+    join(back, 'r');
+    assert.equal(back.players.count(), 1);
+    game.end(true);
+});
+
+test('the host picks the password; an invalid one becomes random; others need it', () => {
+    const { room, join, clients: [a, b] } = party('pass', 2);
+    assert.notEqual((call(b, 'room:config:open', { open: false, password: 'mine' }) || {}).success, true);
+    assert.deepEqual(call(a, 'room:config:open', { open: false, password: '  gonna cry ' }), { success: true, open: false, password: 'gonna cry' });
+    for (const wrong of [undefined, null, '', 'nope', true, {}]) {
+        const result = join(connect('strangerP1'), 'r', wrong);
+        assert.deepEqual([result.success, result.password], [false, true]);
+    }
+    assert.equal(join(connect('strangerP2'), 'r', 'gonna cry').success, true);
+    assert.equal(call(a, 'room:config:open', { open: false, password: 'x'.repeat(50) }).password.length, 20);
+    call(a, 'room:config:open', { open: true });
+    assert.equal(room.config.password, null);
+    assert.match(call(a, 'room:config:open', { open: false, password: '   ' }).password, /^[1-9]{4}$/);
+    // The list hears that the room is private, never the password
+    assert.ok(got(b, 'room:config:open').filter(e => e.name).every(e => !('password' in e)));
+    assert.ok(!('password' in room.serialize(false)));
+});
+
+test('the invite link of a private room that closed opens it again with the same password', () => {
+    const { repository, join } = setup();
+    assert.equal(join(connect('tokenREOPEN1'), 'r', 'secret').success, true);
+    assert.deepEqual([repository.get('r').config.open, repository.get('r').config.password], [false, 'secret']);
+    assert.equal(join(connect('tokenREOPEN2'), 'r').success, false);
+});
+
+test('the room closes when every player is away, after a warning; a watcher does not keep it open', async () => {
+    const { repository, room, join, clients: [a, b] } = party('idle', 2);
+    room.controller.idleTime = 60; room.controller.idleWarning = 30;
+    const watcher = connect('tokenidleW');
+    join(watcher, 'r');
+    a.emit('activity', false);
+    await wait(100);
+    assert.ok(repository.get('r'), 'one player is still here');
+    b.emit('activity', false);
+    await wait(45);
+    assert.equal(got(a, 'room:idle').pop().closesIn, 30, 'warned');
+    assert.ok(repository.get('r'));
+    await wait(60);
+    assert.ok(!repository.get('r'));
+    assert.equal(got(watcher, 'room:closed').pop().reason, 'idle');
+});
+
+test('coming back cancels the idle countdown, also in a game', async () => {
+    const { repository, room, clients: [a, b] } = party('back', 2);
+    room.controller.idleTime = 60; room.controller.idleWarning = 30;
+    const game = startGame(room, [a, b]);
+    a.emit('activity', false); b.emit('activity', false);
+    await wait(45);
+    b.emit('activity', true);
+    assert.equal(got(a, 'room:idle').pop().closesIn, null);
+    await wait(80);
+    assert.ok(repository.get('r'));
+    b.emit('activity', false);
+    await wait(100);
+    assert.ok(!repository.get('r'));
+    assert.equal(game.ended, true);
+});
+
+test('idle timeout 0 never closes a room', async () => {
+    const { repository, room, clients: [a] } = party('never', 1);
+    room.controller.idleTime = 0;
+    a.emit('activity', false);
+    await wait(30);
+    assert.ok(repository.get('r'));
 });
 
 let failed = 0;

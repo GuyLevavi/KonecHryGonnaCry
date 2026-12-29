@@ -47,8 +47,15 @@
             <label class="toggler" ng-class="{ 'active': config.open == false }" id="is-private" ng-click="setOpen(false)">Private</label>
             <div class="password-container" ng-if="!config.open">
                 <label for="password">Password:</label>
-                <input type="text" class="form-control" id="password" ng-model="config.password" readonly maxlength="4" />
+                <input type="text" class="form-control" id="password" ng-model="config.password" ng-model-options="{ updateOn: 'change' }" ng-change="setPassword(config.password)" ng-readonly="!master" maxlength="{{ ::config.passwordMaxLength }}" autocomplete="off" />
+                <small ng-if="master">Type your own if you like. The invite link includes it.</small>
             </div>
+        </div>
+
+        <div class="room-size">
+            <h2>Player limit</h2>
+            <input type="number" class="form-control" id="max-players" ng-model="config.maxPlayers" ng-model-options="{ updateOn: 'change', allowInvalid: true }" ng-change="setMaxPlayers(config.maxPlayers)" placeholder="No limit" min="1" max="{{ ::config.playersLimit }}" ng-disabled="!master" />
+            <small>Local players count too. Once the room is full, others can only watch.</small>
         </div>
     </div>
     <div class="col-lg-8 bonus-list">

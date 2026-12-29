@@ -36,6 +36,12 @@
             <div id="profile" class="panel" ng-include="'js/views/profile/profile.html'" onload="onLoaded()"></div>
         </div>
 
+        <div class="page-notice notice-idle" ng-if="idle">Everyone is away: this room closes in a minute. Move the mouse or press a key to keep it open.</div>
+        <div class="page-notice" ng-if="notice.text">
+            {{ notice.text }}
+            <button type="button" class="btn btn-default btn-sm" ng-click="notice.text = null">OK</button>
+        </div>
+
         <div id="connecting" ng-if="status === 'connecting'" class="container text-center">
             <h2>Konec Hry: curves, crashes and tears.</h2>
             <p>Battle royale, hot potato, black holes and more, for your LAN party.</p>

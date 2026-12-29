@@ -9,6 +9,7 @@ Details of `config.json`:
 ```json
 {
     "port": 8020,
+    "idleMinutes": 10,
     "googleAnalyticsId": null,
     "inspector": {
         "enabled": false,
@@ -26,6 +27,7 @@ Details of `config.json`:
 | Variable | Description | Default value | Type | Required |
 | -------- | ----------- | ------------- | ---- | -------- |
 | port | The port on which Curvytron server will run | 8020 | Number | Required |
+| idleMinutes | Minutes before a room where every player is away closes (0: never). The `IDLE_MINUTES` environment variable overrides it | 10 | Number | Optional |
 | googleAnalyticsId | Google Analytics Identifier | null | String | Optional |
 
 __Inspector:__
