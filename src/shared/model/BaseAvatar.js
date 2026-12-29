@@ -371,15 +371,20 @@ BaseAvatar.prototype.setRadius = function(radius)
 };
 
 /**
- * Set inverse
+ * Set inverse: a turn in progress (key held) flips at once
  *
- * @param {Number} inverse
+ * @param {Boolean} inverse
  */
 BaseAvatar.prototype.setInverse = function(inverse)
 {
+    inverse = inverse ? true : false;
+
     if (this.inverse !== inverse) {
-        this.inverse = inverse ? true : false;
-        this.updateAngularVelocity();
+        this.inverse = inverse;
+
+        if (this.angularVelocity !== 0) {
+            this.setAngularVelocity(-this.angularVelocity);
+        }
     }
 };
 
