@@ -207,7 +207,7 @@ test('the host stops the game: everyone is back in the room, and only the host c
     assert.equal(call(a, 'room:game:stop', null).success, true);
     assert.equal(room.game, undefined);
     assert.equal(game.ended, true);
-    assert.deepEqual(got(b, 'end').pop(), { stopped: true });
+    assert.deepEqual(got(b, 'end').pop(), { stopped: true, places: [] });
     assert.equal(room.players.count(), 2, 'everyone still in the room');
     assert.equal(room.players.filter(function () { return this.ready; }).count(), 0);
     // A new game can start right away

@@ -223,6 +223,7 @@ RoomController.prototype.attachEvents = function()
     this.repository.on('config:max-players', this.onSpot);
     this.repository.on('player:ready', this.requestDigestScope);
     this.repository.on('player:color', this.requestDigestScope);
+    this.repository.on('config:all', this.requestDigestScope);
     this.repository.on('player:name', this.requestDigestScope);
     this.repository.on('client:activity', this.requestDigestScope);
     this.repository.on('room:master', this.onRoomMaster);
@@ -246,6 +247,7 @@ RoomController.prototype.detachEvents = function()
     this.repository.off('config:max-players', this.onSpot);
     this.repository.off('player:ready', this.requestDigestScope);
     this.repository.off('player:color', this.requestDigestScope);
+    this.repository.off('config:all', this.requestDigestScope);
     this.repository.off('player:name', this.requestDigestScope);
     this.repository.off('client:activity', this.requestDigestScope);
     this.repository.off('room:master', this.onRoomMaster);

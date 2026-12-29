@@ -37,6 +37,7 @@ function GameRepository(client, parent, sound, profile)
     this.onMaxScore   = this.onMaxScore.bind(this);
     this.onEnd        = this.onEnd.bind(this);
     this.onLeave      = this.onLeave.bind(this);
+    this.onRankedResult = this.onRankedResult.bind(this);
     this.onJoin       = this.onJoin.bind(this);
     this.onReturn     = this.onReturn.bind(this);
     this.onSpectate   = this.onSpectate.bind(this);
@@ -92,6 +93,7 @@ GameRepository.prototype.attachEvents = function()
     this.client.on('borderless', this.onBorderless);
     this.client.on('max-score', this.onMaxScore);
     this.client.on('end', this.onEnd);
+    this.client.on('ranked:result', this.onRankedResult);
     this.client.on('game:leave', this.onLeave);
     this.client.on('game:join', this.onJoin);
     this.client.on('game:return', this.onReturn);
@@ -123,6 +125,7 @@ GameRepository.prototype.detachEvents = function()
     this.client.off('borderless', this.onBorderless);
     this.client.off('max-score', this.onMaxScore);
     this.client.off('end', this.onEnd);
+    this.client.off('ranked:result', this.onRankedResult);
     this.client.off('game:leave', this.onLeave);
     this.client.off('game:join', this.onJoin);
     this.client.off('game:return', this.onReturn);
@@ -382,8 +385,16 @@ GameRepository.prototype.onBorderless = function(e)
  */
 GameRepository.prototype.onEnd = function(e)
 {
-    var stopped = e.detail && e.detail.stopped ? true : false;
+    var stopped = e.detail && e.detail.stopped ? true : false,
+        places  = e.detail && e.detail.places ? e.detail.places : [],
+        getRank = function (avatar) {
+            var index = places.indexOf(avatar.id);
 
+            return index < 0 ? places.length : index;
+        };
+
+    // By score, unless the server knows better: who left a ranked match is last whatever their score
+    this.game.sortAvatars().items.sort(function (a, b) { return getRank(a) - getRank(b); });
     this.game.end();
 
     if (!stopped) {
@@ -391,6 +402,23 @@ GameRepository.prototype.onEnd = function(e)
     }
 
     this.emit('end', {stopped: stopped});
+};
+
+/**
+ * On ratings after a ranked match, also for who left it (they are not in the room any more)
+ *
+ * @param {Event} e
+ */
+GameRepository.prototype.onRankedResult = function(e)
+{
+    for (var avatar, results = e.detail || [], i = 0; i < results.length; i++) {
+        avatar = this.game ? this.game.avatars.getById(results[i].player) : null;
+
+        if (avatar) {
+            avatar.player.account      = results[i].account;
+            avatar.player.ratingChange = results[i].change;
+        }
+    }
 };
 
 /**

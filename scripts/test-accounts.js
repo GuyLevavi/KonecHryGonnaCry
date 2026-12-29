@@ -244,6 +244,7 @@ test('cheat: leaving a match you are losing is losing it, even with more points'
     finish(game);
     ctx.MatchRecord.awayTime = 60000;
     assert.deepEqual(got(a, 'ranked:result').pop().map(r => r.account.name), ['Ann', 'Cid', 'Bob']);
+    assert.deepEqual(got(a, 'end').pop().places, got(a, 'ranked:result').pop().map(r => r.player), 'the results screen shows the same order');
     assert.equal(ranking.getPlayer('key-Bob').rating, 984);
 });
 

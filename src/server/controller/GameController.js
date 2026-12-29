@@ -680,6 +680,10 @@ GameController.prototype.onEnd = function(data)
         this.waiting = clearTimeout(this.waiting);
     }
 
-    this.socketGroup.addEvent('end', {stopped: this.game.stopped ? true : false});
+    this.socketGroup.addEvent('end', {
+        stopped: this.game.stopped ? true : false,
+        // Best first, when the score alone doesn't say it
+        places: this.game.places || (this.game.gameWinner ? [this.game.gameWinner.id] : [])
+    });
     this.unloadGame();
 };

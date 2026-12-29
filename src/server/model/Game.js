@@ -13,6 +13,7 @@ function Game(room)
     this.bonusStack   = new GameBonusStack(this);
     this.roundWinner  = null;
     this.gameWinner   = null;
+    this.places       = null;
     this.deathInFrame = false;
     this.zone         = null;
     this.mode         = GameMode.create(this, room.config.getMode());
@@ -991,6 +992,7 @@ Game.prototype.end = function(stopped)
         }
 
         if (this.isRanked()) {
+            this.places = results ? results.map(function (result) { return result.player; }) : null;
             this.emit('ranked:result', results);
         }
     }
