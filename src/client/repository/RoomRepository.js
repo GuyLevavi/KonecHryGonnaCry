@@ -2,12 +2,14 @@
  * RoomRepository
  *
  * @param {SocketCLient} client
+ * @param {Account} account
  */
-function RoomRepository(client)
+function RoomRepository(client, account)
 {
     EventEmitter.call(this);
 
     this.client      = client;
+    this.account     = account;
     this.room        = null;
     this.master      = null;
     this.clients     = new Collection();
@@ -32,6 +34,7 @@ function RoomRepository(client)
     this.onConfigLook     = this.onConfigLook.bind(this);
     this.onConfigExperiments = this.onConfigExperiments.bind(this);
     this.onConfigAll      = this.onConfigAll.bind(this);
+    this.onRankedResult   = this.onRankedResult.bind(this);
     this.onKick           = this.onKick.bind(this);
     this.onVote           = this.onVote.bind(this);
     this.onClientActivity = this.onClientActivity.bind(this);
@@ -69,6 +72,7 @@ RoomRepository.prototype.attachEvents = function()
     this.client.on('room:launch:start', this.forwardEvent);
     this.client.on('room:launch:cancel', this.forwardEvent);
     this.client.on('room:kick', this.onKick);
+    this.client.on('ranked:result', this.onRankedResult);
     this.client.on('vote:new', this.onVote);
     this.client.on('vote:close', this.onVote);
     this.client.on('client:activity', this.onClientActivity);
@@ -105,6 +109,7 @@ RoomRepository.prototype.detachEvents = function()
     this.client.off('room:launch:start', this.forwardEvent);
     this.client.off('room:launch:cancel', this.forwardEvent);
     this.client.off('room:kick', this.onKick);
+    this.client.off('ranked:result', this.onRankedResult);
     this.client.off('vote:new', this.onVote);
     this.client.off('vote:close', this.onVote);
     this.client.off('client:activity', this.onClientActivity);
@@ -203,6 +208,7 @@ RoomRepository.prototype.createRoom = function(data, clients)
             data.players[i].color,
             data.players[i].ready
         );
+        player.account = data.players[i].account || null;
         player.held = data.players[i].held ? true : false;
 
         // Our own players, given back after we left or lost the connection
@@ -233,6 +239,7 @@ RoomRepository.prototype.applyConfig = function(config, data)
     config.setMode(data.mode);
     config.setArcade(data.arcade);
     config.setLook(data.look);
+    config.ranked = data.ranked ? true : false;
     config.setExperiments(data.experiments);
 
     for (var variable in data.variables) {
@@ -504,6 +511,17 @@ RoomRepository.prototype.setConfigBonus = function(bonus, callback)
 };
 
 /**
+ * Make the room ranked, or casual again
+ *
+ * @param {Boolean} ranked
+ * @param {Function} callback
+ */
+RoomRepository.prototype.setConfigRanked = function(ranked, callback)
+{
+    this.client.addEvent('room:config:ranked', {ranked: ranked ? true : false}, callback);
+};
+
+/**
  * Launch
  */
 RoomRepository.prototype.launch = function()
@@ -512,6 +530,29 @@ RoomRepository.prototype.launch = function()
 };
 
 // EVENTS:
+
+/**
+ * On the ratings after a ranked match
+ *
+ * @param {Event} e
+ */
+RoomRepository.prototype.onRankedResult = function(e)
+{
+    var results = e.detail || [], player, i;
+
+    for (i = 0; i < results.length; i++) {
+        player = this.room ? this.room.players.getById(results[i].player) : null;
+
+        if (player) {
+            player.account      = results[i].account;
+            player.ratingChange = results[i].change;
+
+            if (player.local) {
+                this.account.update(results[i].account);
+            }
+        }
+    }
+};
 
 /**
  * On client add
@@ -660,6 +701,7 @@ RoomRepository.prototype.onJoinRoom = function(e)
         data.player.color,
         data.player.ready
     );
+    player.account = data.player.account || null;
 
     if (client.id === this.client.id) {
         player.setLocal(true);
@@ -888,6 +930,11 @@ RoomRepository.prototype.onGameStart = function(e)
     if (!this.room) { return; }
 
     this.room.inGame = true;
+
+    for (var i = this.room.players.items.length - 1; i >= 0; i--) {
+        this.room.players.items[i].ratingChange = null;
+    }
+
     this.room.newGame();
     this.emit('room:game:start');
 };

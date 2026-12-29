@@ -1,12 +1,15 @@
 /**
  * Room Repository
+ *
+ * @param {Ranking|null} ranking For ranked rooms, null without sign-in
  */
-function RoomRepository()
+function RoomRepository(ranking)
 {
     EventEmitter.call(this);
 
     this.generator = new RoomNameGenerator();
     this.rooms     = new Collection([], 'name');
+    this.ranking   = ranking || null;
 
     this.onRoomClose = this.onRoomClose.bind(this);
 
@@ -28,7 +31,7 @@ RoomRepository.prototype.create = function(name)
         name = this.getRandomRoomName();
     }
 
-    var room = new Room(name);
+    var room = new Room(name, this.ranking);
 
     if (!this.rooms.add(room)) { return false; }
 

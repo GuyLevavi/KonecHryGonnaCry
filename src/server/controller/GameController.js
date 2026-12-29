@@ -34,6 +34,7 @@ function GameController(game)
     this.onMode        = this.onMode.bind(this);
     this.onBlast       = this.onBlast.bind(this);
     this.onExperiment  = this.onExperiment.bind(this);
+    this.onRankedResult = this.onRankedResult.bind(this);
     this.onEnd         = this.onEnd.bind(this);
     this.stopWaiting   = this.stopWaiting.bind(this);
 
@@ -60,6 +61,7 @@ GameController.prototype.loadGame = function()
 {
     this.game.on('game:start', this.onGameStart);
     this.game.on('game:stop', this.onGameStop);
+    this.game.on('ranked:result', this.onRankedResult);
     this.game.on('end', this.onEnd);
     this.game.on('clear', this.onClear);
     this.game.on('player:leave', this.onPlayerLeave);
@@ -91,6 +93,7 @@ GameController.prototype.unloadGame = function()
 {
     this.game.removeListener('game:start', this.onGameStart);
     this.game.removeListener('game:stop', this.onGameStop);
+    this.game.removeListener('ranked:result', this.onRankedResult);
     this.game.removeListener('end', this.onEnd);
     this.game.removeListener('clear', this.onClear);
     this.game.removeListener('player:leave', this.onPlayerLeave);
@@ -633,6 +636,16 @@ GameController.prototype.onMode = function(data)
 GameController.prototype.onExperiment = function(data)
 {
     this.socketGroup.addEvent('experiment', data);
+};
+
+/**
+ * On ratings after a ranked match (null: the match didn't count)
+ *
+ * @param {Array|null} data
+ */
+GameController.prototype.onRankedResult = function(data)
+{
+    this.socketGroup.addEvent('ranked:result', data);
 };
 
 /**

@@ -2,6 +2,7 @@
     <div class="container room">
         <h2 class="header">
             {{ ::room.name }}
+            <span class="ranked-tag" ng-if="room.config.ranked">Ranked</span>
             <i class="icon-params" ng-click="toggleParameters()" ng-class="{'active': displayParameters}"></i>
         </h2>
 
@@ -10,6 +11,12 @@
             <input type="text" id="invite-link" class="form-control invite-link" readonly ng-value="inviteLink" onclick="this.select()" />
             <button type="button" class="btn btn-default invite-copy" ng-click="copyInvite()">{{ inviteCopied ? 'Copied!' : 'Copy link' }}</button>
         </div>
+
+        <p class="room-notice" id="room-notice" ng-if="joinError">
+            {{ joinError }}
+            <a ng-if="room.config.ranked && !accounts.account" ng-href="{{ accounts.getSignInUrl() }}" target="_self">Sign in</a>
+        </p>
+        <p class="room-notice" ng-if="room.config.ranked && room.players.items.length < 2">A ranked match needs at least 2 signed-in players.</p>
 
         <div id="room-parameters" ng-controller="RoomConfigController" ng-if="displayParameters">
             <ng-include src="'js/views/rooms/parameters.html'"></ng-include>
@@ -20,7 +27,7 @@
             <span id="starter-count" ng-if="launching">{{ launching }}</span>
         </button>
 
-        <form ng-submit="submitAddPlayer()" class="top-right-form" name="addPlayer">
+        <form ng-submit="submitAddPlayer()" ng-show="!room.config.ranked" class="top-right-form" name="addPlayer">
             <button type="submit" id="submit"><span><i class="icon-plus"></i></span></button>
             <input type="text" id="add-user-name" ng-model="username" class="form-control" name="username" placeholder="Add a local player" maxlength="{{ ::nameMaxLength }}" />
             <div class="clearfix"></div>
@@ -73,6 +80,7 @@
                         </td>
                         <td class="col-player">
                             <input type="text" ng-model="player.name" ng-blur="setName(player)" class="form-control player-name" name="name" maxlength="{{ ::nameMaxLength }}" />
+                            <span class="rating-badge" ng-if="player.account" title="Signed in as {{ player.account.name }}{{ player.account.provisional ? '. Rating still settling: fewer than 5 ranked matches' : '' }}">{{ player.account.name }} {{ player.account.rating }}{{ player.account.provisional ? '?' : '' }}</span>
                         </td>
                         <td class="col-color">
                             <div class="color-picker" ng-init="picker = { open: false }">
@@ -114,6 +122,7 @@
                         </td>
                         <td class="col-player">
                             <p class="player-name">{{ player.name }}</p>
+                            <span class="rating-badge" ng-if="player.account" title="Signed in as {{ player.account.name }}{{ player.account.provisional ? '. Rating still settling: fewer than 5 ranked matches' : '' }}">{{ player.account.name }} {{ player.account.rating }}{{ player.account.provisional ? '?' : '' }}</span>
                         </td>
                         <td class="col-color">
                             <span class="line-color-preview" style="background-color: {{ player.color }};"></span>

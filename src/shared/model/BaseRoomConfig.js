@@ -12,6 +12,7 @@ function BaseRoomConfig(room)
     this.mode     = 'classic';
     this.arcade   = false;
     this.look     = this.defaultLook;
+    this.ranked   = false;
 
     this.experiments = this.getDefaultExperiments();
 
@@ -374,6 +375,32 @@ BaseRoomConfig.prototype.getLookList = function()
 };
 
 /**
+ * Ranked: the rules everyone's rating is earned with. They are the same in every ranked room.
+ *
+ * @type {String}
+ */
+BaseRoomConfig.prototype.rankedPreset = 'achtung';
+
+/**
+ * Switch ranked on (this sets and locks the rules) or off
+ *
+ * @param {Boolean} ranked
+ *
+ * @return {Boolean}
+ */
+BaseRoomConfig.prototype.setRanked = function(ranked)
+{
+    this.ranked = ranked ? true : false;
+
+    if (this.ranked) {
+        this.applyNightPreset(this.rankedPreset);
+        this.setMaxScore(null);
+    }
+
+    return true;
+};
+
+/**
  * Set max score
  *
  * @param {Number} maxScore
@@ -553,6 +580,7 @@ BaseRoomConfig.prototype.serialize = function()
         mode: this.mode,
         arcade: this.arcade,
         look: this.getLook(),
+        ranked: this.ranked,
         experiments: this.experiments,
         open: this.open,
         password: this.password

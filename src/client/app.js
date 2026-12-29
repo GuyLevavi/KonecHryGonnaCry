@@ -2,10 +2,11 @@ var curvytronApp = angular.module('curvytronApp', ['ngRoute', 'ngCookies', 'colo
     gamepadListener = new GamepadListener({analog: false, deadZone: 0.4});
 
 curvytronApp.service('SocketClient', SocketClient);
+curvytronApp.service('Account', Account);
 curvytronApp.service('Profile', ['$rootScope', Profile]);
 curvytronApp.service('SoundManager', ['Profile', SoundManager]);
 curvytronApp.service('ActivityWatcher', ['SocketClient', ActivityWatcher]);
-curvytronApp.service('RoomRepository', ['SocketClient', RoomRepository]);
+curvytronApp.service('RoomRepository', ['SocketClient', 'Account', RoomRepository]);
 curvytronApp.service('GameRepository', ['SocketClient', 'RoomRepository', 'SoundManager', 'Profile', GameRepository]);
 curvytronApp.service('Chat', ['SocketClient', 'RoomRepository', Chat]);
 curvytronApp.service('Radio', ['Profile', Radio]);
@@ -23,11 +24,11 @@ curvytronApp.controller(
 );
 curvytronApp.controller(
     'RoomController',
-    ['$scope', '$routeParams', '$location', 'SocketClient', 'RoomRepository', 'Profile', 'Chat', 'Notifier', RoomController]
+    ['$scope', '$routeParams', '$location', 'SocketClient', 'RoomRepository', 'Profile', 'Chat', 'Notifier', 'Account', RoomController]
 );
 curvytronApp.controller(
     'RoomConfigController',
-    ['$scope', 'RoomRepository', RoomConfigController]
+    ['$scope', 'RoomRepository', 'Account', RoomConfigController]
 );
 curvytronApp.controller(
     'GameController',
@@ -62,6 +63,15 @@ curvytronApp.controller(
     ['$scope', 'Profile', 'Radio', 'SoundManager', ProfileController]
 );
 
+curvytronApp.controller(
+    'AccountController',
+    ['$scope', 'Account', AccountController]
+);
+curvytronApp.controller(
+    'StatsController',
+    ['$scope', 'Account', StatsController]
+);
+
 curvytronApp.config(['$routeProvider', '$locationProvider', function($routeProvider, $locationProvider) {
     //$locationProvider.html5Mode(true);
     $locationProvider.hashPrefix('');
@@ -72,6 +82,10 @@ curvytronApp.config(['$routeProvider', '$locationProvider', function($routeProvi
         })
         .when('/about', {
             templateUrl: 'js/views/pages/about.html'
+        })
+        .when('/stats', {
+            templateUrl: 'js/views/stats/stats.html',
+            controller: 'StatsController'
         })
         .when('/room/:name', {
             templateUrl: 'js/views/rooms/detail.html',

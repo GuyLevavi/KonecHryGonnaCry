@@ -17,6 +17,7 @@ function RoomsController(repository)
     this.onRoomPlayer     = this.onRoomPlayer.bind(this);
     this.onRoomGame       = this.onRoomGame.bind(this);
     this.onRoomConfigOpen = this.onRoomConfigOpen.bind(this);
+    this.onRoomConfigRanked = this.onRoomConfigRanked.bind(this);
     this.detach           = this.detach.bind(this);
 
     this.callbacks = {
@@ -195,6 +196,7 @@ RoomsController.prototype.onRoomOpen = function(data)
     room.on('player:join', this.onRoomPlayer);
     room.on('player:leave', this.onRoomPlayer);
     room.config.on('room:config:open', this.onRoomConfigOpen);
+    room.controller.on('config:ranked', this.onRoomConfigRanked);
 
     this.socketGroup.addEvent('room:open', room.serialize(false));
 };
@@ -213,6 +215,7 @@ RoomsController.prototype.onRoomClose = function(data)
     room.removeListener('player:join', this.onRoomPlayer);
     room.removeListener('player:leave', this.onRoomPlayer);
     room.config.removeListener('room:config:open', this.onRoomConfigOpen);
+    room.controller.removeListener('config:ranked', this.onRoomConfigRanked);
 
     this.socketGroup.addEvent('room:close', {name: room.name});
 };
@@ -225,6 +228,16 @@ RoomsController.prototype.onRoomClose = function(data)
 RoomsController.prototype.onRoomConfigOpen = function(data)
 {
     this.socketGroup.addEvent('room:config:open', {name: data.room.name, open: data.open});
+};
+
+/**
+ * On room made ranked, or casual again
+ *
+ * @param {Object} data
+ */
+RoomsController.prototype.onRoomConfigRanked = function(data)
+{
+    this.socketGroup.addEvent('room:ranked', {name: data.room.name, ranked: data.ranked});
 };
 
 /**

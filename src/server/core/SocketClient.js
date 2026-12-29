@@ -13,6 +13,7 @@ function SocketClient(socket, interval, ip)
     this.id         = null;
     this.active     = true;
     this.token      = null;
+    this.account    = null;
     this.players    = new Collection([], 'id');
     this.pingLogger = new PingLogger(this.socket);
     this.tickrate   = new BaseTickrateLogger();

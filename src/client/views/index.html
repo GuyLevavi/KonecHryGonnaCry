@@ -29,6 +29,12 @@
                 <h1 class="brand">Konec Hry <small class="tagline">Gonna cry?</small></h1>
             </a>
             <!-- Curvytron2 -->
+            <nav class="account-bar" ng-controller="AccountController" ng-show="accounts.enabled">
+                <a href="/#/stats" id="stats-link">Stats</a>
+                <a ng-if="!accounts.account" ng-href="{{ accounts.getSignInUrl() }}" id="sign-in" target="_self">Sign in</a>
+                <span ng-if="accounts.account" class="rating-badge" id="signed-in">{{ accounts.account.name }} {{ accounts.account.rating }}</span>
+                <button type="button" ng-if="accounts.account" ng-click="accounts.signOut()" id="sign-out">Sign out</button>
+            </nav>
         </header>
 
         <div ng-controller="ProfileController" ng-if="profile">

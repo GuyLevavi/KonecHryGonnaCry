@@ -5,6 +5,14 @@
         "src": null,
         "websiteId": null
     },
+    "dataDir": "data",
+    "auth": {
+        "provider": "oidc",
+        "publicUrl": null,
+        "issuer": null,
+        "clientId": null,
+        "clientSecret": null
+    },
     "inspector": {
         "enabled": false,
         "host": "localhost",

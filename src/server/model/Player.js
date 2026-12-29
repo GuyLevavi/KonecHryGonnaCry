@@ -10,6 +10,10 @@ function Player(client, name, color)
     BasePlayer.call(this, client, name, color);
 
     this.token     = null;
+    this.account   = null;
+    this.ranking   = null;
+    this.awayTime  = 0;
+    this.heldSince = null;
     this.held      = false;
     this.holdTimer = null;
 }
@@ -28,6 +32,8 @@ Player.prototype.serialize = function()
 
     data.active = this.client.active && !this.held;
     data.held   = this.held;
+
+    data.account = this.account && this.ranking ? this.ranking.describe(this.account) : null;
 
     return data;
 };

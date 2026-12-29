@@ -3,8 +3,9 @@
  *
  * @param {Object} $scope
  * @param {RoomRepository} RoomRepository
+ * @param {Account} account
  */
-function RoomConfigController($scope, repository)
+function RoomConfigController($scope, repository, account)
 {
     AbstractController.call(this, $scope);
 
@@ -24,6 +25,7 @@ function RoomConfigController($scope, repository)
     this.toggleExperiment = this.toggleExperiment.bind(this);
     this.applyNightPreset = this.applyNightPreset.bind(this);
     this.toggleRule   = this.toggleRule.bind(this);
+    this.toggleRanked = this.toggleRanked.bind(this);
 
     // Hydrating scope
     this.$scope.toggleBonus  = this.toggleBonus;
@@ -37,6 +39,9 @@ function RoomConfigController($scope, repository)
     this.$scope.toggleExperiment = this.toggleExperiment;
     this.$scope.applyNightPreset = this.applyNightPreset;
     this.$scope.toggleRule   = this.toggleRule;
+    this.$scope.toggleRanked = this.toggleRanked;
+    this.$scope.accounts     = account;
+    this.$scope.rankedError  = null;
 
     this.repository.on('config:open', this.digestScope);
     this.repository.on('config:max-score', this.digestScope);
@@ -66,13 +71,39 @@ RoomConfigController.prototype.onJoined = function()
 };
 
 /**
+ * Can we change the rules? Only the host, and never in a ranked room.
+ *
+ * @return {Boolean}
+ */
+RoomConfigController.prototype.canSetRules = function()
+{
+    return this.repository.amIMaster() && !this.config.ranked;
+};
+
+/**
+ * Make the room ranked, or casual again
+ */
+RoomConfigController.prototype.toggleRanked = function()
+{
+    if (this.repository.amIMaster()) {
+        var controller = this;
+
+        this.repository.setConfigRanked(!this.config.ranked, function (result) {
+            controller.repository.applyConfig(controller.config, result.config);
+            controller.$scope.rankedError = result.error;
+            controller.digestScope();
+        });
+    }
+};
+
+/**
  * Toggle bonus
  *
  * @param {String} bonus
  */
 RoomConfigController.prototype.toggleBonus = function(bonus)
 {
-    if (this.config.bonusExists(bonus) && this.repository.amIMaster()) {
+    if (this.config.bonusExists(bonus) && this.canSetRules()) {
         var config = this.config;
 
         this.repository.setConfigBonus(bonus, function (result) {
@@ -108,7 +139,7 @@ RoomConfigController.prototype.togglePreset = function(preset)
  */
 RoomConfigController.prototype.applyPreset = function(preset)
 {
-    if (this.repository.amIMaster()) {
+    if (this.canSetRules()) {
         for (var bonus in this.config.bonuses) {
             if (this.config.isBonusVisible(bonus) && this.config.bonuses[bonus] !== preset.hasBonus(bonus)) {
                 this.toggleBonus(bonus);
@@ -139,7 +170,7 @@ RoomConfigController.prototype.setOpen = function(open)
  */
 RoomConfigController.prototype.setMaxScore = function(maxScore)
 {
-    if (this.repository.amIMaster()) {
+    if (this.canSetRules()) {
         var config = this.config;
 
         this.repository.setConfigMaxScore(maxScore, function (result) {
@@ -171,7 +202,7 @@ RoomConfigController.prototype.setLook = function(look)
  */
 RoomConfigController.prototype.setMode = function(mode)
 {
-    if (this.repository.amIMaster() && this.config.mode !== mode) {
+    if (this.canSetRules() && this.config.mode !== mode) {
         var config = this.config;
 
         this.repository.setConfigMode(mode, function (result) {
@@ -187,7 +218,7 @@ RoomConfigController.prototype.setMode = function(mode)
  */
 RoomConfigController.prototype.toggleExperiment = function(name)
 {
-    if (this.repository.amIMaster()) {
+    if (this.canSetRules()) {
         var config = this.config;
 
         this.repository.setConfigExperiment(name, !config.isExperimentOn(name), function (result) {
@@ -205,7 +236,7 @@ RoomConfigController.prototype.toggleExperiment = function(name)
  */
 RoomConfigController.prototype.applyNightPreset = function(name)
 {
-    if (this.repository.amIMaster() && this.config.nightPresetExists(name)) {
+    if (this.canSetRules() && this.config.nightPresetExists(name)) {
         var config     = this.config,
             repository = this.repository,
             controller = this;
@@ -224,7 +255,7 @@ RoomConfigController.prototype.applyNightPreset = function(name)
  */
 RoomConfigController.prototype.toggleArcade = function()
 {
-    if (this.repository.amIMaster()) {
+    if (this.canSetRules()) {
         var config = this.config;
 
         this.repository.setConfigArcade(!config.arcade, function (result) {
@@ -241,7 +272,7 @@ RoomConfigController.prototype.toggleArcade = function()
  */
 RoomConfigController.prototype.toggleRule = function(rule)
 {
-    if (this.config.variableExists(rule) && this.repository.amIMaster()) {
+    if (this.config.variableExists(rule) && this.canSetRules()) {
         this.config.setVariable(rule, this.config.isRuleOn(rule) ? 0 : 1);
         this.setVariable(rule);
     }
@@ -254,7 +285,7 @@ RoomConfigController.prototype.toggleRule = function(rule)
  */
 RoomConfigController.prototype.setVariable = function(variable)
 {
-    if (this.config.variableExists(variable) && this.repository.amIMaster()) {
+    if (this.config.variableExists(variable) && this.canSetRules()) {
         var config = this.config;
 
         this.repository.setConfigVariable(variable, this.config.getVariable(variable), function (result) {

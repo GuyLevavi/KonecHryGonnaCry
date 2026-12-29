@@ -16,6 +16,7 @@ function RoomsRepository(client)
     this.onRoomPlayers    = this.onRoomPlayers.bind(this);
     this.onRoomGame       = this.onRoomGame.bind(this);
     this.onRoomConfigOpen = this.onRoomConfigOpen.bind(this);
+    this.onRoomRanked     = this.onRoomRanked.bind(this);
 }
 
 RoomsRepository.prototype = Object.create(EventEmitter.prototype);
@@ -31,6 +32,7 @@ RoomsRepository.prototype.attachEvents = function()
     this.client.on('room:players', this.onRoomPlayers);
     this.client.on('room:game', this.onRoomGame);
     this.client.on('room:config:open', this.onRoomConfigOpen);
+    this.client.on('room:ranked', this.onRoomRanked);
 };
 
 /**
@@ -43,6 +45,7 @@ RoomsRepository.prototype.detachEvents = function()
     this.client.off('room:players', this.onRoomPlayers);
     this.client.off('room:game', this.onRoomGame);
     this.client.off('room:config:open', this.onRoomConfigOpen);
+    this.client.off('room:ranked', this.onRoomRanked);
 };
 
 /**
@@ -89,7 +92,7 @@ RoomsRepository.prototype.create = function(name, callback)
  */
 RoomsRepository.prototype.createRoom = function(data)
 {
-    return new RoomListItem(data.name, data.players,  data.game, data.open);
+    return new RoomListItem(data.name, data.players,  data.game, data.open, data.ranked);
 };
 
 // EVENTS:
@@ -139,6 +142,21 @@ RoomsRepository.prototype.onRoomConfigOpen = function(e)
 
     if(room) {
         room.open = e.detail.open;
+        this.emit('room:config:open', room);
+    }
+};
+
+/**
+ * On room made ranked, or casual again
+ *
+ * @param {Event} e
+ */
+RoomsRepository.prototype.onRoomRanked = function(e)
+{
+    var room = this.get(e.detail.name);
+
+    if (room) {
+        room.ranked = e.detail.ranked;
         this.emit('room:config:open', room);
     }
 };

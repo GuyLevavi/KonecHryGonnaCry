@@ -9,8 +9,9 @@
  * @param {Profile} profile
  * @param {Chat} chat
  * @param {Notifier} notifier
+ * @param {Account} account
  */
-function RoomController($scope, $routeParams, $location, client, repository, profile, chat, notifier)
+function RoomController($scope, $routeParams, $location, client, repository, profile, chat, notifier, account)
 {
     AbstractController.call(this, $scope);
 
@@ -24,6 +25,7 @@ function RoomController($scope, $routeParams, $location, client, repository, pro
     this.profile        = profile;
     this.chat           = chat;
     this.notifier       = notifier;
+    this.account        = account;
     this.hasTouch       = typeof(window.ontouchstart) !== 'undefined';
     this.name           = decodeURIComponent($routeParams.name);
     this.password       = typeof(search.password) !== 'undefined' ? search.password : null;
@@ -84,6 +86,8 @@ function RoomController($scope, $routeParams, $location, client, repository, pro
     this.$scope.copyInvite        = this.copyInvite;
     this.$scope.inviteCopied      = false;
     this.$scope.inviteLink        = null;
+    this.$scope.accounts          = account;
+    this.$scope.joinError         = null;
 
     this.repository.start();
     gamepadListener.start();
@@ -238,10 +242,13 @@ RoomController.prototype.addPlayer = function(name, color)
             function (result) {
                 if (result.success) {
                     $scope.username = null;
+                    $scope.joinError = null;
                     $scope.$apply();
                 } else {
                     var error = typeof(result.error) !== 'undefined' ? result.error : 'Unknown error';
                     console.error('Could not add player %s: %s', name, error);
+                    $scope.joinError = error;
+                    $scope.$apply();
                 }
             }
         );
