@@ -34,6 +34,7 @@ function GameController(game)
     this.onMode        = this.onMode.bind(this);
     this.onBlast       = this.onBlast.bind(this);
     this.onExperiment  = this.onExperiment.bind(this);
+    this.onRankedResult = this.onRankedResult.bind(this);
     this.onEnd         = this.onEnd.bind(this);
     this.stopWaiting   = this.stopWaiting.bind(this);
 
@@ -60,6 +61,7 @@ GameController.prototype.loadGame = function()
 {
     this.game.on('game:start', this.onGameStart);
     this.game.on('game:stop', this.onGameStop);
+    this.game.on('ranked:result', this.onRankedResult);
     this.game.on('end', this.onEnd);
     this.game.on('clear', this.onClear);
     this.game.on('player:leave', this.onPlayerLeave);
@@ -91,6 +93,7 @@ GameController.prototype.unloadGame = function()
 {
     this.game.removeListener('game:start', this.onGameStart);
     this.game.removeListener('game:stop', this.onGameStop);
+    this.game.removeListener('ranked:result', this.onRankedResult);
     this.game.removeListener('end', this.onEnd);
     this.game.removeListener('clear', this.onClear);
     this.game.removeListener('player:leave', this.onPlayerLeave);
@@ -151,6 +154,11 @@ GameController.prototype.detach = function(client)
 GameController.prototype.onPlayerLeave = function(data)
 {
     this.socketGroup.addEvent('game:leave', data.player.id);
+
+    // They were the last one still loading: the others can start
+    if (this.waiting) {
+        this.checkReady();
+    }
 };
 
 /**
@@ -349,7 +357,7 @@ GameController.prototype.onReady = function(client)
  */
 GameController.prototype.checkReady = function()
 {
-    if (this.game.isReady()) {
+    if (!this.game.started && this.game.isReady() && !this.game.getPresentAvatars().isEmpty()) {
         this.waiting = clearTimeout(this.waiting);
         this.game.newRound();
     }
@@ -360,7 +368,7 @@ GameController.prototype.checkReady = function()
  */
 GameController.prototype.stopWaiting = function()
 {
-    if (this.waiting && !this.game.isReady()) {
+    if (this.waiting) {
         this.waiting = clearTimeout(this.waiting);
 
         var avatars = this.game.getLoadingAvatars();
@@ -381,11 +389,13 @@ GameController.prototype.stopWaiting = function()
  */
 GameController.prototype.onMove = function(client, data)
 {
-    var player = client.players.getById(data.avatar);
+    var player = data ? client.players.getById(data.avatar) : null,
+        // Left, right or nothing: no turning faster than everyone else
+        move   = data && data.move > 0 ? 1 : (data && data.move < 0 ? -1 : 0);
 
     if (player && player.avatar) {
-        player.avatar.steer(data.move);
-        this.game.experiments.onMove(player.avatar, data.move);
+        player.avatar.steer(move);
+        this.game.experiments.onMove(player.avatar, move);
     }
 };
 
@@ -636,6 +646,16 @@ GameController.prototype.onExperiment = function(data)
 };
 
 /**
+ * On ratings after a ranked match (null: the match didn't count)
+ *
+ * @param {Array|null} data
+ */
+GameController.prototype.onRankedResult = function(data)
+{
+    this.socketGroup.addEvent('ranked:result', data);
+};
+
+/**
  * On blast
  *
  * @param {Array} data
@@ -660,6 +680,10 @@ GameController.prototype.onEnd = function(data)
         this.waiting = clearTimeout(this.waiting);
     }
 
-    this.socketGroup.addEvent('end', {stopped: this.game.stopped ? true : false});
+    this.socketGroup.addEvent('end', {
+        stopped: this.game.stopped ? true : false,
+        // Best first, when the score alone doesn't say it
+        places: this.game.places || (this.game.gameWinner ? [this.game.gameWinner.id] : [])
+    });
     this.unloadGame();
 };

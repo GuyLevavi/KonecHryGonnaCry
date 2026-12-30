@@ -57,11 +57,30 @@ KillLogController.prototype.onDie = function(e)
  */
 KillLogController.prototype.display = function(message) {
     var template = this.templates[message.type] || (message.killerPlayer ? this.templates.crash : this.templates.wall),
-        content  = '<span class="message-icon icon-dead"></span>' + template(message),
+        content  = '<span class="message-icon icon-dead"></span>' + template({
+            deadPlayer: this.escape(message.deadPlayer),
+            killerPlayer: this.escape(message.killerPlayer)
+        }),
         item    = this.element.children[0];
 
     item.innerHTML = content;
     this.element.appendChild(item);
+};
+
+/**
+ * A player's name and color, safe to use as HTML
+ *
+ * @param {Object|null} player
+ *
+ * @return {Object|null}
+ */
+KillLogController.prototype.escape = function(player)
+{
+    var escape = function (text) {
+        return String(text).replace(/[&<>"']/g, function (character) { return '&#' + character.charCodeAt(0) + ';'; });
+    };
+
+    return player ? {name: escape(player.name), color: escape(player.color)} : null;
 };
 
 /**

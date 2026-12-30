@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: konec-hry
+spec:
+  template:
+    spec:
+      containers:
+        - name: konec-hry
+          env:
+            # The https address of the Route, without a slash at the end. deploy.sh fills it in.
+            - name: PUBLIC_URL
+              value: https://konec-hry.apps.example.internal
+            - name: DATA_DIR
+              value: /data
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: ca
+              mountPath: /etc/konec-hry-ca
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: konec-hry-data
+        # Your company's certificate authority, only if the login server needs it.
+        - name: ca
+          configMap:
+            name: konec-hry-ca
+            optional: true

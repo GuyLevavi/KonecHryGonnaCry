@@ -69,6 +69,16 @@ BaseRoom.prototype.isNameAvailable = function(name)
 };
 
 /**
+ * Is there no spot left for another player?
+ *
+ * @return {Boolean}
+ */
+BaseRoom.prototype.isFull = function()
+{
+    return this.config.maxPlayers !== null && this.players.count() >= this.config.maxPlayers;
+};
+
+/**
  * Is this color free? (used by nobody, or only by the given player)
  *
  * @param {String} color
@@ -174,7 +184,9 @@ BaseRoom.prototype.serialize = function(full)
         name: this.name,
         players: full ? this.players.map(function () { return this.serialize(); }).items : this.players.count(),
         game: this.game ? true : false,
-        open: this.config.open
+        open: this.config.open,
+        ranked: this.config.ranked,
+        maxPlayers: this.config.maxPlayers
     };
 
     if (full) {

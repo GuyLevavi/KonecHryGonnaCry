@@ -1,7 +1,18 @@
 <section>
-    <div class="container room">
+    <div class="container room room-password" ng-if="passwordPrompt">
+        <h2 class="header">{{ passwordPrompt.name }}</h2>
+        <form ng-submit="submitPassword()">
+            <label for="room-password">This room has a password</label>
+            <input type="text" id="room-password" class="form-control" ng-model="passwordPrompt.value" maxlength="{{ ::passwordMaxLength }}" autocomplete="off" autofocus />
+            <button type="submit" class="btn btn-default">Enter</button>
+            <a href="#/" class="btn btn-link">Back</a>
+            <p class="room-error" ng-if="passwordPrompt.error">{{ passwordPrompt.error }}</p>
+        </form>
+    </div>
+    <div class="container room" ng-hide="passwordPrompt">
         <h2 class="header">
             {{ ::room.name }}
+            <span class="ranked-tag" ng-if="room.config.ranked">Ranked</span>
             <i class="icon-params" ng-click="toggleParameters()" ng-class="{'active': displayParameters}"></i>
         </h2>
 
@@ -11,16 +22,28 @@
             <button type="button" class="btn btn-default invite-copy" ng-click="copyInvite()">{{ inviteCopied ? 'Copied!' : 'Copy link' }}</button>
         </div>
 
+        <p class="room-notice" ng-if="room.config.ranked && !accounts.account">This room is ranked. <a ng-href="{{ accounts.getSignInUrl() }}" target="_self">Sign in</a> to play, or stay and watch.</p>
+        <p class="room-notice" ng-if="room.config.ranked && accounts.account">A ranked match starts when everyone is ready, with at least 2 signed-in players. Nobody can join once it runs.</p>
+
+        <div class="host-close" ng-if="master">
+            <button type="button" class="btn btn-default btn-close-room" ng-if="!host.confirmClose" ng-click="host.confirmClose = true">Close room</button>
+            <span ng-if="host.confirmClose">
+                Close the room and send everyone home?
+                <button type="button" class="btn btn-default btn-close-confirm" ng-click="closeRoom()">Close it</button>
+                <button type="button" class="btn btn-default" ng-click="host.confirmClose = false">Keep it open</button>
+            </span>
+        </div>
+
         <div id="room-parameters" ng-controller="RoomConfigController" ng-if="displayParameters">
             <ng-include src="'js/views/rooms/parameters.html'"></ng-include>
         </div>
 
-        <button type="button" class="btn start-now" ng-click="launch()" ng-if="master || launching">
+        <button type="button" class="btn start-now" ng-click="launch()" ng-if="(master && !room.config.ranked) || launching">
             <span class="label" ng-if="!launching">Start now!</span>
             <span id="starter-count" ng-if="launching">{{ launching }}</span>
         </button>
 
-        <form ng-submit="submitAddPlayer()" class="top-right-form" name="addPlayer">
+        <form ng-submit="submitAddPlayer()" ng-show="!room.config.ranked" class="top-right-form" name="addPlayer">
             <button type="submit" id="submit"><span><i class="icon-plus"></i></span></button>
             <input type="text" id="add-user-name" ng-model="username" class="form-control" name="username" placeholder="Add a local player" maxlength="{{ ::nameMaxLength }}" />
             <div class="clearfix"></div>
@@ -31,11 +54,14 @@
                 <ng-pluralize count="room.players.items.length" when="{
                     '0': 'No player',
                     'one': '1 player',
-                    'other': '{} players'}"
-                />
+                    'other': '{} players'}"></ng-pluralize>
+                <span class="count-limit" ng-if="room.config.maxPlayers">(limit {{ room.config.maxPlayers }})</span>
             </p>
         </h3>
         <div class="clearfix"></div>
+
+        <p class="room-error" ng-if="playerError">{{ playerError }}</p>
+        <p class="room-full" ng-if="waitingForSpot">The room is full ({{ room.players.items.length }}/{{ room.config.maxPlayers }}): you are watching. You get in as soon as a spot is free.</p>
 
         <div class="room-details">
 
@@ -73,6 +99,7 @@
                         </td>
                         <td class="col-player">
                             <input type="text" ng-model="player.name" ng-blur="setName(player)" class="form-control player-name" name="name" maxlength="{{ ::nameMaxLength }}" />
+                            <span class="rating-badge" ng-if="player.account" title="Signed in as {{ player.account.name }}{{ player.account.provisional ? '. Rating still settling: fewer than 5 ranked matches' : '' }}">{{ player.account.name }} {{ player.account.rating }}{{ player.account.provisional ? '?' : '' }}</span>
                         </td>
                         <td class="col-color">
                             <div class="color-picker" ng-init="picker = { open: false }">
@@ -114,6 +141,7 @@
                         </td>
                         <td class="col-player">
                             <p class="player-name">{{ player.name }}</p>
+                            <span class="rating-badge" ng-if="player.account" title="Signed in as {{ player.account.name }}{{ player.account.provisional ? '. Rating still settling: fewer than 5 ranked matches' : '' }}">{{ player.account.name }} {{ player.account.rating }}{{ player.account.provisional ? '?' : '' }}</span>
                         </td>
                         <td class="col-color">
                             <span class="line-color-preview" style="background-color: {{ player.color }};"></span>

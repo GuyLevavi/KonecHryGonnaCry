@@ -47,6 +47,7 @@ fi
 
 # --- local bundle ---------------------------------------------------------------
 cp deploy/local/start.sh "$LOCAL/"
+cp doc/sso.md "$LOCAL/SIGN-IN.md"
 chmod +x "$LOCAL/start.sh"
 # Windows files get CRLF line endings.
 for f in start.cmd README.txt; do sed 's/\r$//; s/$/\r/' "deploy/local/$f" > "$LOCAL/$f"; done
@@ -65,6 +66,7 @@ fi
 # --- OpenShift bundle -----------------------------------------------------------
 mkdir -p "$OCP"
 cp -r deploy/openshift/. "$OCP/"
+cp doc/sso.md "$OCP/SIGN-IN.md"
 cp -r "$APP" "$OCP/app"
 chmod +x "$OCP"/scripts/*.sh
 

@@ -13,10 +13,12 @@ function Game(room)
     this.bonusStack   = new GameBonusStack(this);
     this.roundWinner  = null;
     this.gameWinner   = null;
+    this.places       = null;
     this.deathInFrame = false;
     this.zone         = null;
     this.mode         = GameMode.create(this, room.config.getMode());
     this.experiments  = new ExperimentManager(this, room.config.getActiveExperiments());
+    this.match        = room.ranking ? new MatchRecord(this, room.ranking) : null;
 
     this.onPoint = this.onPoint.bind(this);
 
@@ -48,6 +50,16 @@ Game.prototype.update = function(step)
     // The Flash game freezes the moment a round is over: nobody moves on
     if (!this.inRound) {
         return;
+    }
+
+    // Everyone else left a ranked match for good: no need to crash to win it
+    if (this.isRanked() && this.getPresentAvatars().count() + this.countHeld() <= 1) {
+        return this.endRound();
+    }
+
+    // Everyone is away or came back too late for this round: on to the next one
+    if (this.isRanked() && this.getAliveAvatars().isEmpty()) {
+        return this.endRound();
     }
 
     // Like the Flash game: curves move in player order, and each is tested right away
@@ -208,6 +220,10 @@ Game.prototype.kill = function(avatar, killer, score, reason) {
     this.deathInFrame = true;
     this.rewardSurvivors();
 
+    if (this.match) {
+        this.match.onDeath(avatar, killer && killer.data instanceof Avatar ? killer.data : null, reason || null);
+    }
+
     if (this.experiments) {
         this.experiments.onKill(avatar, killer && killer.data instanceof Avatar ? killer.data : null, reason || (killer ? killer.killReason : null) || null);
     }
@@ -231,13 +247,38 @@ Game.prototype.rewardSurvivors = function()
 };
 
 /**
+ * Is this a ranked match?
+ *
+ * @return {Boolean}
+ */
+Game.prototype.isRanked = function()
+{
+    return this.match && this.match.ranked ? true : false;
+};
+
+/**
  * Remove a avatar from the game
  *
  * @param {Avatar} avatar
  */
 Game.prototype.removeAvatar = function(avatar)
 {
+    if (!this.avatars || !this.avatars.exists(avatar)) { return; }
+
+    // The countdown counts too: leaving in it again and again would stall the match
+    var escaped = this.isRanked() && this.inRound && avatar.alive;
+
     BaseGame.prototype.removeAvatar.call(this, avatar);
+
+    if (this.match) {
+        this.match.onLeave(avatar);
+    }
+
+    // Ranked: pulling the plug before a crash is a crash, the others get their point
+    if (escaped) {
+        this.rewardSurvivors();
+    }
+
     this.emit('player:leave', {player: avatar.player});
     this.checkRoundEnd();
 };
@@ -260,6 +301,11 @@ Game.prototype.addAvatar = function(avatar)
     avatar.spawned = false;
 
     this.avatars.add(avatar);
+
+    if (this.match) {
+        this.match.add(avatar);
+    }
+
     this.emit('player:join', {player: avatar.player});
 
     return true;
@@ -396,7 +442,8 @@ Game.prototype.isWon = function()
 
     if (forced !== null) { return forced; }
 
-    if (present <= 0) { return true; }
+    // Ranked: the match waits for whoever may still come back
+    if (present <= 0 && !(this.isRanked() && waiting > 1)) { return true; }
     if (this.avatars.count() > 1 && waiting <= 1) { return true; }
 
     var players = this.sortAvatars(this.getPresentAvatars()),
@@ -520,6 +567,11 @@ Game.prototype.onRoundEnd = function()
 {
     this.resolveScores();
     this.emit('round:end', {winner: this.roundWinner});
+
+    // Ranked: won is won, whoever closes the tab before the results
+    if (this.isRanked() && this.isWon() instanceof Avatar) {
+        this.match.decide();
+    }
 };
 
 /**
@@ -883,7 +935,7 @@ Game.prototype.onStop = function()
         return;
     }
 
-    var won = this.isWon();
+    var won = this.match && this.match.places ? this.match.places[0].entry.avatar : this.isWon();
 
     if (won) {
         if (won instanceof Avatar) {
@@ -915,6 +967,8 @@ Game.prototype.setBorderless = function(borderless)
  */
 Game.prototype.end = function(stopped)
 {
+    var results;
+
     if (this.ended) {
         return;
     }
@@ -926,6 +980,21 @@ Game.prototype.end = function(stopped)
         this.inRound = false;
     } else if (this.started && this.experiments) {
         this.experiments.onEnd();
+    }
+
+    if (this.match && this.started && stopped !== true) {
+        // A problem with the stats must never take the server down
+        try {
+            results = this.match.settle();
+        } catch (error) {
+            results = null;
+            console.error('A match could not be counted:', error);
+        }
+
+        if (this.isRanked()) {
+            this.places = results ? results.map(function (result) { return result.player; }) : null;
+            this.emit('ranked:result', results);
+        }
     }
 
     if (BaseGame.prototype.end.call(this)) {

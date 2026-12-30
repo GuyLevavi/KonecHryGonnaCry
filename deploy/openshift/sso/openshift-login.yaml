@@ -1,0 +1,17 @@
+# Sign in with the accounts of this OpenShift cluster.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: konec-hry
+spec:
+  template:
+    spec:
+      serviceAccountName: konec-hry
+      containers:
+        - name: konec-hry
+          env:
+            - name: SSO_PROVIDER
+              value: openshift
+            # Trust the cluster's own certificates.
+            - name: NODE_EXTRA_CA_CERTS
+              value: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt

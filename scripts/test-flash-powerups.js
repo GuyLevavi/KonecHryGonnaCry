@@ -544,6 +544,42 @@ test('Reverse twice at once stays reversed (and blue) until the last one ends', 
     assert.equal(c.inverse, false, 'none left');
 });
 
+test('Reverse while a key is held: the turn flips at once, and flips back when it ends', () => {
+    for (const name of ['BonusEnemyFlashReverse', 'BonusEnemyInverse']) {
+        for (const dir of [1, -1]) {
+            const env = makeGame(3); const [a, b, c] = env.avatars;
+            const turned = () => { const from = c.angle; c.update(16); return Math.sign(c.angle - from); };
+            c.steer(dir);
+            assert.equal(turned(), dir, 'the way held');
+            const speed = Math.abs(c.angularVelocity);
+            const one = pickUp(env, name, a);
+            assert.equal(turned(), -dir, 'reversed with no new key press');
+            const two = pickUp(env, name, b);
+            assert.equal(turned(), -dir, 'a second Reverse changes nothing');
+            one.off();
+            assert.equal(turned(), -dir, 'one left: still reversed');
+            two.off();
+            assert.equal(turned(), dir, 'over: the way held again');
+            close(Math.abs(c.angularVelocity), speed, 1e-12, 'as fast as before');
+            c.steer(0);
+            pickUp(env, name, a);
+            assert.equal(turned(), 0, 'no key held: straight on');
+        }
+    }
+});
+
+test('Reverse during Square: a held key that is used up gives no extra right angle', () => {
+    const env = makeGame(2); const [a, b] = env.avatars;
+    pickUp(env, 'BonusSelfFlashSquare', a);
+    a.steer(1); a.update(16);
+    const start = a.angle;
+    const reverse = pickUp(env, 'BonusEnemyFlashReverse', b);
+    for (let t = 0; t < 500; t += 16) { a.update(16); }
+    reverse.off();
+    for (let t = 0; t < 500; t += 16) { a.update(16); }
+    assert.equal(a.angle, start, 'no turn when Reverse comes or goes');
+});
+
 test('Square: a quick second tap the same way waits until the curve has cleared its line (Flash: 3 frames)', () => {
     const env = makeGame(2); const [a] = env.avatars;
     pickUp(env, 'BonusSelfFlashSquare', a);

@@ -17,8 +17,11 @@ function RoomController(room)
     this.roomMaster  = null;
     this.launching   = null;
     this.closing     = null;
+    this.closed      = false;
+    this.idling      = null;
+    this.idleWarned  = false;
     this.held        = new Collection([], 'id');
-    this.memory      = {};
+    this.memory      = Object.create(null);
     this.requests    = new Collection([], 'id', true);
 
     this.onPlayerJoin     = this.onPlayerJoin.bind(this);
@@ -34,6 +37,8 @@ function RoomController(room)
     this.onPlayersClear   = this.onPlayersClear.bind(this);
     this.launch           = this.launch.bind(this);
     this.onGameEnd        = this.onGameEnd.bind(this);
+    this.warnIdle         = this.warnIdle.bind(this);
+    this.closeIdle        = this.closeIdle.bind(this);
 
     this.callbacks = {
         onTalk: function (data) { controller.onTalk(this, data[0], data[1]); },
@@ -47,16 +52,19 @@ function RoomController(room)
         onActivity: function () { controller.onActivity(this); },
 
         onConfigOpen: function (data) { controller.onConfigOpen(this, data[0], data[1]); },
+        onConfigMaxPlayers: function (data) { controller.onConfigMaxPlayers(this, data[0], data[1]); },
         onConfigMaxScore: function (data) { controller.onConfigMaxScore(this, data[0], data[1]); },
         onConfigVariable: function (data) { controller.onConfigVariable(this, data[0], data[1]); },
         onConfigBonus: function (data) { controller.onConfigBonus(this, data[0], data[1]); },
         onConfigMode: function (data) { controller.onConfigMode(this, data[0], data[1]); },
         onConfigArcade: function (data) { controller.onConfigArcade(this, data[0], data[1]); },
         onConfigPreset: function (data) { controller.onConfigPreset(this, data[0], data[1]); },
+        onConfigRanked: function (data) { controller.onConfigRanked(this, data[0], data[1]); },
         onConfigLook: function (data) { controller.onConfigLook(this, data[0], data[1]); },
         onConfigExperiment: function (data) { controller.onConfigExperiment(this, data[0], data[1]); },
         onLaunch: function (data) { controller.onLaunch(this); },
         onGameStop: function (data) { controller.onGameStop(this, data ? data[1] : null); },
+        onRoomClose: function (data) { controller.onRoomClose(this, data ? data[1] : null); },
         onJoinAnswer: function (data) { controller.onJoinAnswer(this, data[0], data[1]); }
     };
 
@@ -73,6 +81,21 @@ RoomController.prototype.constructor = RoomController;
  * @type {Number}
  */
 RoomController.prototype.timeToClose = 10000;
+
+/**
+ * Time before closing a room where every player is away (0: never).
+ * Browsers say "away" after a minute without any input.
+ *
+ * @type {Number}
+ */
+RoomController.prototype.idleTime = 600000;
+
+/**
+ * How long before that everyone in the room is warned
+ *
+ * @type {Number}
+ */
+RoomController.prototype.idleWarning = 60000;
 
 /**
  * How long the players of someone who left (or lost the connection) during a game wait for them to come back
@@ -117,7 +140,10 @@ RoomController.prototype.unloadRoom = function()
     this.kickManager.removeListener('vote:new', this.onVoteNew);
     this.kickManager.removeListener('vote:close', this.onVoteClose);
     this.kickManager.clear();
+    this.closed = true;
     this.cancelClose();
+    this.cancelIdle();
+    this.launching = clearTimeout(this.launching);
 
     for (var i = this.held.items.length - 1; i >= 0; i--) {
         clearTimeout(this.held.items[i].holdTimer);
@@ -125,7 +151,7 @@ RoomController.prototype.unloadRoom = function()
 
     this.held.clear();
     this.requests.clear();
-    this.memory = {};
+    this.memory = Object.create(null);
 };
 
 /**
@@ -153,6 +179,7 @@ RoomController.prototype.attach = function(client, callback)
         callback({success: false, error: 'Client ' + client.id + ' already in the room.'});
     }
     this.checkIntegrity();
+    this.checkIdle();
 };
 
 /**
@@ -178,6 +205,7 @@ RoomController.prototype.detach = function(client)
         this.emit('client:remove', { room: this.room, client: client});
     }
     this.checkIntegrity();
+    this.checkIdle();
 };
 
 /**
@@ -248,6 +276,8 @@ RoomController.prototype.removePlayer = function(player)
                 this.removeRoomMaster();
             }
         }
+
+        this.checkIdle();
     }
 };
 
@@ -275,6 +305,7 @@ RoomController.prototype.setRoomMaster = function(client)
         this.roomMaster.on('close', this.removeRoomMaster);
         this.roomMaster.on('room:leave', this.removeRoomMaster);
         this.roomMaster.on('room:config:open', this.callbacks.onConfigOpen);
+        this.roomMaster.on('room:config:max-players', this.callbacks.onConfigMaxPlayers);
         this.roomMaster.on('room:config:max-score', this.callbacks.onConfigMaxScore);
         this.roomMaster.on('room:config:variable', this.callbacks.onConfigVariable);
         this.roomMaster.on('room:config:bonus', this.callbacks.onConfigBonus);
@@ -282,9 +313,11 @@ RoomController.prototype.setRoomMaster = function(client)
         this.roomMaster.on('room:config:arcade', this.callbacks.onConfigArcade);
         this.roomMaster.on('room:config:preset', this.callbacks.onConfigPreset);
         this.roomMaster.on('room:config:look', this.callbacks.onConfigLook);
+        this.roomMaster.on('room:config:ranked', this.callbacks.onConfigRanked);
         this.roomMaster.on('room:config:experiment', this.callbacks.onConfigExperiment);
         this.roomMaster.on('room:launch', this.callbacks.onLaunch);
         this.roomMaster.on('room:game:stop', this.callbacks.onGameStop);
+        this.roomMaster.on('room:close', this.callbacks.onRoomClose);
         this.roomMaster.on('room:join:answer', this.callbacks.onJoinAnswer);
         this.socketGroup.addEvent('room:master', {client: client.id});
         this.sendRequests();
@@ -300,6 +333,7 @@ RoomController.prototype.removeRoomMaster = function()
         this.roomMaster.removeListener('close', this.removeRoomMaster);
         this.roomMaster.removeListener('room:leave', this.removeRoomMaster);
         this.roomMaster.removeListener('room:config:open', this.callbacks.onConfigOpen);
+        this.roomMaster.removeListener('room:config:max-players', this.callbacks.onConfigMaxPlayers);
         this.roomMaster.removeListener('room:config:max-score', this.callbacks.onConfigMaxScore);
         this.roomMaster.removeListener('room:config:variable', this.callbacks.onConfigVariable);
         this.roomMaster.removeListener('room:config:bonus', this.callbacks.onConfigBonus);
@@ -307,9 +341,11 @@ RoomController.prototype.removeRoomMaster = function()
         this.roomMaster.removeListener('room:config:arcade', this.callbacks.onConfigArcade);
         this.roomMaster.removeListener('room:config:preset', this.callbacks.onConfigPreset);
         this.roomMaster.removeListener('room:config:look', this.callbacks.onConfigLook);
+        this.roomMaster.removeListener('room:config:ranked', this.callbacks.onConfigRanked);
         this.roomMaster.removeListener('room:config:experiment', this.callbacks.onConfigExperiment);
         this.roomMaster.removeListener('room:launch', this.callbacks.onLaunch);
         this.roomMaster.removeListener('room:game:stop', this.callbacks.onGameStop);
+        this.roomMaster.removeListener('room:close', this.callbacks.onRoomClose);
         this.roomMaster.removeListener('room:join:answer', this.callbacks.onJoinAnswer);
         this.roomMaster = null;
         this.nominateRoomMaster();
@@ -326,6 +362,58 @@ RoomController.prototype.removeRoomMaster = function()
 RoomController.prototype.isRoomMaster = function(client)
 {
     return this.roomMaster ? this.roomMaster.id === client.id : false;
+};
+
+/**
+ * Can this client change the rules? The host can, except in a ranked room: its rules are fixed.
+ *
+ * @param {SocketClient} client
+ *
+ * @return {Boolean}
+ */
+RoomController.prototype.canSetRules = function(client)
+{
+    return this.isRoomMaster(client) && !this.room.config.ranked;
+};
+
+/**
+ * Is this person already playing in the room?
+ *
+ * @param {Object} account
+ *
+ * @return {Boolean}
+ */
+RoomController.prototype.hasAccount = function(account)
+{
+    return this.room.players.match(function () { return this.account && this.account.key === account.key; }) ? true : false;
+};
+
+/**
+ * Why can't this client add a player to a ranked room? One signed-in person, one player.
+ *
+ * @param {SocketClient} client
+ *
+ * @return {String|null} null: they can
+ */
+RoomController.prototype.getRankedError = function(client)
+{
+    var account = client.account;
+
+    if (!this.room.config.ranked) { return null; }
+
+    if (!account) {
+        return 'This room is ranked: sign in to play.';
+    }
+
+    if (this.room.isRankedMatchRunning()) {
+        return 'A ranked match is running: you can join when it is over.';
+    }
+
+    if (this.hasAccount(account)) {
+        return 'Ranked rooms take one player per person, and you are already in.';
+    }
+
+    return null;
 };
 
 /**
@@ -373,12 +461,26 @@ RoomController.prototype.holdPlayers = function(client)
         if (player.avatar && this.room.players.exists(player)) {
             player.held      = true;
             player.token     = client.token;
-            player.holdTimer = setTimeout(this.removePlayer.bind(this, player), this.holdTime);
+            player.heldSince = Date.now();
+            player.holdTimer = setTimeout(this.removePlayer.bind(this, player), this.getHoldTime(player));
             this.held.add(player);
             client.players.remove(player);
             this.socketGroup.addEvent('player:held', {player: player.id, held: true});
         }
     }
+};
+
+/**
+ * How long to wait for this player to come back
+ *
+ * @param {Player} player
+ *
+ * @return {Number}
+ */
+RoomController.prototype.getHoldTime = function(player)
+{
+    // Ranked: one total for the whole match, so nobody can stall it by leaving again and again
+    return this.room.isRankedMatchRunning() ? Math.max(0, MatchRecord.awayTime - player.awayTime) : this.holdTime;
 };
 
 /**
@@ -391,6 +493,7 @@ RoomController.prototype.release = function(player)
     clearTimeout(player.holdTimer);
     player.holdTimer = null;
     player.held      = false;
+    player.awayTime += Date.now() - player.heldSince;
     this.held.remove(player);
 };
 
@@ -410,15 +513,37 @@ RoomController.prototype.reclaim = function(client)
     for (i = this.held.items.length - 1; i >= 0; i--) {
         player = this.held.items[i];
 
-        if (player.token === client.token) {
+        if (player.token === client.token && this.canReclaim(client, player)) {
             this.release(player);
-            player.client = client;
+            player.client  = client;
             client.players.add(player);
             players.push(player);
         }
     }
 
     return players;
+};
+
+/**
+ * Can this client take this player back? A ranked match goes on with the person who started it.
+ *
+ * @param {SocketClient} client
+ * @param {Player} player
+ *
+ * @return {Boolean}
+ */
+RoomController.prototype.canReclaim = function(client, player)
+{
+    if (!this.room.isRankedMatchRunning()) {
+        // Signed out in the meantime, or signed in as someone else: they go on as a guest
+        if (player.account && !(client.account && client.account.key === player.account.key)) {
+            player.account = null;
+        }
+
+        return true;
+    }
+
+    return client.account && client.account.key === player.account.key ? true : false;
 };
 
 /**
@@ -512,7 +637,7 @@ RoomController.prototype.restore = function(client)
  */
 RoomController.prototype.createPlayer = function(client, name, color)
 {
-    if (!this.room.isNameAvailable(name)) { return null; }
+    if (this.room.isFull() || this.getRankedError(client) || !this.room.isNameAvailable(name)) { return null; }
 
     if (!Palette.has(color) || !this.room.isColorAvailable(color)) {
         color = Palette.getFree(this.room.getUsedColors());
@@ -520,13 +645,20 @@ RoomController.prototype.createPlayer = function(client, name, color)
 
     var player = new Player(client, name, color);
 
-    player.token = client.token || null;
+    player.token   = client.token || null;
+    player.ranking = this.room.ranking;
+
+    // One person, one player: the friends on the same keyboard play as guests
+    if (client.account && !this.hasAccount(client.account)) {
+        player.account = client.account;
+    }
 
     if (!this.room.addPlayer(player)) { return null; }
 
     client.players.add(player);
     this.emit('player:add', { room: this.room, player: player});
     this.nominateRoomMaster();
+    this.checkIdle();
 
     return player;
 };
@@ -537,6 +669,11 @@ RoomController.prototype.createPlayer = function(client, name, color)
 RoomController.prototype.onGameEnd = function()
 {
     var player, memory, i;
+
+    // Before anyone is removed below: with everyone still "ready" from the lobby, that would start a new game
+    for (i = this.room.players.items.length - 1; i >= 0; i--) {
+        this.room.players.items[i].ready = false;
+    }
 
     for (i = this.held.items.length - 1; i >= 0; i--) {
         player = this.held.items[i];
@@ -583,12 +720,105 @@ RoomController.prototype.checkForClose = function()
     this.closing = null;
 
     if (this.clients.isEmpty()) {
+        // A ranked match goes on while someone may still come back, and is settled when nobody does
+        if (this.room.isRankedMatchRunning() && this.room.game.started) {
+            this.closing = setTimeout(this.checkForClose, this.timeToClose);
+            return;
+        }
+
         if (this.room.game) {
             this.room.game.end(true);
         }
 
         this.room.close();
     }
+};
+
+/**
+ * Is every player away? (people only watching count when nobody plays)
+ *
+ * @return {Boolean}
+ */
+RoomController.prototype.isIdle = function()
+{
+    var playing = this.clients.filter(function () { return this.isPlaying(); }),
+        clients = playing.isEmpty() ? this.clients : playing;
+
+    return !clients.isEmpty() && !clients.match(function () { return this.active; });
+};
+
+/**
+ * Start or cancel the countdown that closes a room where every player is away
+ */
+RoomController.prototype.checkIdle = function()
+{
+    if (this.closed || !this.idleTime) { return; }
+
+    if (!this.isIdle()) {
+        this.cancelIdle();
+    } else if (!this.idling) {
+        this.idling = setTimeout(this.warnIdle, Math.max(0, this.idleTime - this.idleWarning));
+    }
+};
+
+/**
+ * Tell everyone that the room is about to close
+ */
+RoomController.prototype.warnIdle = function()
+{
+    var delay = Math.min(this.idleTime, this.idleWarning);
+
+    this.idleWarned = true;
+    this.idling     = setTimeout(this.closeIdle, delay);
+    this.socketGroup.addEvent('room:idle', {closesIn: delay});
+};
+
+/**
+ * Nobody came back: close the room
+ */
+RoomController.prototype.closeIdle = function()
+{
+    this.closeRoom('idle');
+};
+
+/**
+ * Cancel the idle countdown
+ */
+RoomController.prototype.cancelIdle = function()
+{
+    this.idling = clearTimeout(this.idling);
+
+    if (this.idleWarned) {
+        this.idleWarned = false;
+        this.socketGroup.addEvent('room:idle', {closesIn: null});
+    }
+};
+
+/**
+ * Close the room and send everyone in it home
+ *
+ * @param {String} reason "host" or "idle"
+ * @param {SocketClient} client Who closed it
+ */
+RoomController.prototype.closeRoom = function(reason, client)
+{
+    if (this.closed) { return; }
+
+    this.closed = true;
+    this.cancelIdle();
+
+    // Before the end of the game: browsers must leave, not go back to the room
+    this.socketGroup.addEvent('room:closed', {name: this.room.name, reason: reason, by: client ? client.id : null});
+
+    if (this.room.game) {
+        this.room.game.end(true);
+    }
+
+    for (var i = this.clients.items.length - 1; i >= 0; i--) {
+        this.detach(this.clients.items[i]);
+    }
+
+    this.room.close();
 };
 
 /**
@@ -636,7 +866,9 @@ RoomController.prototype.launch = function()
         this.launching = clearTimeout(this.launching);
     }
 
-    this.room.newGame();
+    if (!this.room.newGame()) {
+        this.socketGroup.addEvent('room:launch:cancel');
+    }
 };
 
 // Events:
@@ -674,6 +906,9 @@ RoomController.prototype.onActivity = function(client)
         client: client.id,
         active: client.active
     });
+
+    this.nominateRoomMaster();
+    this.checkIdle();
 };
 
 /**
@@ -697,8 +932,16 @@ RoomController.prototype.onPlayerAdd = function(client, data, callback)
         return callback({success: false, error: 'Unknown client'});
     }
 
+    if (this.getRankedError(client)) {
+        return callback({success: false, error: this.getRankedError(client)});
+    }
+
     if (!this.room.isNameAvailable(name) || this.requests.match(function () { return this.name === name; })) {
         return callback({success: false, error: 'This username is already used.'});
+    }
+
+    if (this.room.isFull()) {
+        return callback({success: false, full: true, error: this.getFullMessage()});
     }
 
     if (this.room.game) {
@@ -713,6 +956,16 @@ RoomController.prototype.onPlayerAdd = function(client, data, callback)
 };
 
 /**
+ * What to tell someone when there is no spot left
+ *
+ * @return {String}
+ */
+RoomController.prototype.getFullMessage = function()
+{
+    return 'The room is full (' + this.room.players.count() + '/' + this.room.config.maxPlayers + ').';
+};
+
+/**
  * Someone watching a game asks to play: the host decides
  *
  * @param {SocketClient} client
@@ -723,6 +976,10 @@ RoomController.prototype.onPlayerAdd = function(client, data, callback)
 RoomController.prototype.requestJoin = function(client, name, color, callback)
 {
     var game = this.room.game;
+
+    if (client.isPlaying()) {
+        return callback({success: false, error: 'You are already playing.'});
+    }
 
     if (!game || !game.avatars || !game.started) {
         return callback({success: false, error: 'The game is starting: wait for the first round.'});
@@ -817,7 +1074,7 @@ RoomController.prototype.answerRequest = function(request, accept, reason)
         player = this.addPlayerToGame(client, request.name, request.color);
 
         if (!player) {
-            reason = 'Could not join the game.';
+            reason = this.room.isFull() ? this.getFullMessage() : 'Could not join the game.';
         }
     }
 
@@ -987,7 +1244,7 @@ RoomController.prototype.onReady = function(client, data, callback)
  */
 RoomController.prototype.onKickVote = function(client, data, callback)
 {
-    if (client.isPlaying()) {
+    if (client.isPlaying() && !this.room.isRankedMatchRunning()) {
         var player = this.room.players.getById(data.player);
 
         if (player) {
@@ -1015,10 +1272,10 @@ RoomController.prototype.onKickVote = function(client, data, callback)
  */
 RoomController.prototype.onConfigOpen = function(client, data, callback)
 {
-    var success = this.isRoomMaster(client) && this.room.config.setOpen(data.open);
+    var success = this.isRoomMaster(client) && data && this.room.config.setOpen(data.open, data.password);
 
     callback({
-        success: success,
+        success: success ? true : false,
         open: this.room.config.open,
         password: this.room.config.password
     });
@@ -1032,6 +1289,24 @@ RoomController.prototype.onConfigOpen = function(client, data, callback)
 };
 
 /**
+ * On config player limit. Players already in stay, even above the limit.
+ *
+ * @param {SocketClient} client
+ * @param {Object} data
+ * @param {Function} callback
+ */
+RoomController.prototype.onConfigMaxPlayers = function(client, data, callback)
+{
+    var success = this.isRoomMaster(client) && data && this.room.config.setMaxPlayers(data.maxPlayers) ? true : false;
+
+    callback({success: success, maxPlayers: this.room.config.maxPlayers});
+
+    if (success) {
+        this.socketGroup.addEvent('room:config:max-players', {maxPlayers: this.room.config.maxPlayers});
+    }
+};
+
+/**
  * On config max score
  *
  * @param {SocketClient} client
@@ -1040,7 +1315,7 @@ RoomController.prototype.onConfigOpen = function(client, data, callback)
  */
 RoomController.prototype.onConfigMaxScore = function(client, data, callback)
 {
-    var success = this.isRoomMaster(client) && this.room.config.setMaxScore(data.maxScore);
+    var success = this.canSetRules(client) && this.room.config.setMaxScore(data.maxScore);
 
     callback({success: success, maxScore: this.room.config.maxScore });
 
@@ -1058,7 +1333,7 @@ RoomController.prototype.onConfigMaxScore = function(client, data, callback)
  */
 RoomController.prototype.onConfigVariable = function(client, data, callback)
 {
-    var success = this.isRoomMaster(client) && this.room.config.setVariable(data.variable, data.value);
+    var success = this.canSetRules(client) && this.room.config.setVariable(data.variable, data.value);
 
     callback({success: success, value: this.room.config.getVariable(data.variable) });
 
@@ -1079,7 +1354,7 @@ RoomController.prototype.onConfigVariable = function(client, data, callback)
  */
 RoomController.prototype.onConfigBonus = function(client, data, callback)
 {
-    var success = this.isRoomMaster(client) && this.room.config.toggleBonus(data.bonus);
+    var success = this.canSetRules(client) && this.room.config.toggleBonus(data.bonus);
 
     callback({success: success, enabled: this.room.config.getBonus(data.bonus) });
 
@@ -1100,12 +1375,77 @@ RoomController.prototype.onConfigBonus = function(client, data, callback)
  */
 RoomController.prototype.onConfigMode = function(client, data, callback)
 {
-    var success = this.isRoomMaster(client) && !this.room.game && this.room.config.setMode(data.mode);
+    var success = this.canSetRules(client) && !this.room.game && this.room.config.setMode(data.mode);
 
     callback({success: success, mode: this.room.config.getMode()});
 
     if (success) {
         this.socketGroup.addEvent('room:config:mode', {mode: this.room.config.getMode()});
+    }
+};
+
+/**
+ * On config ranked: the host makes the room ranked, or casual again
+ *
+ * @param {SocketClient} client
+ * @param {Object} data
+ * @param {Function} callback
+ */
+RoomController.prototype.onConfigRanked = function(client, data, callback)
+{
+    var ranked = data && data.ranked ? true : false,
+        error  = null;
+
+    if (!this.isRoomMaster(client) || this.room.game) {
+        error = 'Only the host can do this, between games.';
+    } else if (ranked) {
+        error = this.getRankedObstacle();
+    }
+
+    if (!error) {
+        this.room.config.setRanked(ranked);
+        this.cancelLaunch();
+        this.clearReady();
+        this.socketGroup.addEvent('room:config:all', {config: this.room.config.serialize()});
+        this.emit('config:ranked', {room: this.room, ranked: ranked});
+    }
+
+    callback({success: !error, error: error, config: this.room.config.serialize()});
+};
+
+/**
+ * What keeps this room from being ranked?
+ *
+ * @return {String|null}
+ */
+RoomController.prototype.getRankedObstacle = function()
+{
+    var guest = this.room.players.match(function () { return !this.account; }),
+        keys  = this.room.players.items.map(function (player) { return player.account ? player.account.key : null; });
+
+    if (!this.room.ranking) {
+        return 'Ranked play needs sign-in, and this server has none set up.';
+    }
+
+    if (guest) {
+        return guest.name + ' plays as a guest. Ranked is for signed-in people, one player each.';
+    }
+
+    return new Set(keys).size !== keys.length ? 'Someone is in twice. Ranked takes one player per person.' : null;
+};
+
+/**
+ * Nobody is ready any more: they agreed to play by other rules
+ */
+RoomController.prototype.clearReady = function()
+{
+    for (var player, i = this.room.players.items.length - 1; i >= 0; i--) {
+        player = this.room.players.items[i];
+
+        if (player.ready) {
+            player.ready = false;
+            this.socketGroup.addEvent('player:ready', {player: player.id, ready: false});
+        }
     }
 };
 
@@ -1136,7 +1476,7 @@ RoomController.prototype.onConfigLook = function(client, data, callback)
  */
 RoomController.prototype.onConfigExperiment = function(client, data, callback)
 {
-    var success = this.isRoomMaster(client) && data && this.room.config.setExperiment(data.name, data.enabled);
+    var success = this.canSetRules(client) && data && this.room.config.setExperiment(data.name, data.enabled);
 
     callback({success: success, experiments: this.room.config.experiments});
 
@@ -1154,7 +1494,7 @@ RoomController.prototype.onConfigExperiment = function(client, data, callback)
  */
 RoomController.prototype.onConfigPreset = function(client, data, callback)
 {
-    var success = this.isRoomMaster(client) && !this.room.game && data && this.room.config.applyNightPreset(data.preset),
+    var success = this.canSetRules(client) && !this.room.game && data && this.room.config.applyNightPreset(data.preset),
         config  = this.room.config.serialize();
 
     if (typeof(callback) === 'function') {
@@ -1175,7 +1515,7 @@ RoomController.prototype.onConfigPreset = function(client, data, callback)
  */
 RoomController.prototype.onConfigArcade = function(client, data, callback)
 {
-    var success = this.isRoomMaster(client) && this.room.config.setArcade(data.arcade);
+    var success = this.canSetRules(client) && this.room.config.setArcade(data.arcade);
 
     callback({success: success, arcade: this.room.config.arcade});
 
@@ -1192,7 +1532,7 @@ RoomController.prototype.onConfigArcade = function(client, data, callback)
  */
 RoomController.prototype.onGameStop = function(client, callback)
 {
-    var success = this.isRoomMaster(client) && this.room.game ? true : false;
+    var success = this.isRoomMaster(client) && this.room.game && !this.room.isRankedMatchRunning() ? true : false;
 
     if (success) {
         this.room.game.end(true);
@@ -1204,16 +1544,36 @@ RoomController.prototype.onGameStop = function(client, callback)
 };
 
 /**
+ * On the host closing the room
+ *
+ * @param {SocketClient} client
+ * @param {Function} callback
+ */
+RoomController.prototype.onRoomClose = function(client, callback)
+{
+    var success = this.isRoomMaster(client) && !this.room.isRankedMatchRunning();
+
+    if (typeof(callback) === 'function') {
+        callback({success: success});
+    }
+
+    if (success) {
+        this.closeRoom('host', client);
+    }
+};
+
+/**
  * On launch
  *
  * @param {SocketClient} client
  */
 RoomController.prototype.onLaunch = function(client)
 {
-    if (this.isRoomMaster(client)) {
+    // Ranked starts when everyone is ready: nobody gets pulled into a match they can only leave by losing
+    if (this.isRoomMaster(client) && !this.room.config.ranked) {
         if (this.launching) {
             this.cancelLaunch();
-        } else {
+        } else if (this.room.canStart()) {
             this.startLaunch();
         }
     }
@@ -1238,7 +1598,7 @@ RoomController.prototype.onPlayerLeave = function(data)
 {
     this.socketGroup.addEvent('room:leave', {player: data.player.id});
 
-    if (this.room.isReady()) {
+    if (!this.closed && this.room.isReady()) {
         this.room.newGame();
     }
 };

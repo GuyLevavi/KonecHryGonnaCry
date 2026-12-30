@@ -14,9 +14,12 @@ function ActivityWatcher(client)
     this.checkInactivity = this.checkInactivity.bind(this);
 
     window.addEventListener('focus', this.onFocus);
-    window.addEventListener('mousemove', this.onFocus);
-    window.addEventListener('click', this.onFocus);
-    window.addEventListener('keypress', this.onFocus);
+    // Capture: the game's own key and touch handlers can't hide the input from us.
+    // keydown and not keypress, which arrow keys never send.
+    window.addEventListener('mousemove', this.onFocus, true);
+    window.addEventListener('click', this.onFocus, true);
+    window.addEventListener('keydown', this.onFocus, true);
+    window.addEventListener('touchstart', this.onFocus, true);
     gamepadListener.addEventListener('gamepad:axis', this.onFocus);
     gamepadListener.addEventListener('gamepad:button', this.onFocus);
     window.addEventListener('blur', this.onBlur);

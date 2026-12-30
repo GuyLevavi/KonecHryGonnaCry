@@ -9,8 +9,9 @@
  * @param {Profile} profile
  * @param {Chat} chat
  * @param {Notifier} notifier
+ * @param {Account} account
  */
-function RoomController($scope, $routeParams, $location, client, repository, profile, chat, notifier)
+function RoomController($scope, $routeParams, $location, client, repository, profile, chat, notifier, account)
 {
     AbstractController.call(this, $scope);
 
@@ -24,6 +25,7 @@ function RoomController($scope, $routeParams, $location, client, repository, pro
     this.profile        = profile;
     this.chat           = chat;
     this.notifier       = notifier;
+    this.account        = account;
     this.hasTouch       = typeof(window.ontouchstart) !== 'undefined';
     this.name           = decodeURIComponent($routeParams.name);
     this.password       = typeof(search.password) !== 'undefined' ? search.password : null;
@@ -58,6 +60,9 @@ function RoomController($scope, $routeParams, $location, client, repository, pro
     this.launch           = this.launch.bind(this);
     this.start            = this.start.bind(this);
     this.copyInvite       = this.copyInvite.bind(this);
+    this.submitPassword   = this.submitPassword.bind(this);
+    this.closeRoom        = this.closeRoom.bind(this);
+    this.onSpot           = this.onSpot.bind(this);
 
     this.$scope.$on('$destroy', this.leaveRoom);
 
@@ -84,6 +89,14 @@ function RoomController($scope, $routeParams, $location, client, repository, pro
     this.$scope.copyInvite        = this.copyInvite;
     this.$scope.inviteCopied      = false;
     this.$scope.inviteLink        = null;
+    this.$scope.accounts          = account;
+    this.$scope.playerError       = null;
+    this.$scope.waitingForSpot    = false;
+    this.$scope.passwordPrompt    = null;
+    this.$scope.submitPassword    = this.submitPassword;
+    this.$scope.passwordMaxLength = BaseRoomConfig.prototype.passwordMaxLength;
+    this.$scope.host              = {confirmClose: false};
+    this.$scope.closeRoom         = this.closeRoom;
 
     this.repository.start();
     gamepadListener.start();
@@ -126,17 +139,62 @@ RoomController.prototype.onJoined = function(result)
     if (result.success) {
         this.room        = result.room;
         this.$scope.room = this.room;
+        this.$scope.passwordPrompt = null;
 
         this.attachEvents();
         this.takeBackPlayers();
         this.addProfileUser();
         this.updateInviteLink();
         this.requestDigestScope();
+    } else if (result.password) {
+        this.$scope.passwordPrompt = {
+            name: this.name,
+            value: '',
+            error: this.password ? 'Wrong password, try again.' : null
+        };
+        this.requestDigestScope();
     } else {
         console.error('Could not join room %s: %s', result.name, result.error);
+        this.$scope.$emit('notice', result.error);
         this.goHome();
         this.applyScope();
     }
+};
+
+/**
+ * Try the password typed for a private room
+ */
+RoomController.prototype.submitPassword = function()
+{
+    var password = this.$scope.passwordPrompt ? this.$scope.passwordPrompt.value : null;
+
+    if (!password) { return; }
+
+    this.password = password;
+    this.$location.search('password', password);
+    this.joinRoom();
+};
+
+/**
+ * Close the room for everyone (host)
+ */
+RoomController.prototype.closeRoom = function()
+{
+    this.$scope.host.confirmClose = false;
+    this.repository.closeRoom();
+};
+
+/**
+ * On a spot maybe free: get in if we were waiting for one
+ */
+RoomController.prototype.onSpot = function()
+{
+    if (this.$scope.waitingForSpot && !this.room.isFull()) {
+        this.$scope.waitingForSpot = false;
+        this.addProfileUser();
+    }
+
+    this.requestDigestScope();
 };
 
 /**
@@ -160,11 +218,12 @@ RoomController.prototype.leaveRoom = function()
  */
 RoomController.prototype.attachEvents = function()
 {
-    this.repository.on('room:close', this.goHome);
     this.repository.on('player:join', this.onJoin);
-    this.repository.on('player:leave', this.requestDigestScope);
+    this.repository.on('player:leave', this.onSpot);
+    this.repository.on('config:max-players', this.onSpot);
     this.repository.on('player:ready', this.requestDigestScope);
     this.repository.on('player:color', this.requestDigestScope);
+    this.repository.on('config:all', this.requestDigestScope);
     this.repository.on('player:name', this.requestDigestScope);
     this.repository.on('client:activity', this.requestDigestScope);
     this.repository.on('room:master', this.onRoomMaster);
@@ -183,11 +242,12 @@ RoomController.prototype.attachEvents = function()
  */
 RoomController.prototype.detachEvents = function()
 {
-    this.repository.off('room:close', this.goHome);
     this.repository.off('player:join', this.onJoin);
-    this.repository.off('player:leave', this.requestDigestScope);
+    this.repository.off('player:leave', this.onSpot);
+    this.repository.off('config:max-players', this.onSpot);
     this.repository.off('player:ready', this.requestDigestScope);
     this.repository.off('player:color', this.requestDigestScope);
+    this.repository.off('config:all', this.requestDigestScope);
     this.repository.off('player:name', this.requestDigestScope);
     this.repository.off('client:activity', this.requestDigestScope);
     this.repository.off('room:master', this.onRoomMaster);
@@ -226,7 +286,8 @@ RoomController.prototype.launch = function()
  */
 RoomController.prototype.addPlayer = function(name, color)
 {
-    var $scope = this.$scope;
+    var $scope = this.$scope,
+        room = this.room;
 
     name  = typeof(name) !== 'undefined' ? name : $scope.username;
     color = typeof(color) !== 'undefined' ? color : null;
@@ -238,10 +299,15 @@ RoomController.prototype.addPlayer = function(name, color)
             function (result) {
                 if (result.success) {
                     $scope.username = null;
+                    $scope.playerError = null;
+                    $scope.waitingForSpot = false;
                     $scope.$apply();
                 } else {
                     var error = typeof(result.error) !== 'undefined' ? result.error : 'Unknown error';
                     console.error('Could not add player %s: %s', name, error);
+                    $scope.waitingForSpot = result.full && room.getLocalPlayers().isEmpty();
+                    $scope.playerError = $scope.waitingForSpot ? null : error;
+                    $scope.$apply();
                 }
             }
         );

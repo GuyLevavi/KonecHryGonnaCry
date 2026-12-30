@@ -1,8 +1,18 @@
+<div class="row" ng-if="accounts.enabled">
+    <div class="col-lg-12 game-mode ranked-setting">
+        <h2>Ranked</h2>
+        <div class="mode-selection">
+            <span class="mode" id="ranked-toggle" ng-click="toggleRanked()" ng-class="{ 'active': config.ranked, 'disabled': !master }">Ranked: {{ config.ranked ? 'on' : 'off' }}</span>
+        </div>
+        <p class="mode-description" ng-if="!rankedError">Matches change everyone's rating. The rules are Achtung with its power-ups, the same in every ranked room. Everyone signs in, one player each. Leaving counts as losing, and the host can't stop the match.</p>
+        <p class="mode-description" ng-if="rankedError" id="ranked-error"><strong>{{ rankedError }}</strong></p>
+    </div>
+</div>
 <div class="row">
     <div class="col-lg-12 night-presets">
         <h2>Presets <small>one click sets up the whole room, then tweak anything</small></h2>
         <div class="night-preset-list">
-            <span ng-repeat="preset in ::config.getNightPresetList() track by preset.id" ng-click="applyNightPreset(preset.id)" class="preset night-preset" id="night-preset-{{ ::preset.id }}" ng-class="{ 'active': config.getMatchingNightPreset() == preset.id, 'disabled': !master }" title="{{ ::preset.description }}">
+            <span ng-repeat="preset in ::config.getNightPresetList() track by preset.id" ng-click="applyNightPreset(preset.id)" class="preset night-preset" id="night-preset-{{ ::preset.id }}" ng-class="{ 'active': config.getMatchingNightPreset() == preset.id, 'disabled': !master || config.ranked }" title="{{ ::preset.description }}">
                 {{ ::preset.name }}
             </span>
             <span class="preset night-preset custom active" ng-if="!config.getMatchingNightPreset()">Custom</span>
@@ -13,13 +23,13 @@
     <div class="col-lg-12 game-mode">
         <h2>Game mode</h2>
         <div class="mode-selection">
-            <span ng-repeat="mode in ::config.getModeList() track by mode.id" ng-click="setMode(mode.id)" class="mode mode-{{ ::mode.id }}" ng-class="{ 'active': mode.id == config.mode, 'disabled': !master }" id="mode-{{ ::mode.id }}" title="{{ ::mode.description }}">
+            <span ng-repeat="mode in ::config.getModeList() track by mode.id" ng-click="setMode(mode.id)" class="mode mode-{{ ::mode.id }}" ng-class="{ 'active': mode.id == config.mode, 'disabled': !master || config.ranked }" id="mode-{{ ::mode.id }}" title="{{ ::mode.description }}">
                 {{ ::mode.name }}
             </span>
         </div>
         <p class="mode-description">{{ config.getModeInfo().description }}</p>
         <div class="mode-rules" ng-if="config.getModeRules().length">
-            <span ng-repeat="rule in config.getModeRules() track by rule.id" ng-click="toggleRule(rule.id)" class="mode-rule" id="rule-{{ ::rule.id }}" ng-class="{ 'active': config.isRuleOn(rule.id), 'disabled': !master }" title="{{ ::rule.description }}">
+            <span ng-repeat="rule in config.getModeRules() track by rule.id" ng-click="toggleRule(rule.id)" class="mode-rule" id="rule-{{ ::rule.id }}" ng-class="{ 'active': config.isRuleOn(rule.id), 'disabled': !master || config.ranked }" title="{{ ::rule.description }}">
                 {{ ::rule.name }}: {{ config.isRuleOn(rule.id) ? 'on' : 'off' }}
             </span>
             <small>Hover a rule to see what it does. Turn them all off for the v1 rules.</small>
@@ -30,7 +40,7 @@
     <div class="col-lg-4 max-score">
         <div ng-if="config.mode != 'royale'">
             <h2>Victory score</h2>
-            <input type="number" class="form-control" id="max-score" ng-change="setMaxScore(config.maxScore)" ng-model="config.maxScore" placeholder="{{ config.getDefaultMaxScore() }}" maxlength="3" ng-disabled="!master" />
+            <input type="number" class="form-control" id="max-score" ng-change="setMaxScore(config.maxScore)" ng-model="config.maxScore" placeholder="{{ config.getDefaultMaxScore() }}" maxlength="3" ng-disabled="!master || config.ranked" />
         </div>
         <div ng-if="config.mode == 'royale'" class="royale-rules">
             <h2>One life</h2>
@@ -47,8 +57,15 @@
             <label class="toggler" ng-class="{ 'active': config.open == false }" id="is-private" ng-click="setOpen(false)">Private</label>
             <div class="password-container" ng-if="!config.open">
                 <label for="password">Password:</label>
-                <input type="text" class="form-control" id="password" ng-model="config.password" readonly maxlength="4" />
+                <input type="text" class="form-control" id="password" ng-model="config.password" ng-model-options="{ updateOn: 'change' }" ng-change="setPassword(config.password)" ng-readonly="!master" maxlength="{{ ::config.passwordMaxLength }}" autocomplete="off" />
+                <small ng-if="master">Type your own if you like. The invite link includes it.</small>
             </div>
+        </div>
+
+        <div class="room-size">
+            <h2>Player limit</h2>
+            <input type="number" class="form-control" id="max-players" ng-model="config.maxPlayers" ng-model-options="{ updateOn: 'change', allowInvalid: true }" ng-change="setMaxPlayers(config.maxPlayers)" placeholder="No limit" min="1" max="{{ ::config.playersLimit }}" ng-disabled="!master" />
+            <small>Local players count too. Once the room is full, others can only watch.</small>
         </div>
     </div>
     <div class="col-lg-8 bonus-list">
@@ -58,13 +75,13 @@
             <div class="input-range">
                 <span class="range-icon less-icon"><i class="icon-minus"></i></span>
                 <span class="range-icon more-icon"><i class="icon-plus"></i></span>
-                <input id="config-mapSize" type="range" min="-1" max="1" step="0.1" ng-model="config.variables.mapSize" ng-change="setVariable('mapSize')" ng-disabled="!master"/>
+                <input id="config-mapSize" type="range" min="-1" max="1" step="0.1" ng-model="config.variables.mapSize" ng-change="setVariable('mapSize')" ng-disabled="!master || config.ranked"/>
             </div>
             <label for="config-holeSize">{{ config.variablesNames.holeSize }}: <strong class="hole-size-label" id="hole-size-label">{{ config.getHoleSizeLabel() }}</strong></label>
             <div class="input-range">
                 <span class="range-icon less-icon"><i class="icon-minus"></i></span>
                 <span class="range-icon more-icon"><i class="icon-plus"></i></span>
-                <input id="config-holeSize" type="range" min="-1" max="1" step="0.1" ng-model="config.variables.holeSize" ng-change="setVariable('holeSize')" ng-disabled="!master"/>
+                <input id="config-holeSize" type="range" min="-1" max="1" step="0.1" ng-model="config.variables.holeSize" ng-change="setVariable('holeSize')" ng-disabled="!master || config.ranked"/>
             </div>
         </div>
 
@@ -82,12 +99,12 @@
             <div class="input-range">
                 <span class="range-icon less-icon"><i class="icon-minus"></i></span>
                 <span class="range-icon more-icon"><i class="icon-plus"></i></span>
-                <input id="config-bonusRate" type="range" min="-1" max="1" step="0.1" ng-model="config.variables.bonusRate" ng-change="setVariable('bonusRate')" ng-disabled="!master"/>
+                <input id="config-bonusRate" type="range" min="-1" max="1" step="0.1" ng-model="config.variables.bonusRate" ng-change="setVariable('bonusRate')" ng-disabled="!master || config.ranked"/>
             </div>
         </div>
 
         <div class="arcade-toggle">
-            <span class="preset arcade" id="arcade-toggle" ng-click="toggleArcade()" ng-class="{ 'active': config.arcade, 'disabled': !master }">
+            <span class="preset arcade" id="arcade-toggle" ng-click="toggleArcade()" ng-class="{ 'active': config.arcade, 'disabled': !master || config.ranked }">
                 Extended Arcade: {{ config.arcade ? 'on' : 'off' }}
             </span>
             <small>Adds Bomb, Hide, Cheese, Closing Walls and Bubbles.</small>
@@ -95,22 +112,22 @@
 
         <label>Preset:</label>
         <div class="bonus-selection">
-            <span ng-repeat="preset in ::config.presets track by $index" ng-click="togglePreset(preset)" class="preset" ng-class="{ 'active': preset == config.preset, 'disabled': !master }">
+            <span ng-repeat="preset in ::config.presets track by $index" ng-click="togglePreset(preset)" class="preset" ng-class="{ 'active': preset == config.preset, 'disabled': !master || config.ranked }">
                 {{ ::preset.name }}
             </span>
-            <span ng-if="config.preset == config.customPreset" ng-click="togglePreset(config.customPreset)" class="preset active" ng-class="{'disabled': !master}">
+            <span ng-if="config.preset == config.customPreset" ng-click="togglePreset(config.customPreset)" class="preset active" ng-class="{'disabled': !master || config.ranked}">
                 {{ ::config.customPreset.name }}
             </span>
         </div>
 
         <label>Include:</label>
         <div class="bonus-selection selected">
-            <span ng-repeat="(bonus, enabled) in config.bonuses track by $index" ng-click="toggleBonus(bonus)" class="bonus {{ ::config.bonusClasses[bonus] }}" title="{{ ::config.bonusNames[bonus] }}" ng-if="enabled && config.isBonusVisible(bonus)" ng-class="{'disabled': !master}"></span>
+            <span ng-repeat="(bonus, enabled) in config.bonuses track by $index" ng-click="toggleBonus(bonus)" class="bonus {{ ::config.bonusClasses[bonus] }}" title="{{ ::config.bonusNames[bonus] }}" ng-if="enabled && config.isBonusVisible(bonus)" ng-class="{'disabled': !master || config.ranked}"></span>
         </div>
 
         <label>Exclude:</label>
         <div class="bonus-selection available">
-            <span ng-repeat="(bonus, enabled) in config.bonuses track by $index" ng-click="toggleBonus(bonus)" class="bonus {{ ::config.bonusClasses[bonus] }}" title="{{ ::config.bonusNames[bonus] }}" ng-if="!enabled && config.isBonusVisible(bonus)" ng-class="{'disabled': !master}"></span>
+            <span ng-repeat="(bonus, enabled) in config.bonuses track by $index" ng-click="toggleBonus(bonus)" class="bonus {{ ::config.bonusClasses[bonus] }}" title="{{ ::config.bonusNames[bonus] }}" ng-if="!enabled && config.isBonusVisible(bonus)" ng-class="{'disabled': !master || config.ranked}"></span>
         </div>
     </div>
 </div>
@@ -118,7 +135,7 @@
     <div class="col-lg-12 experiments experiments-{{ ::group.id }}">
         <h2>{{ ::group.name }} <small>{{ ::group.subtitle }}</small></h2>
         <div class="experiment-list">
-            <div ng-repeat="experiment in ::config.getExperimentGroup(group.id) track by experiment.id" ng-click="toggleExperiment(experiment.id)" class="experiment" id="experiment-{{ ::experiment.id }}" ng-class="{ 'active': config.experiments[experiment.id], 'disabled': !master }">
+            <div ng-repeat="experiment in ::config.getExperimentGroup(group.id) track by experiment.id" ng-click="toggleExperiment(experiment.id)" class="experiment" id="experiment-{{ ::experiment.id }}" ng-class="{ 'active': config.experiments[experiment.id], 'disabled': !master || config.ranked }">
                 <strong>{{ ::experiment.name }}: {{ config.experiments[experiment.id] ? 'on' : 'off' }}</strong>
                 <span>{{ ::experiment.description }}</span>
             </div>

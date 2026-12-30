@@ -16,12 +16,12 @@ LABEL name="konec-hry" \
 USER 0
 COPY app /app
 # OpenShift runs with a random UID in group 0: make everything group-0 readable,
-# nothing writable (the server never writes to disk).
-RUN chown -R 0:0 /app && chmod -R a+rX,go-w /app
+# and only /data writable (ratings and stats, used when sign-in is set up).
+RUN chown -R 0:0 /app && chmod -R a+rX,go-w /app && mkdir -p /data && chown 1001:0 /data && chmod 2770 /data
 
 USER 1001
 WORKDIR /app
-ENV NODE_ENV=production PORT=8020
+ENV NODE_ENV=production PORT=8020 DATA_DIR=/data
 EXPOSE 8020
 # express.static('web') is relative to the working directory: keep WORKDIR /app.
 CMD ["node", "bin/curvytron.cjs"]

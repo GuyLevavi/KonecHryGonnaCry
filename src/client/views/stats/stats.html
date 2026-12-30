@@ -1,0 +1,82 @@
+<section>
+    <div class="container stats">
+        <h2 class="header">Stats</h2>
+
+        <div class="stats-tabs">
+            <button type="button" class="stats-tab" id="stats-ranked" ng-click="show('ranked')" ng-class="{ 'active': tab == 'ranked' }">Ranked</button>
+            <button type="button" class="stats-tab" id="stats-casual" ng-click="show('casual')" ng-class="{ 'active': tab == 'casual' }">Casual</button>
+            <button type="button" class="stats-tab" id="stats-me" ng-click="show('me')" ng-class="{ 'active': tab == 'me' }" ng-if="accounts.account">My stats</button>
+        </div>
+
+        <p class="stats-note" ng-if="tab == 'ranked'">Everyone starts at 1000. Your rating moves only in ranked matches, and shows here after 5 of them.</p>
+        <p class="stats-note" ng-if="tab == 'casual'">Most wins first. A casual game counts when at least two signed-in people play in it.</p>
+        <p class="stats-note" ng-if="tab == 'me'">Only you can see this page.</p>
+        <p class="stats-note" ng-if="error">{{ error }}</p>
+
+        <p class="stats-note" id="stats-empty" ng-if="players && !players.length">Nobody here yet. Be the first!</p>
+
+        <table class="table stats-table" ng-if="players.length">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th class="stats-name">Name</th>
+                    <th ng-if="tab == 'ranked'">Rating</th>
+                    <th>Wins</th>
+                    <th>Games</th>
+                    <th>Win rate</th>
+                    <th>Kills</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr ng-repeat="player in players track by $index" ng-class="{ 'me': player.me }">
+                    <td>{{ ::player.place }}</td>
+                    <td class="stats-name" dir="auto">{{ ::player.name }}</td>
+                    <td ng-if="tab == 'ranked'"><strong>{{ ::player.rating }}</strong></td>
+                    <td>{{ ::player.wins }}</td>
+                    <td>{{ ::player.games }}</td>
+                    <td>{{ ::player.winRate }}%</td>
+                    <td>{{ ::player.kills }}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div ng-if="stats">
+            <div class="stats-figures">
+                <div><strong>{{ ::stats.rating }}</strong> rating <small ng-if="::stats.needed">{{ ::stats.needed }} more ranked to be listed</small><small ng-if="::!stats.needed">best {{ ::stats.best }}</small></div>
+                <div><strong>{{ ::stats.ranked.wins }} / {{ ::stats.ranked.games }}</strong> ranked wins</div>
+                <div><strong>{{ ::stats.casual.wins }} / {{ ::stats.casual.games }}</strong> casual wins</div>
+                <div><strong>{{ ::(stats.ranked.kills + stats.casual.kills) }}</strong> kills</div>
+                <div><strong>{{ ::(stats.seconds / 3600 | number:1) }} h</strong> played</div>
+            </div>
+
+            <h3>How you crash</h3>
+            <p class="stats-note">Walls {{ ::stats.walls }}, your own line {{ ::stats.own }}, someone else's line {{ ::stats.others }}.</p>
+
+            <h3 ng-if="stats.rivals.length">Against others</h3>
+            <table class="table stats-table" ng-if="stats.rivals.length">
+                <thead><tr><th class="stats-name">Name</th><th>Games</th><th>You ahead</th><th>They ahead</th></tr></thead>
+                <tbody>
+                    <tr ng-repeat="rival in stats.rivals track by $index">
+                        <td class="stats-name" dir="auto">{{ ::rival.name }}</td>
+                        <td>{{ ::rival.games }}</td>
+                        <td>{{ ::rival.ahead }}</td>
+                        <td>{{ ::rival.behind }}</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3 ng-if="stats.recent.length">Last games</h3>
+            <table class="table stats-table" ng-if="stats.recent.length">
+                <thead><tr><th class="stats-name">When</th><th>Game</th><th>Place</th><th>Rating</th></tr></thead>
+                <tbody>
+                    <tr ng-repeat="match in stats.recent track by $index">
+                        <td class="stats-name">{{ ::(match.at | date:'medium') }}</td>
+                        <td>{{ ::(match.ranked ? 'Ranked' : modes[match.mode].name) }}</td>
+                        <td>{{ ::match.place }} of {{ ::match.players }}</td>
+                        <td>{{ ::(match.change === null ? '' : (match.change > 0 ? '+' : '') + match.change) }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>

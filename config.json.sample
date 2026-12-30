@@ -1,9 +1,18 @@
 {
     "port": 8020,
+    "idleMinutes": 10,
     "curvytron2": null,
     "umami": {
         "src": null,
         "websiteId": null
+    },
+    "dataDir": "data",
+    "auth": {
+        "provider": "oidc",
+        "publicUrl": null,
+        "issuer": null,
+        "clientId": null,
+        "clientSecret": null
     },
     "inspector": {
         "enabled": false,

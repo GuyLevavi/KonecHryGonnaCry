@@ -9,9 +9,11 @@ function BaseRoomConfig(room)
     this.maxScore = null;
     this.open     = true;
     this.password = null;
+    this.maxPlayers = null;
     this.mode     = 'classic';
     this.arcade   = false;
     this.look     = this.defaultLook;
+    this.ranked   = false;
 
     this.experiments = this.getDefaultExperiments();
 
@@ -71,6 +73,20 @@ BaseRoomConfig.prototype.constructor = BaseRoomConfig;
  * @type {Number}
  */
 BaseRoomConfig.prototype.passwordLength = 4;
+
+/**
+ * Longest password the host can choose
+ *
+ * @type {Number}
+ */
+BaseRoomConfig.prototype.passwordMaxLength = 20;
+
+/**
+ * Highest player limit the host can set
+ *
+ * @type {Number}
+ */
+BaseRoomConfig.prototype.playersLimit = 99;
 
 /**
  * Default "Map size" setting: x1.2 of the original Curvytron map
@@ -374,6 +390,32 @@ BaseRoomConfig.prototype.getLookList = function()
 };
 
 /**
+ * Ranked: the rules everyone's rating is earned with. They are the same in every ranked room.
+ *
+ * @type {String}
+ */
+BaseRoomConfig.prototype.rankedPreset = 'achtung';
+
+/**
+ * Switch ranked on (this sets and locks the rules) or off
+ *
+ * @param {Boolean} ranked
+ *
+ * @return {Boolean}
+ */
+BaseRoomConfig.prototype.setRanked = function(ranked)
+{
+    this.ranked = ranked ? true : false;
+
+    if (this.ranked) {
+        this.applyNightPreset(this.rankedPreset);
+        this.setMaxScore(null);
+    }
+
+    return true;
+};
+
+/**
  * Set max score
  *
  * @param {Number} maxScore
@@ -383,6 +425,22 @@ BaseRoomConfig.prototype.setMaxScore = function(maxScore)
     maxScore = parseInt(maxScore, 10);
 
     this.maxScore = maxScore ? maxScore : null;
+
+    return true;
+};
+
+/**
+ * Set the player limit (nothing or 0: no limit)
+ *
+ * @param {Number} maxPlayers
+ *
+ * @return {Boolean}
+ */
+BaseRoomConfig.prototype.setMaxPlayers = function(maxPlayers)
+{
+    maxPlayers = parseInt(maxPlayers, 10);
+
+    this.maxPlayers = maxPlayers > 0 ? Math.min(maxPlayers, this.playersLimit) : null;
 
     return true;
 };
@@ -520,7 +578,19 @@ BaseRoomConfig.prototype.getDefaultMaxScore = function()
  */
 BaseRoomConfig.prototype.allow = function(password)
 {
-    return this.open || this.password === password;
+    return this.open || this.password === this.cleanPassword(password);
+};
+
+/**
+ * Clean a password typed by someone
+ *
+ * @param {String} password
+ *
+ * @return {String|null} null when there is nothing usable
+ */
+BaseRoomConfig.prototype.cleanPassword = function(password)
+{
+    return typeof(password) === 'string' ? password.trim().substr(0, this.passwordMaxLength).trim() || null : null;
 };
 
 /**
@@ -553,8 +623,10 @@ BaseRoomConfig.prototype.serialize = function()
         mode: this.mode,
         arcade: this.arcade,
         look: this.getLook(),
+        ranked: this.ranked,
         experiments: this.experiments,
         open: this.open,
-        password: this.password
+        password: this.password,
+        maxPlayers: this.maxPlayers
     };
 };

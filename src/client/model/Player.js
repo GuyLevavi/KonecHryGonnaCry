@@ -16,6 +16,10 @@ function Player(id, client, name, color, ready)
     this.controls = null;
     this.vote     = false;
     this.kicked   = false;
+    this.account  = null;
+
+    // Rating won or lost in the last ranked match
+    this.ratingChange = null;
     this.position = this.client.id + '-' + this.id;
 
     this.onControlChange = this.onControlChange.bind(this);

@@ -140,29 +140,6 @@
                                 }
                             }
                         }
-
-
-                        .room-password-col {
-                            width: 110px;
-                            height: 50px;
-                            line-height: 50px;
-                            padding: 0 20px 0 15px;
-                            border-left: 0;
-
-                            input {
-                                height: 50px;
-                                line-height: 50px;
-                                font-size: 18px;
-                            }
-                        }
-                    }
-                }
-
-                &:hover {
-                    > td.room-enter-col {
-                        .room-password-col {
-                            left: -110px;
-                        }
                     }
                 }
             }

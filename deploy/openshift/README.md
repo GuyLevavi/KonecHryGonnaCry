@@ -16,6 +16,8 @@ If you only have the zip, you can still build the image inside the airgap
 Containerfile   how the image is built (only needed for section 5)
 app/            the prebuilt game (only in the zip)
 manifests/      Deployment, Service, Route + kustomization.yaml   (oc apply -k manifests/)
+sso/            optional sign-in, stats and ratings on top of manifests/ (section 6)
+SIGN-IN.md      the full guide to sign-in (doc/sso.md in the repository)
 template.yaml   the same objects as an OpenShift Template          (oc process -f ... | oc apply -f -)
 build/          ImageStream + BuildConfig for an in-cluster build (section 5)
 scripts/        push-image.sh, deploy.sh, build-with-podman.sh, build-in-cluster.sh
@@ -126,8 +128,23 @@ IMAGE=quay.example.internal/games/konec-hry:<ver> ./scripts/build-with-podman.sh
 # or inside the cluster with only oc (needs the Docker build strategy);
 # list the Node.js tags your cluster has with: oc get is nodejs -n openshift
 BASE_IMAGE=image-registry.openshift-image-registry.svc:5000/openshift/nodejs:<tag> \
-./scripts/build-in-cluster.sh      # -> image-registry.openshift-image-registry.svc:5000/konec-hry/konec-hry:1.3
+./scripts/build-in-cluster.sh      # -> image-registry.openshift-image-registry.svc:5000/konec-hry/konec-hry:1.6
 ```
+
+## 6. Optional: sign-in, stats and ranked matches
+
+Without this everybody plays as a guest. To let people sign in with the same
+account they use for this OpenShift cluster, add `SSO=openshift` to step 3:
+
+```sh
+SSO=openshift IMAGE=<image> ./scripts/deploy.sh
+```
+
+You need no cluster admin and nobody has to register the game: it signs people in
+through its own service account. It also asks the cluster for a 1 GiB volume,
+where the ratings and stats live. For another provider (Keycloak, Entra ID,
+AD FS...) use `SSO=oidc`; see `SIGN-IN.md`. Keep the same `SSO=` when you
+upgrade, or sign-in is switched off (the volume stays).
 
 ## Troubleshooting
 
@@ -136,6 +153,7 @@ BASE_IMAGE=image-registry.openshift-image-registry.svc:5000/openshift/nodejs:<ta
 | Pod stuck in `ImagePullBackOff` | The image reference is wrong, or the project can't read it. `oc describe pod -l app.kubernetes.io/name=konec-hry` shows the reason. For Option B link the pull secret (step 2). |
 | `push-image.sh` says the registry has no public route | Ask a cluster admin to run the `oc patch` line in step 2, or use Option B. |
 | podman push fails with a certificate error | The registry route uses the cluster's own CA. The script already passes `--tls-verify=false` for it; for Quay set `TLS_VERIFY=false`. |
+| Pod stays `Pending` with `SSO=` set | The cluster has no default storage class. Pick one from `oc get storageclass`, set it in `sso/pvc.yaml`, run `oc delete pvc konec-hry-data` and deploy again. |
 | The page loads but the game never connects | Something between the browser and the Route blocks WebSockets. The Route already raises the HAProxy timeouts to 1 hour. Try the `http://` URL. |
 
 ## Design notes
@@ -144,7 +162,8 @@ BASE_IMAGE=image-registry.openshift-image-registry.svc:5000/openshift/nodejs:<ta
   rollout ends running games.
 - **`restricted-v2` friendly.** Runs as the project's random UID with group 0,
   non-root, read-only root filesystem, no capabilities, `RuntimeDefault`
-  seccomp. The app never writes to disk (`/tmp` is an emptyDir just in case).
+  seccomp. The app writes only to `/data`, and only when sign-in is set up
+  (`/tmp` is an emptyDir just in case).
 - **No CPU limit.** The server runs a 60 fps loop and CFS throttling shows up
   as lag. There's a 100m request and a 512Mi memory limit.
 - **WebSockets through the Route.** Edge TLS with `insecureEdgeTerminationPolicy: Allow`,

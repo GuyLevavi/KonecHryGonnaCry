@@ -2,12 +2,14 @@
  * RoomRepository
  *
  * @param {SocketCLient} client
+ * @param {Account} account
  */
-function RoomRepository(client)
+function RoomRepository(client, account)
 {
     EventEmitter.call(this);
 
     this.client      = client;
+    this.account     = account;
     this.room        = null;
     this.master      = null;
     this.clients     = new Collection();
@@ -25,6 +27,8 @@ function RoomRepository(client)
     this.onPlayerName     = this.onPlayerName.bind(this);
     this.onConfigOpen     = this.onConfigOpen.bind(this);
     this.onConfigMaxScore = this.onConfigMaxScore.bind(this);
+    this.onConfigMaxPlayers = this.onConfigMaxPlayers.bind(this);
+    this.onRoomClosed     = this.onRoomClosed.bind(this);
     this.onConfigVariable = this.onConfigVariable.bind(this);
     this.onConfigBonus    = this.onConfigBonus.bind(this);
     this.onConfigMode     = this.onConfigMode.bind(this);
@@ -32,6 +36,7 @@ function RoomRepository(client)
     this.onConfigLook     = this.onConfigLook.bind(this);
     this.onConfigExperiments = this.onConfigExperiments.bind(this);
     this.onConfigAll      = this.onConfigAll.bind(this);
+    this.onRankedResult   = this.onRankedResult.bind(this);
     this.onKick           = this.onKick.bind(this);
     this.onVote           = this.onVote.bind(this);
     this.onClientActivity = this.onClientActivity.bind(this);
@@ -59,6 +64,8 @@ RoomRepository.prototype.attachEvents = function()
     this.client.on('player:name', this.onPlayerName);
     this.client.on('room:config:open', this.onConfigOpen);
     this.client.on('room:config:max-score', this.onConfigMaxScore);
+    this.client.on('room:config:max-players', this.onConfigMaxPlayers);
+    this.client.on('room:closed', this.onRoomClosed);
     this.client.on('room:config:variable', this.onConfigVariable);
     this.client.on('room:config:bonus', this.onConfigBonus);
     this.client.on('room:config:mode', this.onConfigMode);
@@ -69,6 +76,7 @@ RoomRepository.prototype.attachEvents = function()
     this.client.on('room:launch:start', this.forwardEvent);
     this.client.on('room:launch:cancel', this.forwardEvent);
     this.client.on('room:kick', this.onKick);
+    this.client.on('ranked:result', this.onRankedResult);
     this.client.on('vote:new', this.onVote);
     this.client.on('vote:close', this.onVote);
     this.client.on('client:activity', this.onClientActivity);
@@ -95,6 +103,8 @@ RoomRepository.prototype.detachEvents = function()
     this.client.off('player:name', this.onPlayerName);
     this.client.off('room:config:open', this.onConfigOpen);
     this.client.off('room:config:max-score', this.onConfigMaxScore);
+    this.client.off('room:config:max-players', this.onConfigMaxPlayers);
+    this.client.off('room:closed', this.onRoomClosed);
     this.client.off('room:config:variable', this.onConfigVariable);
     this.client.off('room:config:bonus', this.onConfigBonus);
     this.client.off('room:config:mode', this.onConfigMode);
@@ -105,6 +115,7 @@ RoomRepository.prototype.detachEvents = function()
     this.client.off('room:launch:start', this.forwardEvent);
     this.client.off('room:launch:cancel', this.forwardEvent);
     this.client.off('room:kick', this.onKick);
+    this.client.off('ranked:result', this.onRankedResult);
     this.client.off('vote:new', this.onVote);
     this.client.off('vote:close', this.onVote);
     this.client.off('client:activity', this.onClientActivity);
@@ -151,6 +162,7 @@ RoomRepository.prototype.join = function(name, password, callback)
             callback({
                 success: false,
                 name: name,
+                password: result.password ? true : false,
                 error: typeof(result.error) !== 'undefined' ? result.error : 'Unknown error'
             });
         }
@@ -203,6 +215,7 @@ RoomRepository.prototype.createRoom = function(data, clients)
             data.players[i].color,
             data.players[i].ready
         );
+        player.account = data.players[i].account || null;
         player.held = data.players[i].held ? true : false;
 
         // Our own players, given back after we left or lost the connection
@@ -230,9 +243,11 @@ RoomRepository.prototype.applyConfig = function(config, data)
     config.setOpen(data.open);
     config.setPassword(data.password);
     config.setMaxScore(data.maxScore);
+    config.setMaxPlayers(data.maxPlayers);
     config.setMode(data.mode);
     config.setArcade(data.arcade);
     config.setLook(data.look);
+    config.ranked = data.ranked ? true : false;
     config.setExperiments(data.experiments);
 
     for (var variable in data.variables) {
@@ -407,11 +422,23 @@ RoomRepository.prototype.setReady = function(player, callback)
  * Set config open
  *
  * @param {Boolean} open
+ * @param {String|null} password Password for a private room, null for a random one
  * @param {Function} callback
  */
-RoomRepository.prototype.setConfigOpen = function(open, callback)
+RoomRepository.prototype.setConfigOpen = function(open, password, callback)
 {
-    this.client.addEvent('room:config:open', {open: open ? true : false}, callback);
+    this.client.addEvent('room:config:open', {open: open ? true : false, password: password}, callback);
+};
+
+/**
+ * Set config player limit
+ *
+ * @param {Number|null} maxPlayers
+ * @param {Function} callback
+ */
+RoomRepository.prototype.setConfigMaxPlayers = function(maxPlayers, callback)
+{
+    this.client.addEvent('room:config:max-players', {maxPlayers: maxPlayers}, callback);
 };
 
 /**
@@ -504,6 +531,17 @@ RoomRepository.prototype.setConfigBonus = function(bonus, callback)
 };
 
 /**
+ * Make the room ranked, or casual again
+ *
+ * @param {Boolean} ranked
+ * @param {Function} callback
+ */
+RoomRepository.prototype.setConfigRanked = function(ranked, callback)
+{
+    this.client.addEvent('room:config:ranked', {ranked: ranked ? true : false}, callback);
+};
+
+/**
  * Launch
  */
 RoomRepository.prototype.launch = function()
@@ -512,6 +550,29 @@ RoomRepository.prototype.launch = function()
 };
 
 // EVENTS:
+
+/**
+ * On the ratings after a ranked match
+ *
+ * @param {Event} e
+ */
+RoomRepository.prototype.onRankedResult = function(e)
+{
+    var results = e.detail || [], player, i;
+
+    for (i = 0; i < results.length; i++) {
+        player = this.room ? this.room.players.getById(results[i].player) : null;
+
+        if (player) {
+            player.account      = results[i].account;
+            player.ratingChange = results[i].change;
+
+            if (player.local) {
+                this.account.update(results[i].account);
+            }
+        }
+    }
+};
 
 /**
  * On client add
@@ -606,6 +667,14 @@ RoomRepository.prototype.stopGame = function(callback)
 };
 
 /**
+ * Close the room for everyone (host only)
+ */
+RoomRepository.prototype.closeRoom = function()
+{
+    this.client.addEvent('room:close', null, function () {});
+};
+
+/**
  * Invite link to this room (with the password of a private room)
  *
  * @return {String}
@@ -660,6 +729,7 @@ RoomRepository.prototype.onJoinRoom = function(e)
         data.player.color,
         data.player.ready
     );
+    player.account = data.player.account || null;
 
     if (client.id === this.client.id) {
         player.setLocal(true);
@@ -775,10 +845,35 @@ RoomRepository.prototype.onConfigOpen = function(e)
 {
     var data = e.detail;
 
+    // With a name, it's news for the room list: maybe about another room
+    if (!this.room || typeof(data.name) !== 'undefined') { return; }
+
     this.room.config.setOpen(data.open);
     this.room.config.setPassword(data.password);
 
     this.emit('room:config:open', {open: data.open, password: data.password});
+};
+
+/**
+ * On config player limit
+ *
+ * @param {Event} e
+ */
+RoomRepository.prototype.onConfigMaxPlayers = function(e)
+{
+    this.room.config.setMaxPlayers(e.detail.maxPlayers);
+    this.emit('config:max-players', {maxPlayers: e.detail.maxPlayers});
+};
+
+/**
+ * On the room closed (by the host, or because everyone was away)
+ *
+ * @param {Event} e
+ */
+RoomRepository.prototype.onRoomClosed = function(e)
+{
+    this.emit('room:closed', e.detail);
+    this.stop();
 };
 
 /**
@@ -888,6 +983,11 @@ RoomRepository.prototype.onGameStart = function(e)
     if (!this.room) { return; }
 
     this.room.inGame = true;
+
+    for (var i = this.room.players.items.length - 1; i >= 0; i--) {
+        this.room.players.items[i].ratingChange = null;
+    }
+
     this.room.newGame();
     this.emit('room:game:start');
 };

@@ -50,6 +50,7 @@ RoomsController.prototype.attachEvents = function()
     this.repository.on('room:players', this.requestDigestScope);
     this.repository.on('room:game', this.requestDigestScope);
     this.repository.on('room:config:open', this.requestDigestScope);
+    this.repository.on('room:max-players', this.requestDigestScope);
 
     this.repository.start();
 };
@@ -66,6 +67,7 @@ RoomsController.prototype.detachEvents = function()
     this.repository.off('room:players', this.requestDigestScope);
     this.repository.off('room:game', this.requestDigestScope);
     this.repository.off('room:config:open', this.requestDigestScope);
+    this.repository.off('room:max-players', this.requestDigestScope);
 };
 
 /**
@@ -93,15 +95,11 @@ RoomsController.prototype.onCreateRoom = function(result)
 };
 
 /**
- * Join a room
+ * Join a room (the room page asks for the password of a private one)
  */
 RoomsController.prototype.joinRoom = function(room)
 {
-    if (room.open) {
-        this.$location.path(room.getUrl());
-    } else if (room.password && room.password.match(new RegExp('[0-9]{4}'))) {
-        this.$location.path(room.getUrl()).search('password', room.password);
-    }
+    this.$location.path(room.getUrl());
 };
 
 /**
@@ -109,7 +107,7 @@ RoomsController.prototype.joinRoom = function(room)
  */
 RoomsController.prototype.quickPlay = function()
 {
-    var room = this.repository.rooms.filter(function () { return !this.game; }).getRandomItem();
+    var room = this.repository.rooms.filter(function () { return !this.game && this.open && !this.ranked && !this.isFull(); }).getRandomItem();
 
     if (room) {
         this.joinRoom(room);

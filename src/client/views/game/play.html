@@ -29,7 +29,7 @@
                 </div>
             </div>
 
-            <div class="host-controls" ng-if="master && game.started">
+            <div class="host-controls" ng-if="master && game.started && !game.room.config.ranked">
                 <button type="button" class="btn btn-default btn-stop-game" ng-if="!host.confirmStop" ng-click="host.confirmStop = true">Stop game</button>
                 <div class="confirm-stop" ng-if="host.confirmStop">
                     <span>Stop for everyone and go back to the room?</span>
@@ -69,8 +69,9 @@
 
             <div class="spectating" ng-if="spectating && game.started">
                 <h2><i class="icon-viewer"></i> You are watching</h2>
-                <p ng-if="join.state !== 'pending'">Want in? Ask the host: you play from the next round.</p>
-                <button type="button" class="btn btn-default btn-ask-join" ng-if="!join.state" ng-click="askToJoin()">Ask to join</button>
+                <p ng-if="game.room.config.ranked">This is a ranked match: you can join the next one.</p>
+                <p ng-if="join.state !== 'pending' && !game.room.config.ranked">Want in? Ask the host: you play from the next round.</p>
+                <button type="button" class="btn btn-default btn-ask-join" ng-if="!join.state && !game.room.config.ranked" ng-click="askToJoin()">Ask to join</button>
                 <p ng-if="join.state === 'pending'">Waiting for the host to let you in...</p>
                 <p class="join-error" ng-if="join.error">{{ join.error }}</p>
             </div>
@@ -134,6 +135,7 @@
                                         <td class="rank">{{ ::($index+1) }}</td>
                                         <td class="name"><span style="color: {{ ::avatar.player.color }}">{{ ::avatar.name }}</span></td>
                                         <td class="points"><strong>{{ ::avatar.score }}</strong> points</td>
+                                        <td class="rating-change" ng-if="avatar.player.ratingChange !== null">{{ avatar.player.account.rating }} <span ng-class="{ 'up': avatar.player.ratingChange > 0, 'down': avatar.player.ratingChange < 0 }">{{ avatar.player.ratingChange > 0 ? '+' : '' }}{{ avatar.player.ratingChange }}</span></td>
                                     </tr>
                                 </tbody>
                             </table>

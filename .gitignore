@@ -9,3 +9,4 @@ config.json
 *.sublime-*
 dist/*
 result
+data/*
